@@ -1,0 +1,33 @@
+{
+  "name": "node-red-pms-automation",
+  "version": "1.0.0",
+  "description": "Industrial Power Management System (PMS) built with Node-RED, Dashboard 2.0 SCADA HMI, Automatic Load Shedding, ATS/Generator Control, PF Capacitor Bank & Modbus TCP / MQTT",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node-red -u . -s settings.js",
+    "dev": "node-red -u . -s settings.js -v",
+    "modbus:sim": "node scripts/modbus-simulator.js",
+    "test": "node --test test/*.test.js",
+    "validate:flows": "node scripts/validate-flows.js"
+  },
+  "keywords": [
+    "node-red",
+    "pms",
+    "power-management-system",
+    "scada",
+    "automation",
+    "industrial-iot",
+    "modbus-tcp",
+    "mqtt",
+    "load-shedding",
+    "ats"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@flowfuse/node-red-dashboard": "^1.41.0",
+    "node-red": "^5.0.12"
+  }
+}

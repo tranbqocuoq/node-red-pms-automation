@@ -1,0 +1,46 @@
+services:
+  node-red-pms:
+    build: .
+    container_name: node-red-pms
+    restart: unless-stopped
+    ports:
+      - "${PORT:-1880}:1880"
+    environment:
+      PORT: "1880"
+      TZ: "${TZ:-Asia/Ho_Chi_Minh}"
+      NR_CREDENTIAL_SECRET: "${NR_CREDENTIAL_SECRET:-pms-docker-secret}"
+      PMS_SOURCE_MODE: "${PMS_SOURCE_MODE:-SIMULATION}"
+      PMS_DEMAND_LIMIT_KW: "${PMS_DEMAND_LIMIT_KW:-1200}"
+      PMS_GEN_CAPACITY_KW: "${PMS_GEN_CAPACITY_KW:-1100}"
+      PMS_PF_TARGET: "${PMS_PF_TARGET:-0.92}"
+      MODBUS_HOST: "${MODBUS_HOST:-modbus-sim}"
+      MODBUS_PORT: "${MODBUS_PORT:-1502}"
+      MQTT_HOST: "mosquitto"
+      MQTT_PORT: "1883"
+      MQTT_ENABLED: "true"
+      ALERT_WEBHOOK_URL: "${ALERT_WEBHOOK_URL:-}"
+    volumes:
+      - ./data/logs:/usr/src/pms/data/logs
+    depends_on:
+      - mosquitto
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: pms-mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./docker/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  modbus-sim:
+    build: .
+    container_name: pms-modbus-sim
+    profiles: ["modbus-sim"]
+    restart: unless-stopped
+    command: ["node", "scripts/modbus-simulator.js"]
+    ports:
+      - "1502:1502"
+    environment:
+      MODBUS_SIM_PORT: "1502"

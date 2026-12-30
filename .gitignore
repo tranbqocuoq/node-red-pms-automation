@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Environment & secrets
+.env
+.env.local
+flows_cred.json
+*.cred.json
+
+# Node-RED runtime files
+.config*.json
+.config*.json.backup
+.flows.json.backup
+.sessions.json
+context/
+lib/flows/
+
+# Historian logs & runtime data
+data/logs/*.jsonl
+data/logs/*.csv
+data/logs/*.log
+data/mosquitto/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
