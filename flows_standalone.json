@@ -1,0 +1,522 @@
+[
+  {
+    "id": "tab-pms-standalone",
+    "type": "tab",
+    "label": "PMS Automation (Standalone)",
+    "disabled": false,
+    "info": "100% self-contained PMS flow: Zero external plugins required! Open http://127.0.0.1:1880/pms after Deploy."
+  },
+  {
+    "id": "st-c1",
+    "type": "comment",
+    "z": "tab-pms-standalone",
+    "name": "1. PMS 1s Real-Time Automation Engine (ATS + Load Shedding + PF Cap Bank)",
+    "info": "",
+    "x": 290,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "st-tick",
+    "type": "inject",
+    "z": "tab-pms-standalone",
+    "name": "PMS Clock (1s)",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "1",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "0.3",
+    "topic": "pms/tick",
+    "payload": "",
+    "payloadType": "date",
+    "x": 140,
+    "y": 95,
+    "wires": [
+      [
+        "st-engine"
+      ]
+    ]
+  },
+  {
+    "id": "st-engine",
+    "type": "function",
+    "z": "tab-pms-standalone",
+    "name": "PMS Core Engine (Self-Contained)",
+    "func": "// Initialize self-contained PMS Engine once inside Node-RED Global Context\nlet engine = global.get('pmsStandalone');\nif (!engine || engine._ver !== 1) {\n  const SQRT3 = Math.sqrt(3);\n  const round = (v, d = 2) => { const f = Math.pow(10, d); return Math.round((Number(v) + Number.EPSILON) * f) / f; };\n  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));\n  const jitter = (a) => (Math.random() * 2 - 1) * a;\n\n  engine = {\n    _ver: 1,\n    config: {\n      sourceMode: 'SIMULATION',\n      controlMode: 'AUTO',\n      demandLimitKw: 1200,\n      genCapacityKw: 1100,\n      pfTarget: 0.92,\n      loadSheddingEnabled: true,\n      autoPfEnabled: true\n    },\n\n    reset() {\n      const now = new Date().toISOString();\n      this.tickCount = 0;\n      this.scenario = 'normal';\n      this.alarmSeq = 1;\n      this.activeAlarms = {};\n      this.eventHistory = [];\n      this.telemetryHistory = [];\n      this._overloadTicks = 0;\n      this._restoreTicks = 0;\n      this._gridFailTicks = 0;\n      this._gridReturnTicks = 0;\n      this._genPhaseTicks = 0;\n      this._pfAdjustTicks = 0;\n\n      this.grid = {\n        available: true, breaker: 'CLOSED',\n        vL1: 400.2, vL2: 399.8, vL3: 400.5, freq: 50.0,\n        kw: 0, kvar: 0, kva: 0, pf: 0.95,\n        transformerTempC: 54.0, ratedKva: 2000, kwh: 124850.0\n      };\n      this.generator = {\n        id: 'GEN-01', ratedKva: 1500, ratedKw: this.config.genCapacityKw,\n        state: 'STANDBY', breaker: 'OPEN',\n        rpm: 0, vLL: 0, freq: 0, kw: 0, kvar: 0, kva: 0, pf: 1.0,\n        fuelPct: 86.5, coolantTempC: 32.0, oilPressureBar: 0, runtimeHours: 412.4, kwh: 18420.0\n      };\n      this.ats = {\n        state: 'GRID_NORMAL', activeSource: 'GRID', interlockOk: true, lastTransferAt: null, transferCount: 0\n      };\n      this.capBank = { totalSteps: 6, stepKvar: 50, activeSteps: 3, compensatedKvar: 150 };\n      this.loadShedding = { stage: 0, shedPanels: [], lastActionAt: null, activeLimitKw: this.config.demandLimitKw };\n      this.panels = [\n        { id: 'MDB1', name: 'MDB1 - Mill & Pellet Line 1', priority: 1, shedStage: 3, ratedKw: 700, baseKw: 430, basePf: 0.84, breaker: 'CLOSED', kw: 430, kvar: 277, kva: 511, pf: 0.84, vL1: 400, vL2: 399.8, vL3: 400.2, iL1: 738, iL2: 739, iL3: 737, thd: 3.1, kwh: 62400 },\n        { id: 'MDB2', name: 'MDB2 - Conveyors & Packaging', priority: 2, shedStage: 2, ratedKw: 550, baseKw: 305, basePf: 0.86, breaker: 'CLOSED', kw: 305, kvar: 181, kva: 355, pf: 0.86, vL1: 399.6, vL2: 399.9, vL3: 400.1, iL1: 512, iL2: 511, iL3: 513, thd: 2.8, kwh: 41200 },\n        { id: 'MDB3', name: 'MDB3 - Auxiliary, HVAC & Lighting', priority: 3, shedStage: 1, ratedKw: 350, baseKw: 185, basePf: 0.88, breaker: 'CLOSED', kw: 185, kvar: 100, kva: 210, pf: 0.88, vL1: 400.1, vL2: 400, vL3: 399.7, iL1: 303, iL2: 304, iL3: 302, thd: 2.4, kwh: 21250 }\n      ];\n      this.lastUpdated = now;\n      this._recordEvent('INFO', 'SYSTEM', 'PMS_INIT', 'Standalone PMS engine initialized in GRID_NORMAL');\n      this._recalc(0);\n      return this.getSnapshot();\n    },\n\n    _recordEvent(severity, source, code, message) {\n      this.eventHistory.unshift({ ts: new Date().toISOString(), severity, source, code, message });\n      if (this.eventHistory.length > 200) this.eventHistory.length = 200;\n    },\n\n    _raiseAlarm(code, severity, source, message) {\n      const ex = this.activeAlarms[code];\n      if (ex) { ex.message = message; ex.severity = severity; ex.lastSeenAt = new Date().toISOString(); return ex; }\n      const alm = {\n        id: 'ALM-' + String(this.alarmSeq++).padStart(4, '0'),\n        code, severity, source, message, active: true, acknowledged: false,\n        raisedAt: new Date().toISOString(), lastSeenAt: new Date().toISOString(), acknowledgedAt: null\n      };\n      this.activeAlarms[code] = alm;\n      this._recordEvent(severity, source, code, message);\n      return alm;\n    },\n\n    _clearAlarm(code) {\n      const ex = this.activeAlarms[code];\n      if (ex) {\n        delete this.activeAlarms[code];\n        this._recordEvent('INFO', ex.source, code + '_CLEARED', 'Cleared: ' + ex.message);\n      }\n    },\n\n    setScenario(sc) {\n      const ok = ['normal', 'peak_overload', 'grid_failure', 'low_pf', 'voltage_sag'].includes(sc);\n      if (!ok) return { ok: false, error: 'Unsupported scenario: ' + sc };\n      this.scenario = sc;\n      this._recordEvent('INFO', 'SIMULATOR', 'SCENARIO_CHANGED', 'Scenario switched to ' + sc);\n      return { ok: true, scenario: sc };\n    },\n\n    updateConfig(patch) {\n      patch = patch || {};\n      if (['AUTO', 'MANUAL'].includes(String(patch.controlMode || '').toUpperCase())) this.config.controlMode = String(patch.controlMode).toUpperCase();\n      if (Number.isFinite(Number(patch.demandLimitKw))) this.config.demandLimitKw = clamp(Number(patch.demandLimitKw), 300, 2000);\n      if (Number.isFinite(Number(patch.genCapacityKw))) { this.config.genCapacityKw = clamp(Number(patch.genCapacityKw), 300, 1500); this.generator.ratedKw = this.config.genCapacityKw; }\n      if (Number.isFinite(Number(patch.pfTarget))) this.config.pfTarget = round(clamp(Number(patch.pfTarget), 0.8, 0.99), 2);\n      if (patch.loadSheddingEnabled !== undefined) this.config.loadSheddingEnabled = Boolean(patch.loadSheddingEnabled);\n      if (patch.autoPfEnabled !== undefined) this.config.autoPfEnabled = Boolean(patch.autoPfEnabled);\n      this._recordEvent('INFO', 'CONFIG', 'CONFIG_UPDATED', 'Updated PMS configuration');\n      return { ok: true, config: Object.assign({}, this.config) };\n    },\n\n    controlBreaker(target, action) {\n      const id = String(target || '').toUpperCase();\n      const cmd = String(action || '').toUpperCase();\n      if (!['OPEN', 'CLOSE'].includes(cmd)) return { ok: false, error: 'Use OPEN or CLOSE' };\n      if (id === 'GRID' || id === 'ACB-GRID') {\n        if (cmd === 'CLOSE') {\n          if (this.generator.breaker === 'CLOSED') {\n            this._raiseAlarm('INTERLOCK_BLOCKED', 'WARNING', 'ATS', 'Interlock blocked: cannot close ACB-GRID while ACB-GEN is CLOSED');\n            return { ok: false, interlockBlocked: true, error: 'Safety interlock active: open ACB-GEN before closing ACB-GRID' };\n          }\n          if (!this.grid.available) return { ok: false, error: 'Utility grid unavailable (0 V)' };\n          this.grid.breaker = 'CLOSED'; this.ats.activeSource = 'GRID';\n        } else {\n          this.grid.breaker = 'OPEN'; this.ats.activeSource = this.generator.breaker === 'CLOSED' ? 'GEN' : 'NONE';\n        }\n        this._recordEvent('INFO', 'ATS', 'BREAKER_CMD', 'ACB-GRID -> ' + this.grid.breaker);\n        this._recalc(0);\n        return { ok: true, target: 'ACB-GRID', state: this.grid.breaker };\n      }\n      if (id === 'GEN' || id === 'GEN-01' || id === 'ACB-GEN') {\n        if (cmd === 'CLOSE') {\n          if (this.grid.breaker === 'CLOSED') {\n            this._raiseAlarm('INTERLOCK_BLOCKED', 'WARNING', 'ATS', 'Interlock blocked: cannot close ACB-GEN while ACB-GRID is CLOSED');\n            return { ok: false, interlockBlocked: true, error: 'Safety interlock active: open ACB-GRID before closing ACB-GEN' };\n          }\n          if (this.generator.state !== 'RUNNING') {\n            this.generator.state = 'RUNNING'; this.generator.rpm = 1500; this.generator.vLL = 400; this.generator.freq = 50; this.generator.oilPressureBar = 4.6;\n          }\n          this.generator.breaker = 'CLOSED'; this.ats.activeSource = 'GEN';\n        } else {\n          this.generator.breaker = 'OPEN'; this.ats.activeSource = this.grid.breaker === 'CLOSED' ? 'GRID' : 'NONE';\n        }\n        this._recordEvent('INFO', 'GEN-01', 'BREAKER_CMD', 'ACB-GEN -> ' + this.generator.breaker);\n        this._recalc(0);\n        return { ok: true, target: 'ACB-GEN', state: this.generator.breaker };\n      }\n      const panel = this.panels.find((p) => p.id === id);\n      if (!panel) return { ok: false, error: 'Unknown target: ' + target };\n      panel.breaker = cmd === 'CLOSE' ? 'CLOSED' : 'OPEN';\n      this.loadShedding.shedPanels = this.panels.filter((p) => p.breaker === 'SHED').map((p) => p.id);\n      this.loadShedding.stage = this.loadShedding.shedPanels.length;\n      this._recordEvent('INFO', panel.id, 'BREAKER_CMD', panel.id + ' -> ' + panel.breaker);\n      this._recalc(0);\n      return { ok: true, target: panel.id, state: panel.breaker };\n    },\n\n    acknowledgeAlarms(id) {\n      const now = new Date().toISOString();\n      let count = 0;\n      for (const k of Object.keys(this.activeAlarms)) {\n        const a = this.activeAlarms[k];\n        if (!id || a.id === id || a.code === id) {\n          if (!a.acknowledged) { a.acknowledged = true; a.acknowledgedAt = now; count++; }\n        }\n      }\n      if (count > 0) this._recordEvent('INFO', 'OPERATOR', 'ALARM_ACK', 'Acknowledged ' + count + ' alarm(s)');\n      return { ok: true, acknowledgedCount: count };\n    },\n\n    _recalc(dt) {\n      this.capBank.compensatedKvar = this.capBank.activeSteps * this.capBank.stepKvar;\n      const totalKw = round(this.panels.reduce((s, p) => s + p.kw, 0), 1);\n      const grossKvar = round(this.panels.reduce((s, p) => s + p.kvar, 0), 1);\n      const netKvar = round(Math.max(0, grossKvar - this.capBank.compensatedKvar), 1);\n      const totalKva = round(Math.sqrt(totalKw * totalKw + netKvar * netKvar), 1);\n      const systemPf = totalKva > 0.1 ? round(clamp(totalKw / totalKva, 0, 1), 3) : 1.0;\n\n      if (this.ats.activeSource === 'GRID') {\n        this.grid.kw = totalKw; this.grid.kvar = netKvar; this.grid.kva = totalKva; this.grid.pf = systemPf;\n        if (dt > 0) this.grid.kwh = round(this.grid.kwh + (totalKw * dt) / 3600, 3);\n        this.generator.kw = 0; this.generator.kvar = 0; this.generator.kva = 0;\n      } else if (this.ats.activeSource === 'GEN') {\n        this.generator.kw = totalKw; this.generator.kvar = netKvar; this.generator.kva = totalKva; this.generator.pf = systemPf;\n        if (dt > 0) this.generator.kwh = round(this.generator.kwh + (totalKw * dt) / 3600, 3);\n        this.grid.kw = 0; this.grid.kvar = 0; this.grid.kva = 0;\n      } else {\n        this.grid.kw = 0; this.generator.kw = 0;\n      }\n\n      this._summary = {\n        totalKw, grossKvar, netKvar, totalKva, systemPf,\n        systemFreq: this.ats.activeSource === 'GEN' ? this.generator.freq : this.grid.freq,\n        avgVoltage: this.ats.activeSource === 'GEN' ? this.generator.vLL : round((this.grid.vL1 + this.grid.vL2 + this.grid.vL3) / 3, 1),\n        loadUtilizationPct: round((totalKw / Math.max(1, this.loadShedding.activeLimitKw)) * 100, 1),\n        totalKwh: round(this.grid.kwh + this.generator.kwh, 2)\n      };\n    },\n\n    step(dt = 1) {\n      this.tickCount += 1;\n      const wave = Math.sin(this.tickCount * 0.15);\n\n      if (this.scenario === 'grid_failure') {\n        this.grid.available = false; this.grid.vL1 = 0; this.grid.vL2 = 0; this.grid.vL3 = 0; this.grid.freq = 0;\n      } else if (this.scenario === 'voltage_sag') {\n        this.grid.available = true;\n        this.grid.vL1 = round(358 + jitter(2), 1); this.grid.vL2 = round(366 + jitter(2), 1); this.grid.vL3 = round(361 + jitter(2), 1);\n        this.grid.freq = round(49.72 + jitter(0.05), 2);\n      } else {\n        this.grid.available = true;\n        this.grid.vL1 = round(400.2 + wave * 1.4 + jitter(0.8), 1);\n        this.grid.vL2 = round(399.8 - wave * 1.1 + jitter(0.8), 1);\n        this.grid.vL3 = round(400.5 + wave * 0.9 + jitter(0.8), 1);\n        this.grid.freq = round(50.0 + jitter(0.03), 2);\n      }\n\n      if (this.generator.state === 'RUNNING') {\n        this.generator.rpm = round(1500 + jitter(3), 0); this.generator.vLL = round(400 + jitter(1), 1); this.generator.freq = round(50 + jitter(0.04), 2);\n        this.generator.oilPressureBar = round(4.6 + jitter(0.1), 2);\n        this.generator.coolantTempC = round(clamp(this.generator.coolantTempC + 0.35 * dt, 40, 84), 1);\n        this.generator.fuelPct = round(clamp(this.generator.fuelPct - 0.015 * dt, 5, 100), 2);\n      } else if (this.generator.state === 'CRANKING') {\n        this.generator.rpm = 480; this.generator.vLL = 120; this.generator.freq = 16; this.generator.oilPressureBar = 2.1;\n      } else if (this.generator.state === 'WARMUP') {\n        this.generator.rpm = 1480; this.generator.vLL = 396; this.generator.freq = 49.6; this.generator.oilPressureBar = 4.2;\n      } else if (this.generator.state === 'COOLDOWN') {\n        this.generator.rpm = 1200; this.generator.vLL = 320; this.generator.freq = 40; this.generator.oilPressureBar = 3.5;\n      } else {\n        this.generator.rpm = 0; this.generator.vLL = 0; this.generator.freq = 0; this.generator.oilPressureBar = 0;\n        this.generator.coolantTempC = round(clamp(this.generator.coolantTempC - 0.2 * dt, 31, 85), 1);\n      }\n\n      const busEnergized = (this.grid.breaker === 'CLOSED' && this.grid.available) || (this.generator.breaker === 'CLOSED' && this.generator.state === 'RUNNING');\n      const busV1 = this.ats.activeSource === 'GEN' ? this.generator.vLL : this.grid.vL1;\n      const busV2 = this.ats.activeSource === 'GEN' ? round(this.generator.vLL - 0.3, 1) : this.grid.vL2;\n      const busV3 = this.ats.activeSource === 'GEN' ? round(this.generator.vLL + 0.4, 1) : this.grid.vL3;\n      const loadMul = this.scenario === 'peak_overload' ? 1.52 : 1.0;\n      const pfPen = this.scenario === 'low_pf' ? 0.14 : 0;\n      const imb = this.scenario === 'voltage_sag' ? 0.22 : 0.015;\n\n      for (const p of this.panels) {\n        if (!busEnergized || p.breaker !== 'CLOSED') {\n          p.kw = 0; p.kvar = 0; p.kva = 0; p.pf = 1; p.iL1 = 0; p.iL2 = 0; p.iL3 = 0; p.thd = 0;\n          p.vL1 = busEnergized ? busV1 : 0; p.vL2 = busEnergized ? busV2 : 0; p.vL3 = busEnergized ? busV3 : 0;\n          continue;\n        }\n        const rawKw = clamp(p.baseKw * loadMul + wave * (p.baseKw * 0.03) + jitter(p.baseKw * 0.015), 10, p.ratedKw * 1.18);\n        const rawPf = clamp(p.basePf - pfPen + jitter(0.01), 0.62, 0.98);\n        const kva = rawKw / rawPf;\n        const kvar = Math.sqrt(Math.max(0, kva * kva - rawKw * rawKw));\n        p.kw = round(rawKw, 1); p.pf = round(rawPf, 3); p.kva = round(kva, 1); p.kvar = round(kvar, 1);\n        p.vL1 = round(busV1 - 0.5, 1); p.vL2 = round(busV2 - 0.4, 1); p.vL3 = round(busV3 - 0.6, 1);\n        const iNom = (kva * 1000) / (SQRT3 * Math.max(100, (p.vL1 + p.vL2 + p.vL3) / 3));\n        p.iL1 = round(iNom * (1 + imb), 1); p.iL2 = round(iNom * (1 - imb * 0.5), 1); p.iL3 = round(iNom * (1 - imb * 0.5), 1);\n        p.thd = round(2.5 + (loadMul > 1 ? 1.4 : 0) + Math.abs(jitter(0.4)), 2);\n        p.kwh = round(p.kwh + (p.kw * dt) / 3600, 3);\n      }\n\n      const sumKw = this.panels.reduce((s, p) => s + p.kw, 0);\n      const tgtTemp = this.ats.activeSource === 'GRID' ? 42 + (sumKw / this.grid.ratedKva) * 48 : 34;\n      this.grid.transformerTempC = round(this.grid.transformerTempC + (tgtTemp - this.grid.transformerTempC) * 0.08, 1);\n\n      if (this.config.controlMode === 'AUTO') {\n        // 1. ATS state machine\n        const gridOk = this.grid.available && this.grid.vL1 >= 340 && this.grid.vL2 >= 340 && this.grid.vL3 >= 340;\n        if (this.ats.state === 'GRID_NORMAL') {\n          if (!gridOk) {\n            if (++this._gridFailTicks >= 2) {\n              this.ats.state = 'GRID_FAIL_DELAY'; this.grid.breaker = 'OPEN'; this.ats.activeSource = 'NONE'; this._genPhaseTicks = 0;\n              this._recordEvent('CRITICAL', 'ATS', 'GRID_FAIL_DETECTED', 'Utility grid outage; ACB-GRID opened, starting GEN-01');\n            }\n          } else { this._gridFailTicks = 0; }\n        } else if (this.ats.state === 'GRID_FAIL_DELAY') {\n          if (gridOk) { this.grid.breaker = 'CLOSED'; this.ats.activeSource = 'GRID'; this.ats.state = 'GRID_NORMAL'; }\n          else if (++this._genPhaseTicks >= 1) { this.ats.state = 'GEN_STARTING'; this.generator.state = 'CRANKING'; this._genPhaseTicks = 0; this._recordEvent('INFO', 'GEN-01', 'GEN_CRANKING', 'GEN-01 cranking'); }\n        } else if (this.ats.state === 'GEN_STARTING') {\n          this._genPhaseTicks++;\n          if (this._genPhaseTicks === 2) { this.generator.state = 'WARMUP'; this._recordEvent('INFO', 'GEN-01', 'GEN_WARMUP', 'GEN-01 warming up'); }\n          else if (this._genPhaseTicks >= 4) {\n            this.generator.state = 'RUNNING'; this.generator.rpm = 1500; this.generator.vLL = 400; this.generator.freq = 50;\n            this.grid.breaker = 'OPEN'; this.generator.breaker = 'CLOSED'; this.ats.activeSource = 'GEN'; this.ats.state = 'GEN_ONLINE';\n            this.ats.transferCount++; this._gridReturnTicks = 0;\n            this._recordEvent('WARNING', 'ATS', 'TRANSFER_TO_GEN', 'ATS transferred main busbar to GEN-01');\n          }\n        } else if (this.ats.state === 'GEN_ONLINE') {\n          if (gridOk) { if (++this._gridReturnTicks >= 3) { this.ats.state = 'GRID_RETURN_STABILIZING'; this._genPhaseTicks = 0; } }\n          else { this._gridReturnTicks = 0; }\n        } else if (this.ats.state === 'GRID_RETURN_STABILIZING') {\n          if (!gridOk) { this.ats.state = 'GEN_ONLINE'; this._gridReturnTicks = 0; }\n          else if (++this._genPhaseTicks >= 2) {\n            this.generator.breaker = 'OPEN'; this.grid.breaker = 'CLOSED'; this.ats.activeSource = 'GRID';\n            this.ats.state = 'GEN_COOLDOWN'; this.ats.transferCount++; this.generator.state = 'COOLDOWN'; this._genPhaseTicks = 0;\n            this._recordEvent('INFO', 'ATS', 'TRANSFER_TO_GRID', 'ATS transferred back to Utility Grid; GEN-01 cooldown');\n          }\n        } else if (this.ats.state === 'GEN_COOLDOWN') {\n          if (!gridOk) { this.grid.breaker = 'OPEN'; this.generator.state = 'RUNNING'; this.generator.breaker = 'CLOSED'; this.ats.activeSource = 'GEN'; this.ats.state = 'GEN_ONLINE'; }\n          else if (++this._genPhaseTicks >= 4) { this.generator.state = 'STANDBY'; this.ats.state = 'GRID_NORMAL'; this._recordEvent('INFO', 'GEN-01', 'GEN_STANDBY', 'GEN-01 returned to STANDBY'); }\n        }\n        this.ats.interlockOk = !(this.grid.breaker === 'CLOSED' && this.generator.breaker === 'CLOSED');\n\n        // 2. 3-Stage Priority Load Shedding\n        const limit = this.ats.activeSource === 'GEN' ? this.config.genCapacityKw : this.config.demandLimitKw;\n        this.loadShedding.activeLimitKw = limit;\n        if (this.config.loadSheddingEnabled && this.ats.activeSource !== 'NONE') {\n          const curKw = this.panels.reduce((s, p) => s + p.kw, 0);\n          if (curKw > limit) {\n            this._restoreTicks = 0;\n            if (++this._overloadTicks >= 2) {\n              const victim = [...this.panels].sort((a, b) => a.shedStage - b.shedStage).find((p) => p.breaker === 'CLOSED');\n              if (victim) {\n                victim.breaker = 'SHED'; victim.kw = 0; victim.kvar = 0; victim.kva = 0; this._overloadTicks = 0;\n                this._recordEvent(victim.shedStage >= 3 ? 'CRITICAL' : 'WARNING', 'LOAD_SHEDDING', 'SHED_STAGE_' + victim.shedStage, 'Auto Shed Stage ' + victim.shedStage + ': disconnected ' + victim.id);\n              }\n            }\n          } else {\n            this._overloadTicks = 0;\n            const shed = this.panels.filter((p) => p.breaker === 'SHED').sort((a, b) => a.priority - b.priority);\n            if (shed.length > 0) {\n              const cand = shed[0];\n              const est = this.scenario === 'peak_overload' ? cand.baseKw * 1.52 : cand.baseKw;\n              if (curKw + est <= limit * 0.88) {\n                if (++this._restoreTicks >= 3) {\n                  cand.breaker = 'CLOSED'; this._restoreTicks = 0;\n                  this._recordEvent('INFO', 'LOAD_SHEDDING', 'RESTORE_' + cand.id, 'Auto Restore: reclosed ' + cand.id);\n                }\n              } else { this._restoreTicks = 0; }\n            }\n          }\n          this.loadShedding.shedPanels = this.panels.filter((p) => p.breaker === 'SHED').map((p) => p.id);\n          this.loadShedding.stage = this.loadShedding.shedPanels.length;\n        }\n\n        // 3. Capacitor Bank PF Controller\n        if (this.config.autoPfEnabled && this.ats.activeSource !== 'NONE') {\n          if (++this._pfAdjustTicks >= 2) {\n            this._pfAdjustTicks = 0;\n            const tk = this.panels.reduce((s, p) => s + p.kw, 0);\n            const gk = this.panels.reduce((s, p) => s + p.kvar, 0);\n            if (tk > 20) {\n              const nk = Math.max(0, gk - this.capBank.activeSteps * this.capBank.stepKvar);\n              const pf = tk / Math.sqrt(tk * tk + nk * nk);\n              if (pf < this.config.pfTarget && this.capBank.activeSteps < this.capBank.totalSteps) {\n                this.capBank.activeSteps++;\n                this._recordEvent('INFO', 'CAP-BANK', 'CAP_STEP_UP', 'Cap Bank -> ' + this.capBank.activeSteps + '/6 steps');\n              } else if (nk < this.capBank.stepKvar * 0.4 && this.capBank.activeSteps > 0) {\n                this.capBank.activeSteps--;\n              }\n            }\n          }\n        }\n      }\n\n      this._recalc(dt);\n\n      // Evaluate alarms\n      const s = this._summary;\n      if (!this.grid.available) this._raiseAlarm('GRID_LOSS', 'CRITICAL', 'GRID', 'Utility grid outage detected (0 V)');\n      else this._clearAlarm('GRID_LOSS');\n      if (s.totalKw > this.loadShedding.activeLimitKw) this._raiseAlarm('OVERLOAD_DEMAND', 'CRITICAL', 'PMS', 'Load ' + s.totalKw + ' kW exceeds limit ' + this.loadShedding.activeLimitKw + ' kW');\n      else this._clearAlarm('OVERLOAD_DEMAND');\n      if (this.loadShedding.stage > 0) this._raiseAlarm('LOAD_SHED_ACTIVE', 'WARNING', 'LOAD_SHEDDING', 'Load shedding Stage ' + this.loadShedding.stage + ' active (' + this.loadShedding.shedPanels.join(', ') + ')');\n      else this._clearAlarm('LOAD_SHED_ACTIVE');\n      if (s.totalKw > 50 && s.systemPf < 0.85) this._raiseAlarm('LOW_PF', 'WARNING', 'CAP-BANK', 'Low system Power Factor (' + s.systemPf + ')');\n      else this._clearAlarm('LOW_PF');\n      if (this.ats.activeSource === 'GRID' && this.grid.available && s.avgVoltage < 375) this._raiseAlarm('VOLTAGE_SAG', 'WARNING', 'GRID', 'Under-voltage detected (' + s.avgVoltage + ' V)');\n      else this._clearAlarm('VOLTAGE_SAG');\n\n      this.lastUpdated = new Date().toISOString();\n      const snap = this.getSnapshot();\n      this.telemetryHistory.push({\n        ts: this.lastUpdated, source: snap.ats.activeSource, totalKw: snap.summary.totalKw,\n        demandLimitKw: snap.loadShedding.activeLimitKw, pf: snap.summary.systemPf,\n        vAvg: snap.summary.avgVoltage, mdb1Kw: snap.panels[0].kw, mdb2Kw: snap.panels[1].kw, mdb3Kw: snap.panels[2].kw,\n        shedStage: snap.loadShedding.stage, capSteps: snap.capBank.activeSteps, alarms: snap.summary.activeAlarmCount\n      });\n      if (this.telemetryHistory.length > 180) this.telemetryHistory.shift();\n      return snap;\n    },\n\n    exportCsv() {\n      const hdr = 'timestamp,active_source,total_kw,demand_limit_kw,power_factor,avg_voltage_v,mdb1_kw,mdb2_kw,mdb3_kw,load_shed_stage,cap_steps,active_alarms';\n      const rows = this.telemetryHistory.map((r) => [r.ts, r.source, r.totalKw, r.demandLimitKw, r.pf, r.vAvg, r.mdb1Kw, r.mdb2Kw, r.mdb3Kw, r.shedStage, r.capSteps, r.alarms].join(','));\n      return [hdr, ...rows].join('\\n') + '\\n';\n    },\n\n    getSnapshot() {\n      const alarms = Object.values(this.activeAlarms);\n      return {\n        timestamp: this.lastUpdated, tick: this.tickCount, scenario: this.scenario,\n        config: Object.assign({}, this.config),\n        summary: Object.assign({}, this._summary, { activeAlarmCount: alarms.length, unackedAlarmCount: alarms.filter((a) => !a.acknowledged).length }),\n        grid: Object.assign({}, this.grid),\n        generator: Object.assign({}, this.generator),\n        ats: Object.assign({}, this.ats),\n        capBank: Object.assign({}, this.capBank),\n        loadShedding: Object.assign({}, this.loadShedding, { shedPanels: [...this.loadShedding.shedPanels] }),\n        panels: this.panels.map((p) => Object.assign({}, p)),\n        alarms,\n        recentEvents: this.eventHistory.slice(0, 40),\n        history: this.telemetryHistory.slice(-60)\n      };\n    }\n  };\n  engine.reset();\n  global.set('pmsStandalone', engine);\n}\n\nconst snap = engine.step(1);\nconst fill = snap.summary.activeAlarmCount > 0 ? 'red' : (snap.ats.activeSource === 'GEN' ? 'yellow' : 'green');\nnode.status({ fill, shape: 'dot', text: snap.ats.activeSource + ' | ' + snap.summary.totalKw + ' kW | PF ' + snap.summary.systemPf + ' | S' + snap.loadShedding.stage });\nreturn { topic: 'pms/telemetry', payload: snap };",
+    "outputs": 1,
+    "x": 390,
+    "y": 95,
+    "wires": [
+      [
+        "st-mon-ats",
+        "st-mon-shed",
+        "st-mon-pf"
+      ]
+    ]
+  },
+  {
+    "id": "st-mon-ats",
+    "type": "function",
+    "z": "tab-pms-standalone",
+    "name": "ATS & GEN-01 Monitor",
+    "func": "const s=msg.payload; node.status({fill:s.ats.activeSource===\"GRID\"?\"green\":(s.ats.activeSource===\"GEN\"?\"yellow\":\"red\"),shape:\"dot\",text:s.ats.state+\" | Src:\"+s.ats.activeSource+\" | GEN:\"+s.generator.state}); return null;",
+    "outputs": 0,
+    "x": 690,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "st-mon-shed",
+    "type": "function",
+    "z": "tab-pms-standalone",
+    "name": "Load Shedding Monitor",
+    "func": "const s=msg.payload; const st=s.loadShedding.stage; node.status({fill:st===0?\"green\":(st>=3?\"red\":\"yellow\"),shape:\"dot\",text:\"Stage \"+st+\"/3 | \"+s.summary.totalKw+\"/\"+s.loadShedding.activeLimitKw+\" kW\"}); return null;",
+    "outputs": 0,
+    "x": 690,
+    "y": 105,
+    "wires": []
+  },
+  {
+    "id": "st-mon-pf",
+    "type": "function",
+    "z": "tab-pms-standalone",
+    "name": "Capacitor Bank PF Monitor",
+    "func": "const s=msg.payload; node.status({fill:s.summary.systemPf>=s.config.pfTarget?\"green\":\"yellow\",shape:\"dot\",text:\"PF \"+s.summary.systemPf+\" | Cap \"+s.capBank.activeSteps+\"/6 (\"+s.capBank.compensatedKvar+\" kVAR)\"}); return null;",
+    "outputs": 0,
+    "x": 700,
+    "y": 150,
+    "wires": []
+  },
+  {
+    "id": "st-c2",
+    "type": "comment",
+    "z": "tab-pms-standalone",
+    "name": "2. Quick Test Scenarios (Click Inject Buttons to Test Live)",
+    "info": "",
+    "x": 240,
+    "y": 215,
+    "wires": []
+  },
+  {
+    "id": "st-inj-norm",
+    "type": "inject",
+    "z": "tab-pms-standalone",
+    "name": "Normal Grid",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "topic": "scenario",
+    "payload": "normal",
+    "payloadType": "str",
+    "x": 130,
+    "y": 260,
+    "wires": [
+      [
+        "st-fn-sc"
+      ]
+    ]
+  },
+  {
+    "id": "st-inj-peak",
+    "type": "inject",
+    "z": "tab-pms-standalone",
+    "name": "Peak Overload (Load Shed)",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "topic": "scenario",
+    "payload": "peak_overload",
+    "payloadType": "str",
+    "x": 175,
+    "y": 300,
+    "wires": [
+      [
+        "st-fn-sc"
+      ]
+    ]
+  },
+  {
+    "id": "st-inj-fail",
+    "type": "inject",
+    "z": "tab-pms-standalone",
+    "name": "Grid Failure (ATS -> GEN)",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "topic": "scenario",
+    "payload": "grid_failure",
+    "payloadType": "str",
+    "x": 175,
+    "y": 340,
+    "wires": [
+      [
+        "st-fn-sc"
+      ]
+    ]
+  },
+  {
+    "id": "st-inj-pf",
+    "type": "inject",
+    "z": "tab-pms-standalone",
+    "name": "Low PF (Cap Bank)",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "topic": "scenario",
+    "payload": "low_pf",
+    "payloadType": "str",
+    "x": 150,
+    "y": 380,
+    "wires": [
+      [
+        "st-fn-sc"
+      ]
+    ]
+  },
+  {
+    "id": "st-inj-rst",
+    "type": "inject",
+    "z": "tab-pms-standalone",
+    "name": "Reset PMS",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "topic": "reset",
+    "payload": "reset",
+    "payloadType": "str",
+    "x": 125,
+    "y": 420,
+    "wires": [
+      [
+        "st-fn-sc"
+      ]
+    ]
+  },
+  {
+    "id": "st-fn-sc",
+    "type": "function",
+    "z": "tab-pms-standalone",
+    "name": "Apply Scenario / Reset",
+    "func": "const e=global.get(\"pmsStandalone\"); if(!e) return null; if(msg.topic===\"reset\"){e.reset(); node.status({fill:\"blue\",shape:\"ring\",text:\"Reset\"});} else {e.setScenario(msg.payload); node.status({fill:\"yellow\",shape:\"dot\",text:\"Scenario: \"+msg.payload});} return null;",
+    "outputs": 0,
+    "x": 430,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "st-c3",
+    "type": "comment",
+    "z": "tab-pms-standalone",
+    "name": "3. Built-in SCADA HMI Web App -> Open http://127.0.0.1:1880/pms",
+    "info": "",
+    "x": 260,
+    "y": 490,
+    "wires": []
+  },
+  {
+    "id": "st-http-ui",
+    "type": "http in",
+    "z": "tab-pms-standalone",
+    "name": "GET /pms (SCADA HMI)",
+    "url": "/pms",
+    "method": "get",
+    "upload": false,
+    "x": 160,
+    "y": 540,
+    "wires": [
+      [
+        "st-tpl-ui"
+      ]
+    ]
+  },
+  {
+    "id": "st-tpl-ui",
+    "type": "template",
+    "z": "tab-pms-standalone",
+    "name": "PMS SCADA HMI HTML",
+    "field": "payload",
+    "fieldType": "msg",
+    "format": "html",
+    "syntax": "plain",
+    "template": "<!DOCTYPE html>\n<html lang=\"vi\">\n<head>\n<meta charset=\"UTF-8\" />\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n<title>Node-RED PMS SCADA HMI</title>\n<style>\n  :root {\n    --bg: #090e1a; --card: #0f172a; --card2: #111c30; --border: #1e293b;\n    --text: #e2e8f0; --muted: #94a3b8; --cyan: #38bdf8; --ok: #22c55e;\n    --warn: #f59e0b; --danger: #ef4444; --purple: #a855f7;\n  }\n  * { box-sizing: border-box; margin: 0; padding: 0; }\n  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; min-height: 100vh; }\n  .shell { max-width: 1280px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }\n  .topbar {\n    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;\n    background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px;\n  }\n  .brand { display: flex; align-items: center; gap: 12px; }\n  .dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }\n  .dot-ok { background: var(--ok); box-shadow: 0 0 10px var(--ok); }\n  .dot-danger { background: var(--danger); box-shadow: 0 0 12px var(--danger); }\n  .title { font-size: 16px; font-weight: 800; letter-spacing: 0.4px; color: #f8fafc; }\n  .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }\n  .badges { display: flex; flex-wrap: wrap; gap: 8px; }\n  .badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }\n  .b-ok { background: rgba(34,197,94,.16); color: #4ade80; border: 1px solid rgba(34,197,94,.35); }\n  .b-warn { background: rgba(245,158,11,.16); color: #fbbf24; border: 1px solid rgba(245,158,11,.35); }\n  .b-danger { background: rgba(239,68,68,.18); color: #f87171; border: 1px solid rgba(239,68,68,.4); }\n  .b-info { background: rgba(14,165,233,.16); color: var(--cyan); border: 1px solid rgba(14,165,233,.35); }\n\n  .nav { display: flex; flex-wrap: wrap; gap: 8px; }\n  .nav button {\n    background: var(--card); color: var(--muted); border: 1px solid var(--border); border-radius: 8px;\n    padding: 8px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer;\n  }\n  .nav button.active { background: #0284c7; border-color: var(--cyan); color: #fff; }\n  .nav a.editor-link {\n    margin-left: auto; background: #1e293b; color: #cbd5e1; border: 1px solid #334155;\n    border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 600; text-decoration: none;\n  }\n\n  .alarm-strip {\n    display: none; align-items: center; gap: 10px; flex-wrap: wrap;\n    background: rgba(185,28,28,.22); border: 1px solid var(--danger); border-radius: 8px; padding: 8px 14px;\n  }\n  .alarm-strip.show { display: flex; }\n  .alarm-pill { background: var(--danger); color: #fff; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 4px; }\n  .alarm-msg { font-size: 12.5px; color: #fecaca; flex: 1; }\n  .btn-danger { background: #dc2626; color: #fff; border: none; border-radius: 6px; padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer; }\n\n  .tab-pane { display: none; flex-direction: column; gap: 12px; }\n  .tab-pane.active { display: flex; }\n\n  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; }\n  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 13px 15px; }\n  .kpi-label { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: .5px; }\n  .kpi-val { font-size: 24px; font-weight: 800; margin: 4px 0; font-variant-numeric: tabular-nums; }\n  .kpi-val small { font-size: 12px; font-weight: 600; opacity: .8; }\n  .kpi-meta { font-size: 11.5px; color: var(--muted); }\n  .bar { height: 5px; background: #1e293b; border-radius: 4px; margin-top: 8px; overflow: hidden; }\n  .bar-fill { height: 100%; transition: width .35s ease; }\n\n  .sld-svg { width: 100%; height: auto; max-height: 410px; display: block; }\n  .clickable { cursor: pointer; }\n\n  .scenario-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n  .sc-btn {\n    background: #1e293b; color: var(--text); border: 1px solid #334155; border-radius: 6px;\n    padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer;\n  }\n  .sc-btn:hover { background: #334155; }\n  .sc-btn.active { background: #0284c7; border-color: var(--cyan); color: #fff; }\n  .sc-btn.warn.active { background: #d97706; border-color: #fbbf24; }\n  .sc-btn.danger.active { background: #dc2626; border-color: #f87171; }\n  .sc-btn.purple.active { background: #7e22ce; border-color: #c084fc; }\n\n  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 12px; }\n  .card-hd { font-size: 12px; font-weight: 800; letter-spacing: .5px; color: var(--cyan); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }\n\n  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }\n  th { text-align: left; padding: 8px; background: #0b1220; color: var(--muted); font-size: 11px; text-transform: uppercase; border-bottom: 1px solid var(--border); }\n  td { padding: 8px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }\n  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }\n  .st { padding: 2px 8px; border-radius: 5px; font-size: 10.5px; font-weight: 700; }\n  .st-closed { background: rgba(34,197,94,.2); color: #4ade80; }\n  .st-shed { background: rgba(245,158,11,.22); color: #fbbf24; }\n  .st-open { background: rgba(100,116,139,.25); color: #cbd5e1; }\n  .sev-critical { background: rgba(239,68,68,.25); color: #fca5a5; }\n  .sev-warning { background: rgba(245,158,11,.25); color: #fde68a; }\n  .sev-info { background: rgba(56,189,248,.2); color: #7dd3fc; }\n\n  .ctrl-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }\n  .seg { display: inline-flex; background: #1e293b; border-radius: 6px; padding: 3px; gap: 4px; }\n  .seg button { background: transparent; border: none; color: var(--muted); padding: 5px 10px; border-radius: 4px; font-size: 11.5px; font-weight: 700; cursor: pointer; }\n  .seg button.on { background: #0284c7; color: #fff; }\n  .brk-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--card2); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; margin-bottom: 7px; font-size: 12.5px; }\n  .brk-item button { border: none; border-radius: 5px; padding: 4px 9px; font-size: 11px; font-weight: 700; color: #fff; cursor: pointer; }\n  .btn-ok { background: #15803d; }\n  .btn-red { background: #991b1b; }\n  .btn-blue { background: #0284c7; color: #fff; border: none; border-radius: 6px; padding: 8px 14px; font-weight: 700; cursor: pointer; text-decoration: none; font-size: 12px; }\n  input[type=range] { width: 100%; accent-color: var(--cyan); margin: 4px 0 10px; }\n  .feedback { margin-top: 8px; padding: 8px 10px; border-radius: 6px; font-size: 12px; background: rgba(14,165,233,.14); border: 1px solid rgba(56,189,248,.35); color: #7dd3fc; display: none; }\n  .feedback.show { display: block; }\n  canvas { width: 100%; height: 220px; display: block; }\n</style>\n</head>\n<body>\n<div class=\"shell\">\n  <div class=\"topbar\">\n    <div class=\"brand\">\n      <span id=\"sysDot\" class=\"dot dot-ok\"></span>\n      <div>\n        <div class=\"title\">INDUSTRIAL POWER MANAGEMENT SYSTEM (PMS SCADA)</div>\n        <div id=\"sysSub\" class=\"sub\">Connecting to Node-RED PMS Engine...</div>\n      </div>\n    </div>\n    <div class=\"badges\">\n      <span id=\"bSource\" class=\"badge b-ok\">SOURCE: GRID</span>\n      <span id=\"bShed\" class=\"badge b-info\">SHED STAGE: 0 / 3</span>\n      <span id=\"bAlarm\" class=\"badge b-ok\">ALARMS: 0</span>\n    </div>\n  </div>\n\n  <div class=\"nav\">\n    <button class=\"active\" data-tab=\"overview\">SCADA Overview (SLD)</button>\n    <button data-tab=\"analytics\">Power Analytics</button>\n    <button data-tab=\"control\">Control &amp; Interlocks</button>\n    <button data-tab=\"alarms\">Alarms &amp; Historian</button>\n    <a class=\"editor-link\" href=\"/\" target=\"_blank\">Open Node-RED Editor ↗</a>\n  </div>\n\n  <div id=\"alarmStrip\" class=\"alarm-strip\">\n    <span class=\"alarm-pill\">ACTIVE ALERT</span>\n    <span id=\"alarmStripMsg\" class=\"alarm-msg\"></span>\n    <button class=\"btn-danger\" onclick=\"ackAll()\">ACK ALL</button>\n  </div>\n\n  <!-- TAB 1: OVERVIEW -->\n  <div id=\"tab-overview\" class=\"tab-pane active\">\n    <div class=\"kpi-grid\">\n      <div class=\"card\">\n        <div class=\"kpi-label\">Total Active Power</div>\n        <div id=\"kKw\" class=\"kpi-val\" style=\"color:var(--cyan)\">-- <small>kW</small></div>\n        <div id=\"kKwMeta\" class=\"kpi-meta\">--</div>\n        <div class=\"bar\"><div id=\"kKwBar\" class=\"bar-fill\" style=\"width:0%;background:var(--cyan)\"></div></div>\n      </div>\n      <div class=\"card\">\n        <div class=\"kpi-label\">System Power Factor</div>\n        <div id=\"kPf\" class=\"kpi-val\" style=\"color:var(--ok)\">-- <small>cos φ</small></div>\n        <div id=\"kPfMeta\" class=\"kpi-meta\">--</div>\n      </div>\n      <div class=\"card\">\n        <div class=\"kpi-label\">Bus Voltage &amp; Freq</div>\n        <div id=\"kVolt\" class=\"kpi-val\">-- <small>V</small></div>\n        <div id=\"kVoltMeta\" class=\"kpi-meta\">--</div>\n      </div>\n      <div class=\"card\">\n        <div class=\"kpi-label\">Transformer TR-01</div>\n        <div id=\"kTemp\" class=\"kpi-val\" style=\"color:var(--ok)\">-- <small>°C</small></div>\n        <div id=\"kTempMeta\" class=\"kpi-meta\">--</div>\n      </div>\n      <div class=\"card\">\n        <div class=\"kpi-label\">Backup GEN-01</div>\n        <div id=\"kGen\" class=\"kpi-val\" style=\"color:var(--muted)\">STANDBY</div>\n        <div id=\"kGenMeta\" class=\"kpi-meta\">--</div>\n      </div>\n    </div>\n\n    <div class=\"card\">\n      <div class=\"card-hd\">\n        <span>LIVE SINGLE-LINE DIAGRAM (400V / 50Hz MAIN BUSBAR)</span>\n        <span style=\"font-weight:400;color:var(--muted);font-size:11px\">Click any breaker to toggle · Click scenarios below to test PMS automation</span>\n      </div>\n      <div id=\"sldHost\"></div>\n    </div>\n\n    <div class=\"card scenario-bar\">\n      <span style=\"font-size:11px;font-weight:800;color:var(--muted)\">TEST SCENARIOS:</span>\n      <button class=\"sc-btn\" data-sc=\"normal\" onclick=\"setScenario('normal')\">Normal Grid</button>\n      <button class=\"sc-btn warn\" data-sc=\"peak_overload\" onclick=\"setScenario('peak_overload')\">Peak Overload (Load Shed)</button>\n      <button class=\"sc-btn danger\" data-sc=\"grid_failure\" onclick=\"setScenario('grid_failure')\">Grid Failure (ATS → GEN)</button>\n      <button class=\"sc-btn purple\" data-sc=\"low_pf\" onclick=\"setScenario('low_pf')\">Low PF (Cap Bank)</button>\n      <button class=\"sc-btn warn\" data-sc=\"voltage_sag\" onclick=\"setScenario('voltage_sag')\">Voltage Sag</button>\n      <button class=\"sc-btn\" onclick=\"resetPms()\">Reset PMS</button>\n    </div>\n  </div>\n\n  <!-- TAB 2: ANALYTICS -->\n  <div id=\"tab-analytics\" class=\"tab-pane\">\n    <div class=\"grid-2\">\n      <div class=\"card\">\n        <div class=\"card-hd\"><span>TOTAL ACTIVE POWER vs DEMAND LIMIT (kW)</span><span style=\"font-size:11px;color:var(--muted)\">Blue: Load · Red: Limit</span></div>\n        <canvas id=\"cvTotal\" width=\"580\" height=\"220\"></canvas>\n      </div>\n      <div class=\"card\">\n        <div class=\"card-hd\"><span>MDB1 / MDB2 / MDB3 BREAKDOWN (kW)</span><span style=\"font-size:11px;color:var(--muted)\">Cyan: MDB1 · Purple: MDB2 · Green: MDB3</span></div>\n        <canvas id=\"cvPanels\" width=\"580\" height=\"220\"></canvas>\n      </div>\n    </div>\n    <div class=\"card\" style=\"overflow-x:auto\">\n      <div class=\"card-hd\"><span>3-PHASE PANEL POWER METERS</span></div>\n      <table>\n        <thead>\n          <tr><th>Panel</th><th>Status</th><th>Priority</th><th>kW</th><th>kVAR</th><th>kVA</th><th>PF</th><th>V_L1 / L2 / L3 (V)</th><th>I_L1 / L2 / L3 (A)</th><th>THD%</th><th>kWh</th></tr>\n        </thead>\n        <tbody id=\"metersBody\"></tbody>\n      </table>\n    </div>\n  </div>\n\n  <!-- TAB 3: CONTROL -->\n  <div id=\"tab-control\" class=\"tab-pane\">\n    <div class=\"grid-2\">\n      <div class=\"card\">\n        <div class=\"card-hd\"><span>PMS AUTOMATION &amp; SETPOINTS</span></div>\n        <div class=\"ctrl-row\">\n          <div><strong>Control Mode</strong><div class=\"sub\">AUTO runs ATS, Load Shedding &amp; Cap Bank</div></div>\n          <div class=\"seg\">\n            <button id=\"mAuto\" onclick=\"updateCfg({controlMode:'AUTO'})\">AUTO</button>\n            <button id=\"mManual\" onclick=\"updateCfg({controlMode:'MANUAL'})\">MANUAL</button>\n          </div>\n        </div>\n        <div class=\"ctrl-row\">\n          <div><strong>3-Stage Load Shedding</strong><div class=\"sub\">Auto-disconnect MDB3 → MDB2 → MDB1 on overload</div></div>\n          <button id=\"btnShedToggle\" class=\"btn-blue\" onclick=\"toggleCfg('loadSheddingEnabled')\">ENABLED</button>\n        </div>\n        <div class=\"ctrl-row\">\n          <div><strong>Auto PF Capacitor Bank</strong><div class=\"sub\">6-step 300 kVAR automatic compensation</div></div>\n          <button id=\"btnPfToggle\" class=\"btn-blue\" onclick=\"toggleCfg('autoPfEnabled')\">ENABLED</button>\n        </div>\n        <div style=\"margin-top:10px\">\n          <div style=\"display:flex;justify-content:space-between;font-size:12.5px\"><span>Grid Peak Demand Limit</span><strong id=\"lblDemand\">1200 kW</strong></div>\n          <input id=\"slDemand\" type=\"range\" min=\"400\" max=\"1600\" step=\"25\" value=\"1200\" oninput=\"document.getElementById('lblDemand').textContent=this.value+' kW'\" />\n          <div style=\"display:flex;justify-content:space-between;font-size:12.5px\"><span>Generator Capacity Limit</span><strong id=\"lblGen\">1100 kW</strong></div>\n          <input id=\"slGen\" type=\"range\" min=\"400\" max=\"1400\" step=\"25\" value=\"1100\" oninput=\"document.getElementById('lblGen').textContent=this.value+' kW'\" />\n          <div style=\"display:flex;justify-content:space-between;font-size:12.5px\"><span>Target Power Factor</span><strong id=\"lblPf\">0.92</strong></div>\n          <input id=\"slPf\" type=\"range\" min=\"0.85\" max=\"0.98\" step=\"0.01\" value=\"0.92\" oninput=\"document.getElementById('lblPf').textContent=Number(this.value).toFixed(2)\" />\n          <button class=\"btn-blue\" style=\"width:100%\" onclick=\"applySliders()\">Apply Setpoints</button>\n        </div>\n      </div>\n\n      <div class=\"card\">\n        <div class=\"card-hd\"><span>MANUAL BREAKER CONTROL (HARD INTERLOCK ACTIVE)</span></div>\n        <div id=\"breakerList\"></div>\n        <div id=\"ctrlFeedback\" class=\"feedback\"></div>\n      </div>\n    </div>\n  </div>\n\n  <!-- TAB 4: ALARMS -->\n  <div id=\"tab-alarms\" class=\"tab-pane\">\n    <div class=\"card\" style=\"display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px\">\n      <div style=\"display:flex;gap:8px;flex-wrap:wrap\">\n        <span id=\"aActive\" class=\"badge b-danger\">Active: 0</span>\n        <span id=\"aUnacked\" class=\"badge b-warn\">Unacked: 0</span>\n      </div>\n      <div style=\"display:flex;gap:8px;flex-wrap:wrap\">\n        <button class=\"btn-danger\" style=\"padding:8px 12px\" onclick=\"ackAll()\">Acknowledge All</button>\n        <a class=\"btn-blue\" href=\"/api/pms/report/csv\" download=\"pms-telemetry-report.csv\">Export CSV Report</a>\n      </div>\n    </div>\n    <div class=\"card\" style=\"overflow-x:auto\">\n      <div class=\"card-hd\"><span>ACTIVE ALARMS</span></div>\n      <div id=\"activeAlarmsBox\"></div>\n    </div>\n    <div class=\"card\" style=\"overflow-x:auto\">\n      <div class=\"card-hd\"><span>AUTOMATION &amp; EVENT HISTORIAN</span></div>\n      <table>\n        <thead><tr><th>Time</th><th>Severity</th><th>Source</th><th>Code</th><th>Message</th></tr></thead>\n        <tbody id=\"eventsBody\"></tbody>\n      </table>\n    </div>\n  </div>\n</div>\n\n<script>\nlet lastSnap = null;\nlet slidersSynced = false;\n\ndocument.querySelectorAll('.nav button').forEach((btn) => {\n  btn.addEventListener('click', () => {\n    document.querySelectorAll('.nav button').forEach((b) => b.classList.remove('active'));\n    document.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));\n    btn.classList.add('active');\n    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');\n    if (lastSnap) drawCharts(lastSnap.history || []);\n  });\n});\n\nasync function api(url, method = 'GET', body = null) {\n  const opt = { method, headers: {} };\n  if (body) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }\n  const r = await fetch(url, opt);\n  return r.json();\n}\n\nasync function setScenario(sc) { await api('/api/pms/control/scenario', 'POST', { scenario: sc }); poll(); }\nasync function resetPms() { await api('/api/pms/control/reset', 'POST', {}); poll(); }\nasync function ackAll() { await api('/api/pms/alarms/ack', 'POST', {}); poll(); }\nasync function updateCfg(patch) {\n  await api('/api/pms/config', 'POST', patch);\n  showFeedback('Updated: ' + Object.keys(patch).join(', '));\n  poll();\n}\nfunction toggleCfg(key) { if (lastSnap) updateCfg({ [key]: !lastSnap.config[key] }); }\nfunction applySliders() {\n  updateCfg({\n    demandLimitKw: Number(document.getElementById('slDemand').value),\n    genCapacityKw: Number(document.getElementById('slGen').value),\n    pfTarget: Number(document.getElementById('slPf').value)\n  });\n}\nasync function cmdBreaker(target, action) {\n  const res = await api('/api/pms/control/breaker', 'POST', { target, action });\n  showFeedback(res.ok ? (target + ' → ' + res.state) : ('BLOCKED: ' + res.error));\n  poll();\n}\nfunction toggleBrk(target, cur) { cmdBreaker(target, cur === 'CLOSED' ? 'OPEN' : 'CLOSE'); }\nfunction showFeedback(txt) {\n  const el = document.getElementById('ctrlFeedback');\n  el.textContent = txt; el.classList.add('show');\n}\n\nfunction brkFill(s) { return s === 'CLOSED' ? '#15803d' : (s === 'SHED' ? '#b45309' : '#334155'); }\nfunction pnlStroke(s) { return s === 'CLOSED' ? '#22c55e' : (s === 'SHED' ? '#f59e0b' : '#475569'); }\n\nfunction renderSld(s) {\n  const busColor = s.ats.activeSource === 'GRID' ? '#22c55e' : (s.ats.activeSource === 'GEN' ? '#f59e0b' : '#ef4444');\n  const energized = s.ats.activeSource !== 'NONE';\n  const panelsSvg = s.panels.map((p, i) => {\n    const cx = 150 + i * 240;\n    const avgI = Math.round((p.iL1 + p.iL2 + p.iL3) / 3);\n    const shortN = (p.name.split(' - ')[1] || p.name);\n    return `\n      <line x1=\"${cx}\" y1=\"196\" x2=\"${cx}\" y2=\"225\" stroke=\"${energized ? busColor : '#475569'}\" stroke-width=\"3.5\" />\n      <g class=\"clickable\" onclick=\"toggleBrk('${p.id}','${p.breaker}')\">\n        <rect x=\"${cx - 42}\" y=\"225\" width=\"84\" height=\"28\" rx=\"5\" fill=\"${brkFill(p.breaker)}\" stroke=\"#cbd5e1\" stroke-width=\"1.2\" />\n        <text x=\"${cx}\" y=\"243\" text-anchor=\"middle\" fill=\"#fff\" font-size=\"10\" font-weight=\"700\">${p.id}: ${p.breaker}</text>\n      </g>\n      <line x1=\"${cx}\" y1=\"253\" x2=\"${cx}\" y2=\"275\" stroke=\"${p.breaker === 'CLOSED' && energized ? '#22c55e' : '#475569'}\" stroke-width=\"3.5\" />\n      <rect x=\"${cx - 98}\" y=\"275\" width=\"196\" height=\"96\" rx=\"8\" fill=\"#111c30\" stroke=\"${pnlStroke(p.breaker)}\" stroke-width=\"2\" />\n      <text x=\"${cx}\" y=\"295\" text-anchor=\"middle\" fill=\"#f8fafc\" font-size=\"12\" font-weight=\"700\">${p.id} (P${p.priority} · Stage ${p.shedStage})</text>\n      <text x=\"${cx}\" y=\"311\" text-anchor=\"middle\" fill=\"#94a3b8\" font-size=\"9.5\">${shortN}</text>\n      <text x=\"${cx}\" y=\"334\" text-anchor=\"middle\" fill=\"${p.breaker === 'CLOSED' ? '#38bdf8' : '#f59e0b'}\" font-size=\"16\" font-weight=\"700\">${p.kw.toFixed(1)} kW</text>\n      <text x=\"${cx}\" y=\"352\" text-anchor=\"middle\" fill=\"#cbd5e1\" font-size=\"10\">I_avg: ${avgI} A · PF ${p.pf.toFixed(2)}</text>\n      <text x=\"${cx}\" y=\"366\" text-anchor=\"middle\" fill=\"#64748b\" font-size=\"9\">THD ${p.thd}% · ${p.kwh.toFixed(0)} kWh</text>`;\n  }).join('');\n\n  const capSteps = [1,2,3,4,5,6].map((idx) => `\n    <rect x=\"${795 + (idx - 1) * 25}\" y=\"326\" width=\"20\" height=\"18\" rx=\"3\" fill=\"${idx <= s.capBank.activeSteps ? '#a855f7' : '#1e293b'}\" stroke=\"#64748b\" stroke-width=\"1\" />\n    <text x=\"${805 + (idx - 1) * 25}\" y=\"339\" text-anchor=\"middle\" fill=\"#fff\" font-size=\"9\">${idx}</text>`).join('');\n\n  document.getElementById('sldHost').innerHTML = `\n    <svg viewBox=\"0 0 1000 390\" class=\"sld-svg\" preserveAspectRatio=\"xMidYMid meet\">\n      <defs><pattern id=\"g\" width=\"25\" height=\"25\" patternUnits=\"userSpaceOnUse\"><path d=\"M 25 0 L 0 0 0 25\" fill=\"none\" stroke=\"#1e293b\" stroke-width=\"0.6\"/></pattern></defs>\n      <rect width=\"1000\" height=\"390\" fill=\"#0b1220\" rx=\"8\"/><rect width=\"1000\" height=\"390\" fill=\"url(#g)\" rx=\"8\"/>\n      <rect x=\"115\" y=\"18\" width=\"220\" height=\"62\" rx=\"8\" fill=\"${s.grid.available ? '#0c2738' : '#3a1219'}\" stroke=\"${s.grid.available ? '#38bdf8' : '#ef4444'}\" stroke-width=\"2\"/>\n      <text x=\"225\" y=\"40\" text-anchor=\"middle\" fill=\"#f8fafc\" font-size=\"13\" font-weight=\"700\">UTILITY GRID · TR-01</text>\n      <text x=\"225\" y=\"58\" text-anchor=\"middle\" fill=\"${s.grid.available ? '#7dd3fc' : '#fca5a5'}\" font-size=\"11\">${s.grid.available ? (s.grid.vL1 + 'V · ' + s.grid.freq + 'Hz · ' + s.grid.kw + ' kW') : 'OUTAGE / 0 V'}</text>\n      <text x=\"225\" y=\"73\" text-anchor=\"middle\" fill=\"#94a3b8\" font-size=\"10\">Oil Temp: ${s.grid.transformerTempC}°C</text>\n      <line x1=\"225\" y1=\"80\" x2=\"225\" y2=\"112\" stroke=\"${s.grid.available ? '#38bdf8' : '#475569'}\" stroke-width=\"4\"/>\n      <g class=\"clickable\" onclick=\"toggleBrk('GRID','${s.grid.breaker}')\">\n        <rect x=\"180\" y=\"112\" width=\"90\" height=\"32\" rx=\"5\" fill=\"${brkFill(s.grid.breaker)}\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/>\n        <text x=\"225\" y=\"126\" text-anchor=\"middle\" fill=\"#fff\" font-size=\"10\" font-weight=\"700\">ACB-GRID</text>\n        <text x=\"225\" y=\"139\" text-anchor=\"middle\" fill=\"#f8fafc\" font-size=\"9\">${s.grid.breaker}</text>\n      </g>\n      <line x1=\"225\" y1=\"144\" x2=\"225\" y2=\"188\" stroke=\"${s.ats.activeSource === 'GRID' ? '#22c55e' : '#475569'}\" stroke-width=\"4\"/>\n      <rect x=\"395\" y=\"106\" width=\"210\" height=\"44\" rx=\"8\" fill=\"#172033\" stroke=\"${s.ats.interlockOk ? '#38bdf8' : '#ef4444'}\" stroke-width=\"1.5\" stroke-dasharray=\"4 3\"/>\n      <text x=\"500\" y=\"124\" text-anchor=\"middle\" fill=\"#38bdf8\" font-size=\"11\" font-weight=\"700\">ATS INTERLOCK CONTROLLER</text>\n      <text x=\"500\" y=\"140\" text-anchor=\"middle\" fill=\"#e2e8f0\" font-size=\"10\">${s.ats.state} · Transfers: ${s.ats.transferCount}</text>\n      <line x1=\"270\" y1=\"128\" x2=\"395\" y2=\"128\" stroke=\"#64748b\" stroke-width=\"1.5\" stroke-dasharray=\"4 4\"/>\n      <line x1=\"605\" y1=\"128\" x2=\"730\" y2=\"128\" stroke=\"#64748b\" stroke-width=\"1.5\" stroke-dasharray=\"4 4\"/>\n      <rect x=\"665\" y=\"18\" width=\"220\" height=\"62\" rx=\"8\" fill=\"${s.generator.state === 'RUNNING' ? '#3b270c' : '#161e2e'}\" stroke=\"${s.generator.state === 'RUNNING' ? '#f59e0b' : '#64748b'}\" stroke-width=\"2\"/>\n      <text x=\"775\" y=\"40\" text-anchor=\"middle\" fill=\"#f8fafc\" font-size=\"13\" font-weight=\"700\">GEN-01 · 1500 kVA</text>\n      <text x=\"775\" y=\"58\" text-anchor=\"middle\" fill=\"${s.generator.state === 'RUNNING' ? '#fcd34d' : '#94a3b8'}\" font-size=\"11\">${s.generator.state} · ${s.generator.rpm} RPM · ${s.generator.kw} kW</text>\n      <text x=\"775\" y=\"73\" text-anchor=\"middle\" fill=\"#94a3b8\" font-size=\"10\">Fuel: ${s.generator.fuelPct}% · ${s.generator.coolantTempC}°C</text>\n      <line x1=\"775\" y1=\"80\" x2=\"775\" y2=\"112\" stroke=\"${s.generator.state === 'RUNNING' ? '#f59e0b' : '#475569'}\" stroke-width=\"4\"/>\n      <g class=\"clickable\" onclick=\"toggleBrk('GEN','${s.generator.breaker}')\">\n        <rect x=\"730\" y=\"112\" width=\"90\" height=\"32\" rx=\"5\" fill=\"${brkFill(s.generator.breaker)}\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/>\n        <text x=\"775\" y=\"126\" text-anchor=\"middle\" fill=\"#fff\" font-size=\"10\" font-weight=\"700\">ACB-GEN</text>\n        <text x=\"775\" y=\"139\" text-anchor=\"middle\" fill=\"#f8fafc\" font-size=\"9\">${s.generator.breaker}</text>\n      </g>\n      <line x1=\"775\" y1=\"144\" x2=\"775\" y2=\"188\" stroke=\"${s.ats.activeSource === 'GEN' ? '#f59e0b' : '#475569'}\" stroke-width=\"4\"/>\n      <rect x=\"65\" y=\"186\" width=\"870\" height=\"10\" rx=\"4\" fill=\"${busColor}\"/>\n      <text x=\"500\" y=\"180\" text-anchor=\"middle\" fill=\"${busColor}\" font-size=\"11\" font-weight=\"700\">MAIN 400V BUSBAR — ${s.summary.totalKw.toFixed(1)} kW / ${s.summary.totalKva.toFixed(1)} kVA (PF ${s.summary.systemPf.toFixed(3)})</text>\n      ${panelsSvg}\n      <line x1=\"870\" y1=\"196\" x2=\"870\" y2=\"275\" stroke=\"${s.capBank.activeSteps > 0 ? '#a855f7' : '#475569'}\" stroke-width=\"3.5\"/>\n      <rect x=\"780\" y=\"275\" width=\"180\" height=\"96\" rx=\"8\" fill=\"#1a1330\" stroke=\"#a855f7\" stroke-width=\"2\"/>\n      <text x=\"870\" y=\"295\" text-anchor=\"middle\" fill=\"#f8fafc\" font-size=\"12\" font-weight=\"700\">CAP-BANK 300 kVAR</text>\n      <text x=\"870\" y=\"312\" text-anchor=\"middle\" fill=\"#d8b4fe\" font-size=\"11\">Active: ${s.capBank.compensatedKvar} kVAR</text>\n      ${capSteps}\n      <text x=\"870\" y=\"362\" text-anchor=\"middle\" fill=\"#94a3b8\" font-size=\"9.5\">Target PF ≥ ${s.config.pfTarget}</text>\n    </svg>`;\n}\n\nfunction drawLineChart(canvasId, hist, series, yMax) {\n  const c = document.getElementById(canvasId);\n  if (!c) return;\n  const ctx = c.getContext('2d');\n  const w = c.width, h = c.height, pad = 34;\n  ctx.clearRect(0, 0, w, h);\n  ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, w, h);\n  ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;\n  ctx.fillStyle = '#64748b'; ctx.font = '10px monospace';\n  for (let i = 0; i <= 4; i++) {\n    const y = pad + ((h - pad * 1.6) * i) / 4;\n    const val = Math.round(yMax * (1 - i / 4));\n    ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(w - 10, y); ctx.stroke();\n    ctx.fillText(String(val), 4, y + 3);\n  }\n  if (!hist || hist.length < 2) return;\n  const dx = (w - pad - 12) / Math.max(1, hist.length - 1);\n  for (const s of series) {\n    ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.setLineDash(s.dash || []);\n    ctx.beginPath();\n    hist.forEach((pt, idx) => {\n      const x = pad + idx * dx;\n      const y = (h - pad * 0.6) - (Math.min(yMax, Number(pt[s.key] || 0)) / yMax) * (h - pad * 1.6);\n      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);\n    });\n    ctx.stroke();\n  }\n  ctx.setLineDash([]);\n}\n\nfunction drawCharts(hist) {\n  drawLineChart('cvTotal', hist, [\n    { key: 'totalKw', color: '#38bdf8' },\n    { key: 'demandLimitKw', color: '#ef4444', dash: [6, 4] }\n  ], 1600);\n  drawLineChart('cvPanels', hist, [\n    { key: 'mdb1Kw', color: '#38bdf8' },\n    { key: 'mdb2Kw', color: '#a855f7' },\n    { key: 'mdb3Kw', color: '#22c55e' }\n  ], 800);\n}\n\nfunction render(s) {\n  lastSnap = s;\n  document.getElementById('sysDot').className = 'dot ' + (s.summary.activeAlarmCount > 0 ? 'dot-danger' : 'dot-ok');\n  document.getElementById('sysSub').innerHTML = 'Control: <strong>' + s.config.controlMode + '</strong> · ATS: <strong>' + s.ats.state + '</strong> · Updated: ' + new Date(s.timestamp).toLocaleTimeString();\n\n  const bSrc = document.getElementById('bSource');\n  bSrc.textContent = 'SOURCE: ' + s.ats.activeSource;\n  bSrc.className = 'badge ' + (s.ats.activeSource === 'GRID' ? 'b-ok' : (s.ats.activeSource === 'GEN' ? 'b-warn' : 'b-danger'));\n  const bShed = document.getElementById('bShed');\n  bShed.textContent = 'SHED STAGE: ' + s.loadShedding.stage + ' / 3';\n  bShed.className = 'badge ' + (s.loadShedding.stage > 0 ? 'b-warn' : 'b-info');\n  const bAlm = document.getElementById('bAlarm');\n  bAlm.textContent = 'ALARMS: ' + s.summary.activeAlarmCount;\n  bAlm.className = 'badge ' + (s.summary.activeAlarmCount > 0 ? 'b-danger' : 'b-ok');\n\n  const strip = document.getElementById('alarmStrip');\n  if (s.alarms.length > 0) {\n    strip.classList.add('show');\n    document.getElementById('alarmStripMsg').textContent = s.alarms[0].source + ': ' + s.alarms[0].message;\n  } else strip.classList.remove('show');\n\n  // KPIs\n  document.getElementById('kKw').innerHTML = s.summary.totalKw.toFixed(1) + ' <small>kW</small>';\n  document.getElementById('kKw').style.color = s.summary.totalKw > s.loadShedding.activeLimitKw ? 'var(--danger)' : 'var(--cyan)';\n  document.getElementById('kKwMeta').textContent = 'Limit: ' + s.loadShedding.activeLimitKw + ' kW (' + s.summary.loadUtilizationPct + '%)';\n  document.getElementById('kKwBar').style.width = Math.min(100, s.summary.loadUtilizationPct) + '%';\n  document.getElementById('kKwBar').style.background = s.summary.loadUtilizationPct > 92 ? 'var(--danger)' : 'var(--cyan)';\n\n  document.getElementById('kPf').innerHTML = s.summary.systemPf.toFixed(3) + ' <small>cos φ</small>';\n  document.getElementById('kPf').style.color = s.summary.systemPf < 0.88 ? 'var(--warn)' : 'var(--ok)';\n  document.getElementById('kPfMeta').textContent = 'Cap Bank: ' + s.capBank.activeSteps + '/6 (' + s.capBank.compensatedKvar + ' kVAR)';\n\n  document.getElementById('kVolt').innerHTML = s.summary.avgVoltage.toFixed(1) + ' <small>V</small>';\n  document.getElementById('kVoltMeta').textContent = s.summary.systemFreq.toFixed(2) + ' Hz · Net ' + s.summary.netKvar.toFixed(0) + ' kVAR';\n\n  document.getElementById('kTemp').innerHTML = s.grid.transformerTempC.toFixed(1) + ' <small>°C</small>';\n  document.getElementById('kTempMeta').textContent = 'TR-01 2000kVA · ' + (s.grid.available ? 'GRID OK' : 'GRID LOSS');\n\n  document.getElementById('kGen').textContent = s.generator.state;\n  document.getElementById('kGen').style.color = s.generator.state === 'RUNNING' ? 'var(--warn)' : 'var(--muted)';\n  document.getElementById('kGenMeta').textContent = s.generator.rpm + ' RPM · Fuel ' + s.generator.fuelPct.toFixed(1) + '% · ' + s.generator.coolantTempC.toFixed(0) + '°C';\n\n  document.querySelectorAll('.sc-btn[data-sc]').forEach((b) => b.classList.toggle('active', b.dataset.sc === s.scenario));\n\n  renderSld(s);\n  drawCharts(s.history || []);\n\n  // Meters table\n  document.getElementById('metersBody').innerHTML = s.panels.map((p) => `\n    <tr>\n      <td><strong>${p.id}</strong><div class=\"sub\">${p.name}</div></td>\n      <td><span class=\"st st-${p.breaker.toLowerCase()}\">${p.breaker}</span></td>\n      <td>P${p.priority} (S${p.shedStage})</td>\n      <td style=\"color:var(--cyan);font-weight:700\">${p.kw.toFixed(1)}</td>\n      <td>${p.kvar.toFixed(1)}</td><td>${p.kva.toFixed(1)}</td>\n      <td style=\"color:${p.pf < 0.85 ? 'var(--warn)' : 'var(--ok)'};font-weight:700\">${p.pf.toFixed(3)}</td>\n      <td class=\"mono\">${p.vL1} / ${p.vL2} / ${p.vL3}</td>\n      <td class=\"mono\">${p.iL1} / ${p.iL2} / ${p.iL3}</td>\n      <td>${p.thd.toFixed(2)}</td><td>${p.kwh.toFixed(1)}</td>\n    </tr>`).join('');\n\n  // Control tab\n  document.getElementById('mAuto').classList.toggle('on', s.config.controlMode === 'AUTO');\n  document.getElementById('mManual').classList.toggle('on', s.config.controlMode === 'MANUAL');\n  document.getElementById('btnShedToggle').textContent = s.config.loadSheddingEnabled ? 'ENABLED' : 'DISABLED';\n  document.getElementById('btnShedToggle').style.background = s.config.loadSheddingEnabled ? '#15803d' : '#334155';\n  document.getElementById('btnPfToggle').textContent = s.config.autoPfEnabled ? 'ENABLED' : 'DISABLED';\n  document.getElementById('btnPfToggle').style.background = s.config.autoPfEnabled ? '#15803d' : '#334155';\n  if (!slidersSynced) {\n    slidersSynced = true;\n    document.getElementById('slDemand').value = s.config.demandLimitKw;\n    document.getElementById('lblDemand').textContent = s.config.demandLimitKw + ' kW';\n    document.getElementById('slGen').value = s.config.genCapacityKw;\n    document.getElementById('lblGen').textContent = s.config.genCapacityKw + ' kW';\n    document.getElementById('slPf').value = s.config.pfTarget;\n    document.getElementById('lblPf').textContent = Number(s.config.pfTarget).toFixed(2);\n  }\n  const brks = [\n    { id: 'GRID', label: 'ACB-GRID (Utility Incomer)', st: s.grid.breaker },\n    { id: 'GEN', label: 'ACB-GEN (Backup GEN-01)', st: s.generator.breaker },\n    ...s.panels.map((p) => ({ id: p.id, label: p.id + ' (' + p.kw.toFixed(0) + ' kW · P' + p.priority + ')', st: p.breaker }))\n  ];\n  document.getElementById('breakerList').innerHTML = brks.map((b) => `\n    <div class=\"brk-item\">\n      <span><strong>${b.label}</strong></span>\n      <span class=\"st st-${b.st.toLowerCase()}\">${b.st}</span>\n      <div>\n        <button class=\"btn-ok\" onclick=\"cmdBreaker('${b.id}','CLOSE')\">CLOSE</button>\n        <button class=\"btn-red\" onclick=\"cmdBreaker('${b.id}','OPEN')\">OPEN</button>\n      </div>\n    </div>`).join('');\n\n  // Alarms tab\n  document.getElementById('aActive').textContent = 'Active: ' + s.alarms.length;\n  document.getElementById('aUnacked').textContent = 'Unacked: ' + s.summary.unackedAlarmCount;\n  document.getElementById('activeAlarmsBox').innerHTML = s.alarms.length === 0\n    ? '<div style=\"color:#4ade80;padding:8px\">All systems nominal — no active alarms.</div>'\n    : '<table><thead><tr><th>ID</th><th>Severity</th><th>Source</th><th>Code</th><th>Message</th><th>Status</th></tr></thead><tbody>' +\n      s.alarms.map((a) => `<tr><td class=\"mono\">${a.id}</td><td><span class=\"st sev-${a.severity.toLowerCase()}\">${a.severity}</span></td><td>${a.source}</td><td class=\"mono\">${a.code}</td><td>${a.message}</td><td>${a.acknowledged ? 'ACKED' : 'UNACKED'}</td></tr>`).join('') +\n      '</tbody></table>';\n  document.getElementById('eventsBody').innerHTML = (s.recentEvents || []).map((ev) => `\n    <tr><td class=\"mono\">${new Date(ev.ts).toLocaleTimeString()}</td><td><span class=\"st sev-${ev.severity.toLowerCase()}\">${ev.severity}</span></td><td>${ev.source}</td><td class=\"mono\">${ev.code}</td><td>${ev.message}</td></tr>`).join('');\n}\n\nasync function poll() {\n  try { render(await api('/api/pms/status')); } catch {}\n}\npoll();\nsetInterval(poll, 1000);\n</script>\n</body>\n</html>",
+    "output": "str",
+    "x": 410,
+    "y": 540,
+    "wires": [
+      [
+        "st-resp-ui"
+      ]
+    ]
+  },
+  {
+    "id": "st-resp-ui",
+    "type": "http response",
+    "z": "tab-pms-standalone",
+    "name": "HTML Response",
+    "statusCode": "200",
+    "headers": {
+      "Content-Type": "text/html; charset=utf-8"
+    },
+    "x": 660,
+    "y": 540,
+    "wires": []
+  },
+  {
+    "id": "st-c4",
+    "type": "comment",
+    "z": "tab-pms-standalone",
+    "name": "4. PMS REST APIs (/api/pms/*)",
+    "info": "",
+    "x": 160,
+    "y": 610,
+    "wires": []
+  },
+  {
+    "id": "st-api-status",
+    "type": "http in",
+    "z": "tab-pms-standalone",
+    "name": "GET /api/pms/status",
+    "url": "/api/pms/status",
+    "method": "get",
+    "x": 150,
+    "y": 655,
+    "wires": [
+      [
+        "st-fn-status"
+      ]
+    ]
+  },
+  {
+    "id": "st-fn-status",
+    "type": "function",
+    "z": "tab-pms-standalone",
+    "name": "Status JSON",
+    "func": "const e=global.get(\"pmsStandalone\"); msg.payload = e ? e.getSnapshot() : { error: \"Initializing\" }; return msg;",
+    "outputs": 1,
+    "x": 400,
+    "y": 655,
+    "wires": [
+      [
+        "st-resp-json"
+      ]
+    ]
+  },
+  {
+    "id": "st-api-sc",
+    "type": "http in",
+    "z": "tab-pms-standalone",
+    "name": "POST /api/pms/control/scenario",
+    "url": "/api/pms/control/scenario",
+    "method": "post",
+    "x": 185,
+    "y": 705,
+    "wires": [
+      [
+        "st-fn-api-sc"
+      ]
+    ]
+  },
+  {
+    "id": "st-fn-api-sc",
+    "type": "function",
+    "z": "tab-pms-standalone",
+    "name": "Set Scenario",
+    "func": "const e=global.get(\"pmsStandalone\"); const res=e.setScenario(msg.payload&&msg.payload.scenario); msg.statusCode=res.ok?200:400; msg.payload=res; return msg;",
+    "outputs": 1,
+    "x": 430,
+    "y": 705,
+    "wires": [
+      [
+        "st-resp-json"
+      ]
+    ]
+  },
+  {
+    "id": "st-api-brk",
+    "type": "http in",
+    "z": "tab-pms-standalone",
+    "name": "POST /api/pms/control/breaker",
+    "url": "/api/pms/control/breaker",
+    "method": "post",
+    "x": 180,
+    "y": 755,
+    "wires": [
+      [
+        "st-fn-api-brk"
+      ]
+    ]
+  },
+  {
+    "id": "st-fn-api-brk",
+    "type": "function",
+    "z": "tab-pms-standalone",
+    "name": "Breaker Interlock",
+    "func": "const e=global.get(\"pmsStandalone\"); const b=msg.payload||{}; const res=e.controlBreaker(b.target,b.action); msg.statusCode=res.ok?200:(res.interlockBlocked?409:400); msg.payload=res; return msg;",
+    "outputs": 1,
+    "x": 435,
+    "y": 755,
+    "wires": [
+      [
+        "st-resp-json"
+      ]
+    ]
+  },
+  {
+    "id": "st-api-cfg",
+    "type": "http in",
+    "z": "tab-pms-standalone",
+    "name": "POST /api/pms/config",
+    "url": "/api/pms/config",
+    "method": "post",
+    "x": 155,
+    "y": 805,
+    "wires": [
+      [
+        "st-fn-api-cfg"
+      ]
+    ]
+  },
+  {
+    "id": "st-fn-api-cfg",
+    "type": "function",
+    "z": "tab-pms-standalone",
+    "name": "Update Config",
+    "func": "const e=global.get(\"pmsStandalone\"); msg.payload=e.updateConfig(msg.payload||{}); return msg;",
+    "outputs": 1,
+    "x": 410,
+    "y": 805,
+    "wires": [
+      [
+        "st-resp-json"
+      ]
+    ]
+  },
+  {
+    "id": "st-api-ack",
+    "type": "http in",
+    "z": "tab-pms-standalone",
+    "name": "POST /api/pms/alarms/ack",
+    "url": "/api/pms/alarms/ack",
+    "method": "post",
+    "x": 170,
+    "y": 855,
+    "wires": [
+      [
+        "st-fn-api-ack"
+      ]
+    ]
+  },
+  {
+    "id": "st-fn-api-ack",
+    "type": "function",
+    "z": "tab-pms-standalone",
+    "name": "Ack Alarms",
+    "func": "const e=global.get(\"pmsStandalone\"); msg.payload=e.acknowledgeAlarms(msg.payload&&msg.payload.id); return msg;",
+    "outputs": 1,
+    "x": 410,
+    "y": 855,
+    "wires": [
+      [
+        "st-resp-json"
+      ]
+    ]
+  },
+  {
+    "id": "st-api-rst",
+    "type": "http in",
+    "z": "tab-pms-standalone",
+    "name": "POST /api/pms/control/reset",
+    "url": "/api/pms/control/reset",
+    "method": "post",
+    "x": 175,
+    "y": 905,
+    "wires": [
+      [
+        "st-fn-api-rst"
+      ]
+    ]
+  },
+  {
+    "id": "st-fn-api-rst",
+    "type": "function",
+    "z": "tab-pms-standalone",
+    "name": "Reset PMS",
+    "func": "const e=global.get(\"pmsStandalone\"); e.reset(); msg.payload={ok:true}; return msg;",
+    "outputs": 1,
+    "x": 400,
+    "y": 905,
+    "wires": [
+      [
+        "st-resp-json"
+      ]
+    ]
+  },
+  {
+    "id": "st-resp-json",
+    "type": "http response",
+    "z": "tab-pms-standalone",
+    "name": "JSON Response",
+    "statusCode": "",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "x": 700,
+    "y": 770,
+    "wires": []
+  },
+  {
+    "id": "st-api-csv",
+    "type": "http in",
+    "z": "tab-pms-standalone",
+    "name": "GET /api/pms/report/csv",
+    "url": "/api/pms/report/csv",
+    "method": "get",
+    "x": 165,
+    "y": 960,
+    "wires": [
+      [
+        "st-fn-csv"
+      ]
+    ]
+  },
+  {
+    "id": "st-fn-csv",
+    "type": "function",
+    "z": "tab-pms-standalone",
+    "name": "Export CSV",
+    "func": "msg.payload=global.get(\"pmsStandalone\").exportCsv(); msg.headers={\"Content-Type\":\"text/csv; charset=utf-8\",\"Content-Disposition\":\"attachment; filename=\\\"pms-telemetry-report.csv\\\"\"}; return msg;",
+    "outputs": 1,
+    "x": 400,
+    "y": 960,
+    "wires": [
+      [
+        "st-resp-csv"
+      ]
+    ]
+  },
+  {
+    "id": "st-resp-csv",
+    "type": "http response",
+    "z": "tab-pms-standalone",
+    "name": "CSV Response",
+    "statusCode": "200",
+    "headers": {},
+    "x": 660,
+    "y": 960,
+    "wires": []
+  }
+]

@@ -45,7 +45,15 @@ node-red-pms-automation/
 
 ## Khởi chạy nhanh
 
-### Cách 1: Chạy trực tiếp bằng Node.js (≥ 20)
+### Cách 0: Import 1 chạm vào Node-RED đang mở sẵn (không cần cài thêm plugin)
+
+Phù hợp nhất khi bạn đã mở sẵn Node-RED trên máy tính (`http://127.0.0.1:1880`):
+
+1. Mở đường dẫn tải nhanh file độc lập: `https://raw.githubusercontent.com/tranbqocuoq/node-red-pms-automation/main/flows_standalone.json` rồi sao chép toàn bộ nội dung (hoặc lưu về máy).
+2. Tại trang Node-RED bạn đang mở, nhấn **`Ctrl + I`** (hoặc **`☰` → Import**), dán JSON vào (hoặc chọn file `flows_standalone.json`) → bấm **Import** → bấm **Deploy** (góc trên bên phải).
+3. Mở ngay giao diện SCADA HMI tích hợp tại **`http://127.0.0.1:1880/pms`** (có đầy đủ Sơ đồ một sợi SLD, biểu đồ công suất, điều khiển khóa liên động, sa thải tải & xuất CSV).
+
+### Cách 1: Chạy trực tiếp bằng Node.js (≥ 20) — Bản đầy đủ (Dashboard 2.0 + Modbus TCP + MQTT)
 
 ```bash
 git clone https://github.com/tranbqocuoq/node-red-pms-automation.git
