@@ -45,13 +45,24 @@ node-red-pms-automation/
 
 ## Khởi chạy nhanh
 
-### Cách 0: Import 1 chạm vào Node-RED đang mở sẵn (không cần cài thêm plugin)
+### Cách 0: Tự động liên kết & nạp 1 lệnh vào Node-RED đang mở sẵn (không cần cài thêm plugin)
 
-Phù hợp nhất khi bạn đã mở sẵn Node-RED trên máy tính (`http://127.0.0.1:1880`):
+Phù hợp nhất khi bạn đã mở sẵn Node-RED trên máy tính (`http://127.0.0.1:1880`) — tự động nạp tab `PMS Automation (Standalone)` qua Node-RED Admin API mà **không ghi đè Flow 1 hiện có**:
 
-1. Mở đường dẫn tải nhanh file độc lập: `https://raw.githubusercontent.com/tranbqocuoq/node-red-pms-automation/main/flows_standalone.json` rồi sao chép toàn bộ nội dung (hoặc lưu về máy).
-2. Tại trang Node-RED bạn đang mở, nhấn **`Ctrl + I`** (hoặc **`☰` → Import**), dán JSON vào (hoặc chọn file `flows_standalone.json`) → bấm **Import** → bấm **Deploy** (góc trên bên phải).
-3. Mở ngay giao diện SCADA HMI tích hợp tại **`http://127.0.0.1:1880/pms`** (có đầy đủ Sơ đồ một sợi SLD, biểu đồ công suất, điều khiển khóa liên động, sa thải tải & xuất CSV).
+- **Windows (PowerShell) — Nạp 1 chạm & tự mở SCADA `/pms`:**
+  ```powershell
+  irm https://raw.githubusercontent.com/tranbqocuoq/node-red-pms-automation/main/scripts/sync-local-nodered.ps1 | iex
+  ```
+- **Windows (PowerShell) — Chế độ tự động đồng bộ liên tục mỗi 15 giây từ GitHub:**
+  ```powershell
+  $env:PMS_WATCH="1"; irm https://raw.githubusercontent.com/tranbqocuoq/node-red-pms-automation/main/scripts/sync-local-nodered.ps1 | iex
+  ```
+- **Linux / macOS / Raspberry Pi:**
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/tranbqocuoq/node-red-pms-automation/main/scripts/sync-local-nodered.sh | bash
+  ```
+
+Hoặc nạp thủ công trên trình duyệt: sao chép `https://raw.githubusercontent.com/tranbqocuoq/node-red-pms-automation/main/flows_standalone.json`, nhấn **`Ctrl + I`** trong Node-RED → **Import** → **Deploy**, rồi mở `/pms`.
 
 ### Cách 1: Chạy trực tiếp bằng Node.js (≥ 20) — Bản đầy đủ (Dashboard 2.0 + Modbus TCP + MQTT)
 
