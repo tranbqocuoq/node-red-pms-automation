@@ -2,123 +2,120 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { PmsEngine } = require('../lib/pms-engine');
+const { TfgPmsSourceEngine } = require('../lib/pms-engine');
 
-test('PmsEngine initializes in GRID_NORMAL with all 3 MDB panels energized', () => {
-  const engine = new PmsEngine({}, { deterministic: true });
-  const snap = engine.step(1);
+test('All 35 TFG meters start UNLINKED with strictly null telemetry (zero fabricated values)', () => {
+  const engine = new TfgPmsSourceEngine({});
+  const snap = engine.getSnapshot();
 
-  assert.equal(snap.ats.state, 'GRID_NORMAL');
-  assert.equal(snap.ats.activeSource, 'GRID');
-  assert.equal(snap.grid.breaker, 'CLOSED');
-  assert.equal(snap.generator.breaker, 'OPEN');
-  assert.equal(snap.panels.length, 3);
-  assert.ok(snap.summary.totalKw > 800 && snap.summary.totalKw < 1050);
-  assert.equal(snap.loadShedding.stage, 0);
-  assert.equal(snap.summary.activeAlarmCount, 0);
-});
+  assert.equal(snap.mode, 'SOURCE_LIVE');
+  assert.equal(snap.transformers.length, 6);
+  assert.equal(snap.meters.length, 35);
+  assert.equal(snap.gateways.length, 5);
+  assert.equal(snap.totals.onlineMeters, 0);
+  assert.equal(snap.totals.linkedMeters, 0);
+  assert.equal(snap.totals.kw, null);
+  assert.equal(snap.totals.kva, null);
+  assert.equal(snap.totals.pf, null);
+  assert.equal(snap.demand.avgKw, null);
+  assert.equal(snap.demand.predKw, null);
 
-test('Peak overload triggers 3-stage priority load shedding (MDB3 first) and auto-restores when normal', () => {
-  const engine = new PmsEngine({ PMS_DEMAND_LIMIT_KW: '1200' }, { deterministic: true });
-  engine.step(1);
-
-  engine.setScenario('peak_overload');
-  let snap;
-  for (let i = 0; i < 6; i++) {
-    snap = engine.step(1);
+  for (const m of snap.meters) {
+    const t = snap.tel[m.id];
+    assert.equal(t.linked, false, `${m.id} must start unlinked`);
+    assert.equal(t.status, 'UNLINKED');
+    assert.equal(t.kw, null, `${m.id}.kw must be null`);
+    assert.equal(t.pf, null, `${m.id}.pf must be null`);
+    assert.equal(t.ia, null, `${m.id}.ia must be null`);
+    assert.equal(t.kwh, null, `${m.id}.kwh must be null`);
   }
 
-  assert.ok(snap.loadShedding.stage >= 1, 'Expected at least Stage 1 load shedding during peak overload');
-  assert.ok(snap.loadShedding.shedPanels.includes('MDB3'), 'MDB3 (Priority 3) must shed first');
-  assert.equal(snap.panels.find((p) => p.id === 'MDB3').breaker, 'SHED');
-  assert.ok(snap.summary.totalKw <= 1200, `Total load ${snap.summary.totalKw} kW should drop under 1200 kW limit`);
-
-  // Return to normal -> auto-restore after hysteresis ticks
-  engine.setScenario('normal');
-  for (let i = 0; i < 12; i++) {
-    snap = engine.step(1);
-  }
-
-  assert.equal(snap.loadShedding.stage, 0, 'All shed panels should auto-restore when demand returns to normal');
-  assert.equal(snap.panels.find((p) => p.id === 'MDB3').breaker, 'CLOSED');
+  // No false active alarms when unlinked
+  assert.equal(snap.alarms.filter((a) => a.active).length, 0);
 });
 
-test('Utility grid failure triggers open-transition ATS -> GEN-01 auto-start -> transfer -> return to grid', () => {
-  const engine = new PmsEngine({}, { deterministic: true });
-  engine.step(1);
+test('Ingesting real data for 1 meter updates ONLY that meter and triggers ISA-18.2 P1 overload alarm on TR-5', () => {
+  const engine = new TfgPmsSourceEngine({});
+  const res = engine.ingestTelemetry({
+    source: 'gw-pms-04-modbus',
+    meters: {
+      'PMS-MSB05-M00': {
+        kw: 1860,
+        pf: 0.92,
+        ia: 2910,
+        ib: 2920,
+        ic: 2905,
+        vab: 398.5,
+        vbc: 399.0,
+        vca: 398.2,
+        hz: 50.01,
+        thdv: 3.1,
+        thdi: 6.8,
+        kwh: 51200.4
+      }
+    }
+  });
 
-  engine.setScenario('grid_failure');
-  let snap;
-  for (let i = 0; i < 10; i++) {
-    snap = engine.step(1);
-    // Hard safety interlock must hold on every single tick!
-    assert.ok(
-      !(snap.grid.breaker === 'CLOSED' && snap.generator.breaker === 'CLOSED'),
-      'Safety interlock violated: GRID and GEN breakers closed simultaneously'
-    );
-  }
+  assert.equal(res.ok, true);
+  assert.equal(res.updatedCount, 1);
 
-  assert.equal(snap.ats.state, 'GEN_ONLINE');
-  assert.equal(snap.ats.activeSource, 'GEN');
-  assert.equal(snap.grid.breaker, 'OPEN');
-  assert.equal(snap.generator.breaker, 'CLOSED');
-  assert.equal(snap.generator.state, 'RUNNING');
-  assert.ok(snap.alarms.some((a) => a.code === 'GRID_LOSS'));
+  const snap = engine.getSnapshot();
+  assert.equal(snap.totals.onlineMeters, 1);
+  assert.equal(snap.totals.linkedMsbCount, 1);
+  assert.equal(snap.totals.kw, 1860);
 
-  // Grid returns -> ATS transfers back to GRID and GEN-01 cools down to STANDBY
-  engine.setScenario('normal');
-  for (let i = 0; i < 12; i++) {
-    snap = engine.step(1);
-    assert.ok(!(snap.grid.breaker === 'CLOSED' && snap.generator.breaker === 'CLOSED'));
-  }
+  // TR-5 (2000 kVA): 1860 / 0.92 = 2021.74 kVA -> 101.09% -> P1 overload alarm!
+  assert.ok(snap.trStates['TR-5'].pct > 100);
+  assert.ok(snap.alarms.some((a) => a.active && a.pri === 'P1' && a.key === 'ol1-TR-5'));
 
-  assert.equal(snap.ats.state, 'GRID_NORMAL');
-  assert.equal(snap.ats.activeSource, 'GRID');
-  assert.equal(snap.grid.breaker, 'CLOSED');
-  assert.equal(snap.generator.breaker, 'OPEN');
-  assert.equal(snap.generator.state, 'STANDBY');
+  // Other 34 meters MUST remain strictly null / UNLINKED
+  assert.equal(snap.tel['PMS-MSB01-M00'].status, 'UNLINKED');
+  assert.equal(snap.tel['PMS-MSB01-M00'].kw, null);
+  assert.equal(snap.trStates['TR.1'].pct, null);
 });
 
-test('Hardware interlock rejects closing ACB-GEN while ACB-GRID is closed', () => {
-  const engine = new PmsEngine({}, { deterministic: true });
-  engine.step(1);
+test('SAT field verification, meter binding, gateway config, SBO breaker and clearTelemetry work cleanly', () => {
+  const engine = new TfgPmsSourceEngine({});
 
-  const res = engine.controlBreaker('GEN', 'CLOSE');
-  assert.equal(res.ok, false);
-  assert.equal(res.interlockBlocked, true);
-  assert.equal(engine.generator.breaker, 'OPEN');
-  assert.ok(engine.getSnapshot().alarms.some((a) => a.code === 'INTERLOCK_BLOCKED'));
-});
+  // Gateway config
+  const gwRes = engine.updateGatewayConfig('GW-PMS-02', { ip: '10.20.10.22', port: 502, enabled: true });
+  assert.equal(gwRes.ok, true);
+  assert.equal(gwRes.gateway.ip, '10.20.10.22');
+  assert.equal(gwRes.gateway.enabled, true);
 
-test('Low Power Factor scenario drives Capacitor Bank to step up and recover PF', () => {
-  const engine = new PmsEngine({ PMS_PF_TARGET: '0.92' }, { deterministic: true });
-  engine.step(1);
-  const initialSteps = engine.capBank.activeSteps;
+  // Meter binding
+  const bRes = engine.updateMeterBinding('PMS-TW1-MDB3-F01', { enabled: true, slave: 12, protocol: 'mqtt' });
+  assert.equal(bRes.ok, true);
+  assert.equal(bRes.meter.binding.protocol, 'mqtt');
 
-  engine.setScenario('low_pf');
-  let snap;
-  for (let i = 0; i < 10; i++) {
-    snap = engine.step(1);
-  }
+  // SAT verification converts integrity D -> A and reverts cleanly
+  const satRes = engine.setSatVerification('PMS-TW1-MDB3-F01', { ct: '800/5A (Cl 1.0)', ratedKw: 450, by: 'KS Tran', note: 'Verified nameplate' });
+  assert.equal(satRes.ok, true);
+  assert.equal(engine.meterById['PMS-TW1-MDB3-F01'].integrity, 'A');
+  assert.equal(engine.meterById['PMS-TW1-MDB3-F01'].ratedKw, 450);
 
-  assert.ok(snap.capBank.activeSteps > initialSteps, 'Capacitor bank should step up under low PF');
-  assert.equal(snap.capBank.compensatedKvar, snap.capBank.activeSteps * 50);
-});
+  engine.setSatVerification('PMS-TW1-MDB3-F01', null);
+  assert.equal(engine.meterById['PMS-TW1-MDB3-F01'].integrity, 'D');
+  assert.equal(engine.meterById['PMS-TW1-MDB3-F01'].ratedKw, 350);
 
-test('Alarm acknowledgement and CSV export work accurately', () => {
-  const engine = new PmsEngine({}, { deterministic: true });
-  engine.setScenario('voltage_sag');
-  engine.step(1);
+  // SBO breaker requires non-empty reason
+  assert.equal(engine.operateBreakerSbo('MSB-05', false, '').ok, false);
+  const sboOk = engine.operateBreakerSbo('MSB-05', false, 'Bao tri dinh ky');
+  assert.equal(sboOk.ok, true);
+  assert.equal(engine.breakers['MSB-05'].state, false);
 
-  const beforeAck = engine.getAlarms();
-  assert.ok(beforeAck.active.some((a) => a.code === 'VOLTAGE_SAG'));
-  assert.ok(beforeAck.active.some((a) => a.code === 'PHASE_IMBALANCE'));
+  // Clear telemetry resets readings back to null
+  engine.ingestTelemetry({ meters: { 'PMS-TW1-MDB2-F01': { kw: 220 } } });
+  assert.equal(engine.tel['PMS-TW1-MDB2-F01'].kw, 220);
+  engine.clearTelemetry();
+  assert.equal(engine.tel['PMS-TW1-MDB2-F01'].kw, null);
+  assert.equal(engine.tel['PMS-TW1-MDB2-F01'].status, 'UNLINKED');
 
-  const ackRes = engine.acknowledgeAlarms();
-  assert.ok(ackRes.acknowledgedCount >= 2);
-  assert.equal(engine.getSnapshot().summary.unackedAlarmCount, 0);
+  // CSV exports contain UTF-8 BOM and blank fields for unlinked measurements
+  const masterCsv = engine.exportMasterCsv();
+  assert.ok(masterCsv.startsWith('\uFEFF"PMS_Asset_ID"'));
+  assert.equal(masterCsv.trim().split('\n').length, 36); // header + 35 meters
 
-  const csv = engine.exportCsv();
-  assert.ok(csv.startsWith('timestamp,active_source,total_kw,'));
-  assert.ok(csv.trim().split('\n').length >= 2);
+  const satCsv = engine.exportSatCsv();
+  assert.ok(satCsv.startsWith('\uFEFF"PMS_Asset_ID"'));
 });

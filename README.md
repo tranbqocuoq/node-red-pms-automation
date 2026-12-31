@@ -1,127 +1,81 @@
-# Node-RED PMS Automation (Power Management System)
+# TFG Vietnam — Node-RED PMS / SCADA (Bản Source Thực tế)
 
-Hệ thống **Quản lý Nguồn điện & Năng lượng Công nghiệp (PMS — Power Management System)** xây dựng hoàn chỉnh trên **Node-RED 5** và **FlowFuse Dashboard 2.0**, phục vụ bài toán tự động hóa phân phối điện nhà máy (`MDB1`, `MDB2`, `MDB3`), chuyển nguồn tự động **ATS & Máy phát dự phòng (`GEN-01`)**, **Sa thải tải ưu tiên 3 cấp**, **Tụ bù hệ số công suất tự động**, kết nối **Modbus TCP / MQTT**, và **SCADA HMI thời gian thực**.
+Hệ thống **Quản lý Năng lượng & Giám sát Điện nhà máy (PMS / SCADA)** chuẩn hóa theo form kỹ thuật **Nhà máy Thức ăn Chăn nuôi TFG Vietnam**, xây dựng trên **Node-RED** với nguyên tắc **Bản Source sạch — tuyệt đối không tự ý gán/sinh giá trị giả cho từng đồng hồ**.
 
----
-
-## Tính năng chính
-
-| Nhóm chức năng | Chi tiết kỹ thuật |
-| :--- | :--- |
-| **SCADA Single-Line Diagram (SLD)** | Sơ đồ một sợi động thời gian thực (`TR-01 22kV/400V`, `ACB-GRID`, `ATS`, `GEN-01 1500 kVA`, `ACB-GEN`, thanh cái `400V`, `MDB1`, `MDB2`, `MDB3`, `CAP-BANK 300 kVAR`), hiển thị dòng năng lượng, trạng thái máy cắt và thông số điện trực tiếp tại `/dashboard` |
-| **ATS & Máy phát dự phòng (`GEN-01`)** | Tự động phát hiện mất điện lưới → mở `ACB-GRID` → khởi động `GEN-01` (`CRANKING → WARMUP → RUNNING`) → đóng `ACB-GEN` → tự động chuyển lại lưới khi ổn định & chạy làm mát `COOLDOWN`. Có **khóa liên động cứng (Hard Interlock)** chống đóng song song lưới và máy phát |
-| **Sa thải tải ưu tiên 3 cấp** | Tự động cắt tải theo thứ tự ưu tiên khi tổng công suất vượt ngưỡng đỉnh (`MDB3` Cấp 1 → `MDB2` Cấp 2 → `MDB1` Cấp 3) và tự động khôi phục có vùng trễ (hysteresis 88%) để chống đóng/cắt lặp |
-| **Tụ bù hệ số công suất (PF)** | Bộ điều khiển 6 cấp × 50 kVAR (`300 kVAR`), tự động đóng/cắt duy trì `cos φ ≥ 0.92` |
-| **Giao thức công nghiệp (Modbus TCP & MQTT)** | Tích hợp bộ đọc **Modbus TCP FC03/FC06 (IEEE-754 Float32)** không cần biên dịch C++ (`lib/modbus-tcp.js`), bộ giả lập đồng hồ điện Modbus (`npm run modbus:sim`), và cầu nối **MQTT (`pms/v1/#`)** kèm Mosquitto Docker |
-| **REST API, Cảnh báo & Historian** | Đầy đủ API điều khiển/giám sát (`/api/pms/*`), ghi log JSONL định kỳ (`data/logs/pms_telemetry.jsonl`), xuất báo cáo CSV 1 chạm, hỗ trợ gửi cảnh báo qua Webhook (Telegram/Slack/Teams) |
+- **Quy mô giám sát:** `14,831.4 kW` đặt • **6 MBA (`16,060 kVA`: TR.1..TR-6)** • **6 MSB (Antaco)** • **5 MDB (Avatar Electric) + LP-FF/DB-UT** • **7,410 kVAr Tụ bù Mikro PFR120** • **GEN 110 kVA / ATS 4P 250A** • **5 Edge Gateway (`GW-PMS-01..05`, 76 nút Modbus)** • **35 đồng hồ Master**.
+- **Trạng thái khởi tạo:** Toàn bộ **35 đồng hồ** mặc định **`CHƯA LIÊN KẾT (null / —)`**, không có số giả, không báo động giả. Chỉ đồng hồ nào được liên kết và nhận dữ liệu thật từ **Modbus TCP**, **MQTT**, hoặc **REST API** mới chuyển sang `ONLINE` và hiển thị giá trị thực đo.
 
 ---
 
-## Cấu trúc thư mục dự án
+## 1. Liên kết nhanh vào Node-RED trên máy tính của bạn (`127.0.0.1:1880`)
 
-```text
-node-red-pms-automation/
-├── flows.json                   # 5 Flow Tabs Node-RED + 4 trang SCADA Dashboard 2.0
-├── settings.js                  # Cấu hình Node-RED (gắn PMS Engine & Modbus vào Global Context)
-├── lib/
-│   ├── pms-engine.js            # Lõi tự động hóa PMS (ATS, Load Shedding, Cap Bank, Alarms)
-│   └── modbus-tcp.js            # Modbus TCP Master thuần Node.js (FC03/FC06 + Float32)
-├── scripts/
-│   ├── modbus-simulator.js      # Bộ giả lập đồng hồ điện Modbus TCP (cổng 1502)
-│   └── validate-flows.js        # Công cụ kiểm tra toàn vẹn flows.json
-├── test/
-│   ├── pms-engine.test.js       # Kiểm thử đơn vị logic ATS, sa thải tải, interlock, PF
-│   └── modbus-tcp.test.js       # Kiểm thử tích hợp Modbus TCP client <-> simulator
-├── docs/
-│   ├── ARCHITECTURE.md          # Kiến trúc 5 lớp, máy trạng thái ATS, ma trận tải, API & MQTT
-│   └── MODBUS_REGISTER_MAP.md   # Bảng ánh xạ thanh ghi Modbus TCP (0..45)
-├── docker/mosquitto/            # Cấu hình MQTT Broker Mosquitto
-├── Dockerfile
-├── docker-compose.yml           # Triển khai 1 lệnh: Node-RED PMS + Mosquitto + Modbus Sim
-└── .env.example
+### Windows PowerShell — Tự động nạp & đồng bộ liên tục (Khuyên dùng)
+```powershell
+$env:PMS_WATCH="1"; irm https://raw.githubusercontent.com/tranbqocuoq/node-red-pms-automation/main/scripts/sync-local-nodered.ps1 | iex
 ```
+- Giữ nguyên tab `Flow 1` hiện có của bạn, tự thêm/cập nhật tab **`PMS Automation (Standalone)`** (0 plugin ngoài).
+- Tự mở giao diện 8 tab SCADA tại `http://127.0.0.1:1880/pms`.
+- Bất cứ khi nào có cập nhật mới đẩy lên nhánh `main` của GitHub, máy bạn tự đồng bộ sau 15 giây.
 
----
-
-## Khởi chạy nhanh
-
-### Cách 0: Tự động liên kết & nạp 1 lệnh vào Node-RED đang mở sẵn (không cần cài thêm plugin)
-
-Phù hợp nhất khi bạn đã mở sẵn Node-RED trên máy tính (`http://127.0.0.1:1880`) — tự động nạp tab `PMS Automation (Standalone)` qua Node-RED Admin API mà **không ghi đè Flow 1 hiện có**:
-
-- **Windows (PowerShell) — Nạp 1 chạm & tự mở SCADA `/pms`:**
-  ```powershell
-  irm https://raw.githubusercontent.com/tranbqocuoq/node-red-pms-automation/main/scripts/sync-local-nodered.ps1 | iex
-  ```
-- **Windows (PowerShell) — Chế độ tự động đồng bộ liên tục mỗi 15 giây từ GitHub:**
-  ```powershell
-  $env:PMS_WATCH="1"; irm https://raw.githubusercontent.com/tranbqocuoq/node-red-pms-automation/main/scripts/sync-local-nodered.ps1 | iex
-  ```
-- **Linux / macOS / Raspberry Pi:**
-  ```bash
-  curl -fsSL https://raw.githubusercontent.com/tranbqocuoq/node-red-pms-automation/main/scripts/sync-local-nodered.sh | bash
-  ```
-
-Hoặc nạp thủ công trên trình duyệt: sao chép `https://raw.githubusercontent.com/tranbqocuoq/node-red-pms-automation/main/flows_standalone.json`, nhấn **`Ctrl + I`** trong Node-RED → **Import** → **Deploy**, rồi mở `/pms`.
-
-### Cách 1: Chạy trực tiếp bằng Node.js (≥ 20) — Bản đầy đủ (Dashboard 2.0 + Modbus TCP + MQTT)
-
+### Chạy bản đầy đủ (có sẵn Modbus TCP Poller + MQTT Broker Docker)
 ```bash
 git clone https://github.com/tranbqocuoq/node-red-pms-automation.git
 cd node-red-pms-automation
 npm install
-npm start
-```
-
-Sau khi khởi chạy, truy cập:
-- **SCADA HMI Dashboard 2.0:** `http://localhost:1880/dashboard`
-- **Node-RED Flow Editor:** `http://localhost:1880`
-- **Live Telemetry API:** `http://localhost:1880/api/pms/status`
-
-### Cách 2: Chạy kèm Bộ giả lập Modbus TCP thật
-
-```bash
-# Terminal 1: Khởi chạy Modbus TCP Slave Simulator (cổng 1502)
-npm run modbus:sim
-
-# Terminal 2: Khởi chạy Node-RED PMS đọc trực tiếp từ Modbus TCP
-PMS_SOURCE_MODE=MODBUS_TCP MODBUS_HOST=127.0.0.1 MODBUS_PORT=1502 npm start
-```
-
-### Cách 3: Chạy bằng Docker Compose (Node-RED PMS + Mosquitto MQTT)
-
-```bash
-cp .env.example .env
+npm start            # Mở SCADA tại http://localhost:1880/pms và Editor tại http://localhost:1880
+# Hoặc Docker Compose (Node-RED + Mosquitto MQTT):
 docker compose up -d --build
-
-# (Tùy chọn) Chạy kèm container giả lập Modbus TCP
-docker compose --profile modbus-sim up -d --build
 ```
 
 ---
 
-## Kiểm thử kịch bản tự động hóa ngay trên SCADA
+## 2. Giao diện 8 Tab SCADA theo form TFG Vietnam (`/pms`)
 
-Mở trang **SCADA Overview** (`/dashboard/overview`) và bấm thanh **TEST SCENARIOS** ở cuối sơ đồ một sợi:
-
-1. **Peak Overload (Load Shed):** Tăng tải đột biến lên ~1,380 kW (> ngưỡng 1,200 kW) → quan sát PMS tự động sa thải `MDB3` (Stage 1) để đưa tải về ngưỡng an toàn, sau đó bấm **Normal Grid** để quan sát tự động khôi phục.
-2. **Grid Failure (ATS → GEN):** Giả lập mất điện lưới 0 V → quan sát `ACB-GRID` mở, `GEN-01` tự động đề nổ (`CRANKING → WARMUP → RUNNING`) và ATS đóng `ACB-GEN` cấp nguồn cho thanh cái.
-3. **Low PF (Cap Bank):** Tăng tải cảm → quan sát tủ tụ bù `CAP-BANK` tự động đóng tăng từng cấp 50 kVAR để kéo `cos φ` trở lại ≥ 0.92.
-4. **Voltage Sag:** Giả lập sụt áp & lệch pha → quan sát cảnh báo `VOLTAGE_SAG` và `PHASE_IMBALANCE` hiện trên thanh cảnh báo và trang **Alarms & Reports**.
-5. **Kiểm tra Khóa liên động (Interlock):** Vào **Control & Config** và thử bấm `CLOSE` trên `ACB-GEN` khi `ACB-GRID` đang đóng → hệ thống tự động chặn lệnh (`HTTP 409`) và ghi cảnh báo `INTERLOCK_BLOCKED`.
+| Tab | Chức năng bản Source |
+| :--- | :--- |
+| **🖥 Tổng quan giám sát** | Trạng thái hệ thống, 6 thẻ MBA (`TR.1..TR-6`), cảnh báo đang kích hoạt, 5 Gateway (`GW-PMS-01..05`), ma trận 35 đồng hồ bấm vào để xem/gắn nguồn |
+| **⚡ Live SLD** | Sơ đồ đơn tuyến zoom/kéo thả 6 MBA • 6 MSB • 5 MDB • GEN 110 kVA / ATS, Inspector, Trạm cứu hộ TR-5/MSB-05, 14 lộ tải nặng PM2230, thao tác ACB có **SBO (Select Before Operate)** |
+| **🌐 Mạng & RS-485** | Kiến trúc mạng 4 tầng VLAN PMS (`10.20.10.0/24`), cấu hình IP / Port 502 / Poll ms & bật/tắt Polling Modbus TCP từng Gateway, bảng thanh ghi Float32 BE |
+| **📋 Master PM (35)** | Danh mục 35 đồng hồ có tìm kiếm/lọc, chốt thực địa **SAT (`[D] → [A]`)**, cấu hình liên kết **`🔗 Link`** từng đồng hồ, xuất **CSV Mapping** & **CSV SAT** |
+| **💰 Demand & Tiền điện** | Đồng hồ Maximum Demand 15 phút thực, cài đặt ngưỡng đỉnh & biểu giá 3 khung giờ EVN (`QĐ 2892/QĐ-BCT`), sản lượng cân SCALE 1–7 (`tấn/giờ`) |
+| **📊 Phân tích & Chất lượng điện** | Phổ sóng hài `H1–H13` (IEEE 519), Vector 3 pha, Sankey 22 kV → 6 MBA, cân bằng tổn thất `ΔP` (MSB vs MDB chỉ tính khi cả 2 đầu có dữ liệu thực), SEC, 6 dàn tụ bù `PFR120` |
+| **📈 Xu hướng & So sánh** | Biểu đồ 4 kênh thời gian thực (`kW`, `kVA`, `I_avg`, `PF`, `THD_V`, `% định mức`) |
+| **🔔 Cảnh báo & Checklist** | Cảnh báo chuẩn **ISA-18.2** kèm quy trình **SOP**, Checklist 6 giai đoạn / 17 hạng mục **FAT/SAT**, và in **Báo cáo Ca A4/PDF** |
 
 ---
 
-## Kiểm thử tự động
+## 3. Liên kết dữ liệu thực tế vào Bản Source (3 cách)
+
+### Cách A: Modbus TCP trực tiếp từ 5 Gateway (`GW-PMS-01..05`)
+1. Vào tab **🌐 Mạng & RS-485** → chọn Gateway (`GW-PMS-01..05`) → nhập đúng IP/Port `502` → bấm **Lưu IP / Port** → bấm **Bật Polling Modbus**.
+2. Vào tab **📋 Master PM (35)** → bấm **`🔗 Link`** ở từng đồng hồ cần đọc → bật thu thập, xác nhận `Slave ID` và `Scale`.
+3. Xem chi tiết thanh ghi Schneider PM2230 tại [docs/MODBUS_REGISTER_MAP.md](docs/MODBUS_REGISTER_MAP.md).
+
+### Cách B: MQTT (`tfg/pms/v1/meters/<PMS_ASSET_ID>`)
+```text
+Topic:   tfg/pms/v1/meters/PMS-TW1-MDB3-F01
+Payload: {"kw": 285.4, "pf": 0.94, "ia": 436, "ib": 438, "ic": 434, "vab": 400.2, "thdv": 2.3, "kwh": 42150.2}
+```
+
+### Cách C: REST API (`POST /api/pms/ingest`) hoặc nối dây trực tiếp trong Node-RED
+```bash
+curl -X POST http://127.0.0.1:1880/api/pms/ingest \
+  -H "Content-Type: application/json" \
+  -d '{
+    "source": "GW-PMS-02",
+    "meters": {
+      "PMS-TW1-MDB3-F01": { "kw": 285.4, "pf": 0.94, "ia": 436, "ib": 438, "ic": 434, "vab": 400.2, "vbc": 399.8, "vca": 400.5, "hz": 50.0, "thdv": 2.3, "thdi": 5.8, "kwh": 42150.2 }
+    }
+  }'
+```
+- Xóa toàn bộ dữ liệu đo tạm để đưa về trạng thái trống ban đầu (`null`): `DELETE /api/pms/telemetry`.
+
+---
+
+## 4. Lệnh phát triển & Kiểm thử
 
 ```bash
-npm test            # Chạy toàn bộ unit test & Modbus TCP integration test
-npm run validate:flows  # Kiểm tra cấu trúc và liên kết của flows.json
+npm run build:flows     # Biên dịch đồng bộ flows.json & flows_standalone.json từ lib/ và public/
+npm run validate:flows  # Kiểm tra cấu trúc flows.json
+npm test                # Chạy kiểm thử đơn vị & Modbus TCP
 ```
-
----
-
-## Tài liệu mở rộng
-
-- [Kiến trúc hệ thống, ATS, Sa thải tải, MQTT & REST API](docs/ARCHITECTURE.md)
-- [Bảng thanh ghi Modbus TCP cho đồng hồ điện công nghiệp](docs/MODBUS_REGISTER_MAP.md)

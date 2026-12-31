@@ -5,8 +5,9 @@ WORKDIR /usr/src/pms
 COPY package.json package-lock.json* ./
 RUN npm install --omit=dev
 
-COPY settings.js flows.json ./
+COPY settings.js flows.json flows_standalone.json ./
 COPY lib ./lib
+COPY public ./public
 COPY scripts ./scripts
 COPY docs ./docs
 

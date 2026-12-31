@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TFG Vietnam — PMS / SCADA Source</title>
+<style>
+:root{--abb-red:#ff000f;--bg-base:#ebebeb;--bg-panel:#ffffff;--bg-panel-2:#f5f5f5;--bg-hover:#e6eef7;--border:#dbdbdb;--border-light:#b8b8b8;--text-main:#1f1f1f;--text-muted:#505050;--text-dim:#6b6b6b;--ok:#2e7d32;--run:#474747;--warn:#9a5700;--warn-fill:#e58a00;--alarm:#c4000c;--cyan:#004c97;--purple:#6b3fa0;--svg-bg:#f7f7f7;--box:#ffffff;--grid:#dedede;--dead:#c2c2c2;--flow:#ffffff;--neutral:#a8a8a8;--led-off:#e3e3e3;--led-on-text:#ffffff;--accent-soft:rgba(0,76,151,.10);--warn-soft:rgba(229,138,0,.14);--alarm-soft:rgba(196,0,12,.09);--banner:#fde8e9;--overlay:rgba(60,60,60,.55);--ph-a:#c62828;--ph-b:#946200;--ph-c:#1565c0;--s1:#004c97;--s2:#00857c;--s3:#6b3fa0;--s4:#85603f;--f1:#004c97;--f2:#3d7cc9;--f3:#7fabdc;--f4:#00857c;--f5:#8c8c8c;--f6:#bdbdbd;--f7:#85603f;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:"ABBvoice","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+:root[data-theme=dark]{--bg-base:#1f1f1f;--bg-panel:#292929;--bg-panel-2:#333333;--bg-hover:#3b4450;--border:#414141;--border-light:#5c5c5c;--text-main:#f0f0f0;--text-muted:#c2c2c2;--text-dim:#999999;--ok:#4ade80;--run:#a8a8a8;--warn:#ffb340;--warn-fill:#f59e0b;--alarm:#ff5a5f;--cyan:#6cb0f5;--purple:#c4a0ee;--svg-bg:#242424;--box:#2f2f2f;--grid:#3a3a3a;--dead:#555555;--flow:#262626;--neutral:#6e6e6e;--led-off:#404040;--led-on-text:#1f1f1f;--accent-soft:rgba(108,176,245,.16);--warn-soft:rgba(255,179,64,.14);--alarm-soft:rgba(255,90,95,.14);--banner:#47282a;--overlay:rgba(10,10,10,.7);--ph-a:#ff6b6b;--ph-b:#ffc94d;--ph-c:#6cb0f5;--s1:#6cb0f5;--s2:#3fc4b8;--s3:#c4a0ee;--s4:#c9a27c;--f1:#6cb0f5;--f2:#4a86c9;--f3:#a9cdf5;--f4:#3fc4b8;--f5:#9a9a9a;--f6:#6e6e6e;--f7:#c9a27c}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg-base);color:var(--text-main);font:13px/1.45 var(--sans);font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:4px}
+.sticky-top{position:sticky;top:0;z-index:60}
+.topbar{background:var(--bg-panel);border-top:4px solid var(--abb-red);border-bottom:1px solid var(--border);padding:8px 16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.brand{display:flex;gap:10px;align-items:center}.brand-icon{width:34px;height:34px;border-radius:4px;background:var(--abb-red);color:#fff;display:grid;place-items:center;font-size:17px}
+.brand-title{font-weight:700;font-size:14px}.brand-sub{font:11px var(--mono);color:var(--text-muted)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,input,textarea{background:var(--bg-panel-2);color:var(--text-main);border:1px solid var(--border-light);border-radius:5px;padding:4px 8px;font:12px var(--sans);outline:none}
+select:focus,input:focus,textarea:focus{border-color:var(--cyan)}
+input[type=checkbox],input[type=radio]{accent-color:var(--cyan)}input[type=range]{padding:0}
+.btn{background:var(--bg-panel-2);color:var(--text-main);border:1px solid var(--border-light);border-radius:6px;padding:5px 10px;font:600 12px var(--sans);cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.btn:hover:not(:disabled){border-color:var(--cyan);background:var(--bg-hover)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.on{border-color:var(--cyan);color:var(--cyan);background:var(--accent-soft)}.btn.ok{border-color:var(--ok);color:var(--ok)}.btn.danger{border-color:var(--alarm);color:var(--alarm)}.btn.warn{border-color:var(--warn);color:var(--warn)}.btn.sm{padding:2px 8px;font-size:11px}
+.clock{font:12px var(--mono);color:var(--cyan);border:1px solid var(--border);border-radius:6px;padding:5px 10px}
+.banner{display:flex;gap:10px;align-items:center;padding:5px 16px;background:var(--banner);border-bottom:1px solid var(--alarm);font-size:12px;color:var(--alarm)}
+.banner.calm{background:var(--bg-panel);border-color:var(--border);color:var(--text-dim)}
+.banner .msg{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:10px 16px}
+.kpi{background:var(--bg-panel);border:1px solid var(--border);border-left:3px solid var(--border-light);border-radius:4px;padding:9px 12px}
+.kpi.warn{border-left-color:var(--warn-fill)}.kpi.alarm{border-left-color:var(--alarm)}.kpi.live{border-left-color:var(--cyan)}
+.kpi-t{font-size:11px;color:var(--text-muted);text-transform:uppercase}.kpi-v{font:700 20px var(--mono)}.kpi-s{font:11px var(--mono);color:var(--text-dim)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:0 16px;border-bottom:1px solid var(--border)}
+.tab-btn{background:none;border:1px solid transparent;border-bottom:none;border-radius:7px 7px 0 0;color:var(--text-muted);padding:8px 13px;font:600 12.5px var(--sans);cursor:pointer}
+.tab-btn.active{background:var(--bg-panel);border-color:var(--border);color:var(--cyan)}
+main{padding:12px 16px 24px}.tab-pane{display:none}.tab-pane.active{display:block}
+.panel{background:var(--bg-panel);border:1px solid var(--border);border-radius:4px;overflow:hidden;min-width:0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.ph{padding:8px 12px;background:var(--bg-panel-2);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;font-weight:700;font-size:12.5px}
+.pb{padding:12px}
+.stack{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.g-sld{display:grid;grid-template-columns:minmax(0,7fr) minmax(300px,3fr);gap:12px;align-items:start}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.full{grid-column:1/-1}
+.badge{display:inline-block;padding:1px 6px;border-radius:3px;font:700 10.5px var(--mono);border:1px solid var(--border-light);color:var(--text-muted);white-space:nowrap}
+.b-ok{color:var(--ok);border-color:var(--ok)}.b-warn{color:var(--warn);border-color:var(--warn-fill);background:var(--warn-soft)}.b-alarm{color:var(--alarm);border-color:var(--alarm);background:var(--alarm-soft)}.b-cyan{color:var(--cyan);border-color:var(--cyan);background:var(--accent-soft)}.b-purple{color:var(--purple);border-color:var(--purple)}
+.c-ok{color:var(--ok)!important}.c-warn{color:var(--warn)!important}.c-alarm{color:var(--alarm)!important}.c-dim{color:var(--text-dim)!important}.c-cyan{color:var(--cyan)!important}
+.mono{font-family:var(--mono)}.num{font-family:var(--mono);text-align:right}.note{font-size:11px;color:var(--text-dim);margin-top:6px}
+.tw{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:6px 9px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+th{background:var(--bg-panel-2);color:var(--text-muted);font-size:11px;text-transform:uppercase;position:sticky;top:0;z-index:1}th.num{text-align:right}
+tr:hover td{background:var(--accent-soft)}
+.svg-box{background:var(--svg-bg);border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.svg-box svg{display:block;width:100%;height:auto}
+#sldSvg{cursor:grab;touch-action:pan-y}#sldSvg.drag{cursor:grabbing}
+.flow{fill:none;stroke:var(--flow);stroke-width:2;stroke-dasharray:5 11;animation:flow 1s linear infinite;pointer-events:none}
+.flow.off{animation:none;stroke:var(--dead);stroke-dasharray:3 5}
+@keyframes flow{to{stroke-dashoffset:-16}}
+.node{cursor:pointer}.node:hover .bx,.node.sel .bx{stroke:var(--cyan);stroke-width:2.5}
+.acb{cursor:pointer}.acb:hover .hit{stroke:var(--text-main)}
+.heat{opacity:0;pointer-events:none}.heatmap .heat{opacity:.34}
+.feeders{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.fc{background:var(--bg-base);border:1px solid var(--border);border-radius:6px;padding:7px;cursor:pointer;text-align:left;color:inherit;font:inherit}
+.fc:hover,.fc.sel{border-color:var(--cyan)}.fc .n{font-size:10.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc .m{display:flex;justify-content:space-between;font:11px var(--mono);margin-top:4px}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.kvb{background:var(--bg-base);border:1px solid var(--border);border-radius:5px;padding:5px 7px}.kvb small{display:block;font-size:10px;color:var(--text-muted)}.kvb b{font:700 12.5px var(--mono)}
+.spec{display:grid;gap:4px;margin-top:8px;font-size:11.5px}.spec div{display:flex;justify-content:space-between;gap:8px}.spec span:first-child{color:var(--text-muted)}.spec span:last-child{font-family:var(--mono);text-align:right}
+.conflict{margin-top:8px;padding:7px 10px;border-radius:6px;background:var(--warn-soft);border:1px solid var(--warn-fill);color:var(--warn);font-size:11.5px}
+.info-box{margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--accent-soft);border:1px solid var(--cyan);color:var(--text-main);font-size:11.5px}
+.bar{height:10px;background:var(--bg-base);border:1px solid var(--border);border-radius:99px;overflow:hidden;position:relative}
+.bar>i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+.shed{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.pfr{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.pfr>div{background:var(--bg-base);border:1px solid var(--border);border-radius:6px;padding:9px}
+.leds{display:flex;flex-wrap:wrap;gap:3px;margin:7px 0}.leds i{width:15px;height:15px;border-radius:3px;background:var(--led-off);font:normal 8px/15px var(--mono);text-align:center;color:var(--text-dim)}.leds i.on{background:var(--ok);color:#fff}
+.alarm-row{border-bottom:1px solid var(--border);padding:7px 10px}
+.alarm-row.unack{background:var(--alarm-soft)}
+.alarm-top{display:flex;gap:8px;align-items:flex-start}.alarm-main{flex:1;cursor:pointer;min-width:0;text-align:left;background:none;border:0;color:inherit;font:inherit}
+.sop{margin:6px 0 2px;padding:7px 10px 7px 26px;background:var(--bg-base);border:1px solid var(--border);border-radius:5px;font-size:11.5px}
+.chk{display:flex;gap:8px;padding:6px 10px;border-top:1px solid var(--border);cursor:pointer}.chk.done span{text-decoration:line-through;color:var(--text-dim)}
+.phase{border:1px solid var(--border);border-radius:6px;margin-bottom:10px;overflow:hidden}.phase h4{background:var(--bg-panel-2);padding:6px 10px;font-size:12px;color:var(--cyan)}
+.modal-bg{position:fixed;inset:0;background:var(--overlay);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--bg-panel);border:1px solid var(--border-light);border-radius:10px;width:620px;max-width:100%;max-height:90vh;overflow:auto}
+.modal ul{margin:4px 0 8px 18px;font-size:12px}.modal label.f{display:block;font-size:11.5px;color:var(--text-muted);margin:8px 0 3px}.modal .wide{width:100%}
+.modal pre{background:var(--bg-base);border:1px solid var(--border);border-radius:6px;padding:8px;font:11px var(--mono);overflow:auto;margin-top:6px;white-space:pre-wrap;word-break:break-all}
+.states{display:flex;gap:10px;align-items:center;justify-content:center;margin:8px 0;font:700 14px var(--mono)}
+.toasts{position:fixed;right:16px;bottom:16px;z-index:200;display:grid;gap:8px;max-width:360px}.toast{background:var(--bg-panel-2);border:1px solid var(--border-light);border-left:4px solid var(--cyan);border-radius:6px;padding:9px 13px;font-size:12px}
+.toast.warn{border-left-color:var(--warn-fill)}.toast.alarm{border-left-color:var(--alarm)}.toast.ok{border-left-color:var(--ok)}
+.trend-wrap{position:relative}#trendCanvas{width:100%;height:360px;display:block;background:var(--svg-bg);border:1px solid var(--border);border-radius:6px}
+.tip{position:absolute;pointer-events:none;background:var(--bg-panel);border:1px solid var(--border-light);border-radius:6px;padding:6px 9px;font:11px var(--mono);white-space:nowrap;z-index:5}
+.big{font:700 22px var(--mono)}
+.health{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px 16px;border:1px solid var(--border);border-left:8px solid var(--cyan);border-radius:4px;background:var(--bg-panel)}
+.health b{font-size:17px}.health.ok{border-left-color:var(--ok)}.health.warn{border-left-color:var(--warn-fill);background:var(--warn-soft)}.health.alarm{border-left-color:var(--alarm);background:var(--alarm-soft)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.tile{display:grid;gap:5px;text-align:left;font:inherit;color:inherit;background:var(--bg-panel);border:1px solid var(--border);border-top:4px solid var(--border-light);border-radius:4px;padding:10px;cursor:pointer}
+.tile:hover{border-color:var(--cyan)}.tile.ok{border-top-color:var(--ok)}.tile.warn,.tile.stale{border-top-color:var(--warn-fill)}.tile.alarm{border-top-color:var(--alarm);background:var(--alarm-soft)}.tile.unlinked{border-top-style:dashed;border-top-color:var(--cyan)}
+.tile .bar,.tile svg{display:block;width:100%}.tile svg{height:30px}.tile .mono{font-size:11px}
+.g3{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.line{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;width:100%;padding:6px 0;border:0;border-bottom:1px solid var(--border);background:none;color:inherit;font:inherit;font-size:12px;text-align:left}
+button.line{cursor:pointer}button.line:hover{background:var(--accent-soft)}
+.dots{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+.dot{font:600 11px var(--mono);color:var(--text-main);background:var(--bg-panel-2);border:1px solid var(--border);border-left:5px solid var(--ok);border-radius:3px;padding:6px;cursor:pointer;text-align:left}
+.dot.unlinked{border:1px dashed var(--border-light);border-left:5px solid var(--dead);color:var(--text-dim)}
+.dot.warn{border-left-color:var(--warn-fill);background:var(--warn-soft)}.dot.alarm{border-left-color:var(--alarm);background:var(--alarm-soft)}
+.dot.stale{border:1px dashed var(--warn-fill);border-left-width:5px}.dot.off{border-left-color:var(--dead);color:var(--text-dim)}
+.empty-state{padding:22px 14px;text-align:center;color:var(--text-dim);font-size:12px}
+.gw-form{display:grid;grid-template-columns:1fr 82px 88px;gap:6px;margin:8px 0}
+@media(max-width:1180px){.g3,.g-sld,.g2,.shed{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:8px}.sticky-top{position:static}.svg-box.scroll{overflow-x:auto}.svg-box.scroll svg{min-width:760px}}
+#report{display:none}
+@media print{@page{size:A4;margin:12mm}
+ body{background:#fff;color:#000}.app,.modal-bg,.toasts{display:none!important}
+ #report{display:block;font-size:10.5pt}#report h1{font-size:15pt;margin-bottom:4px}#report h2{font-size:11.5pt;margin:12px 0 4px;border-bottom:1px solid #000}
+ #report th{background:#fff;color:#000;position:static;border-bottom:1px solid #000}#report td{border-bottom:1px solid #bbb}#report th,#report td{white-space:normal;padding:3px 5px}#report tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="sticky-top">
+ <header class="topbar">
+  <div class="brand"><div class="brand-icon">⚡</div><div>
+   <div class="brand-title">Nhà máy Thức ăn Chăn nuôi TFG Vietnam — PMS / SCADA Source</div>
+   <div class="brand-sub">14,831.4 kW Đặt • 6 MBA 16,060 kVA • 7,410 kVAr Tụ bù • GEN 110 kVA • 76 Nút Modbus</div></div></div>
+  <div class="row">
+   <span class="badge b-cyan" id="sourcePill">⏳ CHỜ LIÊN KẾT (0/35)</span>
+   <select id="role" aria-label="Quyền (P70)"><option value="admin">Kỹ sư / Admin</option><option value="guest">Khách xem (Read-Only)</option></select>
+   <button class="btn on" id="linkGuideBtn">🔗 Liên kết thực tế</button>
+   <button class="btn" id="themeBtn"></button>
+   <button class="btn" id="printBtn">🖨️ Báo cáo Ca</button>
+   <a class="btn" href="/" target="_blank">Node-RED ↗</a>
+   <span class="clock" id="clock">--:--:--</span>
+  </div>
+ </header>
+ <div class="banner calm" id="banner"><b id="bannerTag">P1</b><span class="msg" id="bannerMsg">Bản Source sẵn sàng — chưa có cảnh báo P1 (tất cả đồng hồ đang chờ dữ liệu thực tế)</span>
+  <button class="btn sm danger" id="bannerAck" hidden>ACK nhanh</button><button class="btn sm" id="sirenBtn">🔇 Còi P1: Tắt</button></div>
+</div>
+
+<section class="kpis">
+ <div class="kpi" id="kP"><div class="kpi-t">Tổng Công suất Tức thời</div><div class="kpi-v" id="kPv">—</div><div class="kpi-s" id="kPs">Chờ dữ liệu thực từ MSB-01..06</div></div>
+ <div class="kpi" id="kL"><div class="kpi-t">Tổng Tải 6 MBA (16,060 kVA)</div><div class="kpi-v" id="kLv">—</div><div class="kpi-s" id="kLs">Đỉnh: —</div></div>
+ <div class="kpi" id="kF"><div class="kpi-t">Cos φ Tổng &amp; Tụ bù PFR120</div><div class="kpi-v" id="kFv">—</div><div class="kpi-s" id="kFs">Tụ bù: — / 7,410 kVAr</div></div>
+ <div class="kpi" id="kM"><div class="kpi-t">Đồng hồ Đã Liên kết (Master)</div><div class="kpi-v" id="kMv">0 / 35</div><div class="kpi-s">29 PM2230 • 28 MFM • 6 PFR • 12 Rly • 1 ATS</div></div>
+ <div class="kpi" id="kA"><div class="kpi-t">Cảnh báo Đang kích hoạt</div><div class="kpi-v" id="kAv">0</div><div class="kpi-s" id="kAs">0 chưa xác nhận</div></div>
+</section>
+
+<nav class="tabs" id="tabs">
+ <button class="tab-btn active" data-tab="ovw">🖥 Tổng quan giám sát</button>
+ <button class="tab-btn" data-tab="sld">⚡ Live SLD</button>
+ <button class="tab-btn" data-tab="net">🌐 Mạng &amp; RS-485</button>
+ <button class="tab-btn" data-tab="master">📋 Master PM (35)</button>
+ <button class="tab-btn" data-tab="demand">💰 Demand &amp; Tiền điện</button>
+ <button class="tab-btn" data-tab="pq">📊 Phân tích &amp; Chất lượng điện</button>
+ <button class="tab-btn" data-tab="trend">📈 Xu hướng &amp; So sánh</button>
+ <button class="tab-btn" data-tab="logs">🔔 Cảnh báo &amp; Checklist <span class="badge" id="tabAlarm">0</span></button>
+</nav>
+
+<main>
+<section class="tab-pane active" id="tab-ovw"><div class="stack">
+ <div class="health" id="ovHealth"><div><b id="ovLevel">⏳ BẢN SOURCE SẴN SÀNG — CHỜ LIÊN KẾT NGUỒN THỰC TẾ</b><div id="ovWhy">Không tự ý gán số giả. Dữ liệu từng đồng hồ sẽ hiện ngay khi kết nối Modbus TCP / MQTT / REST API.</div></div><span class="row"><span class="mono c-dim" id="ovFresh"></span><button class="btn sm" id="fsBtn">⛶ Toàn màn hình</button></span></div>
+ <div class="tiles" id="ovTr"></div>
+ <div class="g3">
+  <div class="panel"><div class="ph"><span>Cảnh báo cần xử lý</span><button class="btn sm" data-tabgo="logs">Xem tất cả</button></div><div class="pb" id="ovAlarms"></div></div>
+  <div class="panel"><div class="ph"><span>Truyền thông 5 Gateway</span><button class="btn sm" data-tabgo="net">Cấu hình</button></div><div class="pb" id="ovGw"></div></div>
+  <div class="panel"><div class="ph"><span>Nguồn &amp; Phụ tải đỉnh</span><button class="btn sm" data-tabgo="demand">Chi tiết</button></div><div class="pb"><div class="spec" id="ovPower" style="margin:0"></div></div></div>
+ </div>
+ <div class="panel"><div class="ph"><span>35 đồng hồ Master — bấm để xem / cấu hình liên kết thực tế</span><span class="mono c-dim" id="ovCount"></span></div><div class="pb"><div class="dots" id="ovMeters"></div></div></div>
+</div></section>
+
+<section class="tab-pane" id="tab-sld"><div class="stack">
+ <div class="g-sld">
+  <div class="panel"><div class="ph"><span>Sơ đồ Đơn tuyến — 6 MBA • 6 MSB (Antaco) • 5 MDB (Avatar Electric)</span>
+    <span class="row"><button class="btn sm" id="zIn" title="Phóng to">＋</button><button class="btn sm" id="zOut" title="Thu nhỏ">－</button><button class="btn sm" id="zFit">Fit</button><button class="btn sm" id="heatBtn">🌡 Heatmap tải</button></span></div>
+   <div class="pb"><div class="svg-box scroll" id="sldBox"></div>
+    <div class="row" style="margin-top:8px"><span class="badge b-cyan">CHỜ LIÊN KẾT</span><span class="badge b-ok">&lt;75%</span><span class="badge b-warn">75–89%</span><span class="badge b-alarm">≥90%</span><span class="badge b-purple">[B] TW2 Suy diễn</span><span class="note" style="margin:0">Kéo để di chuyển • Ctrl + cuộn để zoom • Nhấp đồng hồ để xem/gắn Modbus • Nhấp ACB để thao tác SBO</span></div>
+   </div></div>
+  <div class="panel"><div class="ph"><span>🔍 Inspector</span><span class="badge" id="iBadge">CHỜ LIÊN KẾT</span></div><div class="pb" id="inspector"></div></div>
+ </div>
+ <div class="panel" id="shedPanel"><div class="ph"><span>🚑 Trạm Cứu hộ TR-5 / MSB-05 — Kế hoạch Sa thải Phụ tải &amp; Cải thiện Cos φ</span><button class="btn sm" id="shedReset">↺ Đặt lại</button></div>
+  <div class="pb shed">
+   <div><div id="shedList" class="stack" style="gap:6px"></div>
+    <label style="display:block;margin-top:10px">Mục tiêu Cos φ tụ bù PFR120: <b class="mono" id="pfVal">0.85</b></label>
+    <input type="range" id="pfSlider" min="0.85" max="0.95" step="0.01" value="0.85" style="width:100%">
+    <div class="note">Tính toán tự động khi đồng hồ tổng MSB-05 (PMS-MSB05-M00) nhận dữ liệu thực tế.</div></div>
+   <div><div class="row" style="justify-content:space-between"><span>TRƯỚC can thiệp (thực đo)</span><b class="big c-dim" id="shBefore">—</b></div><div class="bar" style="height:16px"><i id="shBeforeBar"></i></div>
+    <div class="row" style="justify-content:space-between;margin-top:8px"><span>SAU sa thải / nâng PF</span><b class="big c-dim" id="shAfter">—</b></div><div class="bar" style="height:16px"><i id="shAfterBar"></i></div>
+    <div class="note">Thang thanh bar 0–120% của 2,000 kVA.</div>
+    <div class="info-box" id="shAdvice">Chờ dữ liệu thực từ đồng hồ tổng MSB-05 (PMS-MSB05-M00) để tính toán tải TR-5.</div></div>
+  </div></div>
+ <div class="panel"><div class="ph"><span id="feederTitle"></span><span class="badge b-cyan">RS-485 22+, 23-, 24 SHLD • 19200 8E1</span></div><div class="pb"><div class="feeders" id="feeders"></div></div></div>
+</div></section>
+
+<section class="tab-pane" id="tab-net"><div class="g-sld">
+ <div class="panel"><div class="ph"><span>Kiến trúc Mạng 4 Tầng (VLAN PMS độc lập)</span><span class="badge b-cyan">Nhấp Gateway để cấu hình Modbus TCP</span></div><div class="pb"><div class="svg-box scroll" id="netBox"></div></div></div>
+ <div class="panel"><div class="ph"><span>📡 Cấu hình Gateway &amp; Thanh ghi Modbus</span><span class="badge b-cyan" id="gwBadge">GW-PMS-02</span></div><div class="pb" id="gwBody"></div></div>
+</div></section>
+
+<section class="tab-pane" id="tab-master"><div class="panel">
+ <div class="ph"><span>Master Danh mục 35 Đồng hồ (PM2230 &amp; MSB Tổng) — Giá trị thực từ nguồn trường</span><span class="row">
+  <input type="text" id="mSearch" placeholder="Tìm mã PMS, thiết bị, cầu đấu…">
+  <select id="mPanel"><option value="ALL">Tất cả Tủ</option><option value="MSB">MSB-01..06</option><option>MDB1</option><option>MDB2</option><option>MDB3</option><option>MDB2-TW2</option><option>MDB3-TW2</option></select>
+  <select id="mGw"><option value="ALL">Tất cả Gateway</option><option>GW-PMS-01</option><option>GW-PMS-02</option><option>GW-PMS-03</option><option>GW-PMS-04</option><option>GW-PMS-05</option></select>
+  <select id="mInt"><option value="ALL">Tất cả Mức dữ liệu</option><option value="A">[A] Xác minh</option><option value="B">[B] Suy diễn TW2</option><option value="D">[D] Cần chốt</option></select>
+  <a class="btn ok" href="/api/pms/export/master.csv" download="TFG_Vietnam_PMS_Master_Mapping.csv">📥 CSV Mapping</a>
+  <a class="btn" href="/api/pms/export/sat.csv" download="TFG_Vietnam_PMS_SAT_Verification.csv">📥 CSV SAT</a></span></div>
+ <div class="tw" style="max-height:66vh"><table><thead><tr><th>PMS Asset ID</th><th>Tủ / Lộ</th><th>Thiết bị / Tải</th><th>Model</th><th>Mức</th><th>Xác minh SAT</th><th class="num">kW đặt</th><th class="num">kW Thực</th><th class="num">Dòng (A)</th><th class="num">PF</th><th class="num">THD_V %</th><th>CT</th><th>Cầu đấu</th><th>GW / Bus / ID</th><th>Trạng thái</th><th>Liên kết</th></tr></thead><tbody id="mBody"></tbody></table></div>
+</div></section>
+
+<section class="tab-pane" id="tab-demand"><div class="g2">
+ <div class="panel"><div class="ph"><span>Maximum Demand — chu kỳ 15 phút (Dữ liệu thực)</span><span class="badge b-cyan" id="simClock"></span></div><div class="pb">
+  <div class="svg-box" id="gaugeBox" style="max-width:420px;margin:auto"></div>
+  <div class="kv"><div class="kvb"><small>Trượt 15 phút</small><b id="dSlide">—</b></div><div class="kvb"><small>Dự báo cuối chu kỳ</small><b id="dPred">—</b></div><div class="kvb"><small>Đỉnh đã ghi (MD)</small><b id="dPeak">—</b></div></div>
+  <div class="row" style="margin-top:8px">Target Demand Limit <input type="number" id="dLimit" step="100" style="width:100px"> kW <span class="badge" id="dBadge">CHỜ DỮ LIỆU</span></div>
+  <div class="bar" style="margin-top:8px"><i id="dProg"></i></div>
+  <div class="note">Tự động tính chu kỳ trượt 15 phút thực ngay khi đồng hồ tổng MSB-01..06 gửi dữ liệu kW.</div></div></div>
+ <div class="panel"><div class="ph"><span>Biểu giá sản xuất 3 khung giờ (đ/kWh, chưa VAT)</span><select id="tariffPreset"><option value="qd2892">QĐ 2892/QĐ-BCT — trung áp</option><option value="spec">Theo yêu cầu dự án</option><option value="custom">Tự chỉnh</option></select></div><div class="pb">
+  <div class="row"><label>Thấp điểm <input type="number" id="pLow" style="width:80px"></label><label>Bình thường <input type="number" id="pNorm" style="width:80px"></label><label>Cao điểm <input type="number" id="pHigh" style="width:80px"></label></div>
+  <div class="row" style="margin-top:8px"><label>Sản lượng cám thực (SCALE 1–7) <input type="number" id="tph" placeholder="chưa gắn" style="width:90px"> tấn/giờ</label></div>
+  <div class="note">Khung giờ (QĐ 963/QĐ-BCT): thấp điểm 00:00–06:00; cao điểm 17:30–22:30 thứ Hai–Bảy; còn lại bình thường.</div>
+  <div class="spec" id="costSpec"></div></div></div>
+ <div class="panel full"><div class="ph"><span>Điện năng tích lũy từ dữ liệu thực &amp; Công suất phản kháng</span><span class="badge" id="qBadge">CHỜ DỮ LIỆU</span></div><div class="pb">
+  <div class="tw"><table><thead><tr><th>Khung giờ</th><th class="num">kWh thực</th><th class="num">Thành tiền (đ)</th></tr></thead><tbody id="bandBody"></tbody></table></div>
+  <div class="info-box" id="qNote">Chưa có điện năng tích lũy. Dữ liệu sẽ tự cộng dồn khi liên kết đồng hồ tổng MSB.</div></div></div>
+</div></section>
+
+<section class="tab-pane" id="tab-pq"><div class="g2">
+ <div class="panel full"><div class="ph"><span>Thiết bị phân tích sóng hài &amp; vector</span><select id="pqSel"></select></div><div class="pb g2">
+  <div><b>Phổ sóng hài điện áp H1–H13</b><div class="svg-box" id="specBox"></div><div class="note">Đường đỏ: giới hạn IEEE 519 cho lưới ≤1 kV — từng bậc 5.0%, THD_V 8.0%. Chỉ vẽ khi đồng hồ gửi dữ liệu THD_V thực.</div></div>
+  <div><b>Giản đồ Vector 3 pha</b><div class="svg-box" id="phasorBox" style="max-width:340px;margin:auto"></div><div class="spec" id="phasorSpec"></div></div></div></div>
+ <div class="panel full"><div class="ph"><span>Sankey Dòng Năng lượng (kW): 22 kV → 6 MBA → Công đoạn</span><span class="badge b-cyan">Dữ liệu thực đo</span></div><div class="pb"><div class="svg-box scroll" id="sankeyBox"></div></div></div>
+ <div class="panel"><div class="ph"><span>⚖️ Cân bằng Tổng–Nhánh (MSB F-1 vs MDB Main)</span><span class="badge b-cyan">|ΔP| &lt; 3.0%</span></div><div class="tw"><table><thead><tr><th>Tuyến</th><th class="num">MSB Tổng</th><th class="num">MDB Main</th><th class="num">ΔP kW</th><th class="num">ΔP %</th><th>Đánh giá</th></tr></thead><tbody id="recBody"></tbody></table></div></div>
+ <div class="panel"><div class="ph"><span>SEC theo công đoạn (kWh/tấn)</span><span class="badge b-purple">Cân SCALE 1–7 / PCCB1</span></div><div class="pb" id="secBox"></div></div>
+ <div class="panel full"><div class="ph"><span>🔋 6 Dàn Tụ Bù Lọc Sóng Hài Mikro PFR120 (7,410 kVAr)</span><span class="badge b-warn">Cộng hưởng VSD khi THD_V &gt; 5.0%</span></div><div class="pb"><div class="pfr" id="pfrBox"></div></div></div>
+</div></section>
+
+<section class="tab-pane" id="tab-trend"><div class="panel"><div class="ph"><span>Multi-Channel Historian Trend (Dữ liệu thực)</span><span class="row">
+  <select id="trQty"><option value="kw">kW</option><option value="kva">kVA</option><option value="iavg">I_avg</option><option value="pf">PF</option><option value="thdv">THD_V</option></select>
+  <label><input type="checkbox" id="trPct"> % định mức (ngưỡng 85/95%)</label></span></div>
+ <div class="pb"><div class="row" id="trSels" style="margin-bottom:8px"></div><div class="trend-wrap"><canvas id="trendCanvas"></canvas><div class="tip" id="trTip" hidden></div></div>
+ <div class="note">Hiển thị tối đa 120 mẫu lịch sử gần nhất nhận từ nguồn thực tế (Modbus TCP / MQTT / REST API).</div></div></div></section>
+
+<section class="tab-pane" id="tab-logs"><div class="g2">
+ <div class="panel"><div class="ph"><span>Cảnh báo ISA-18.2 &amp; Nhật ký sự kiện</span><span class="row">
+   <select id="aFilter"><option value="ALL">Tất cả</option><option value="ACTIVE">Đang tồn tại</option><option value="ALARM">Alarm</option><option value="WARN">Warning</option><option value="INTERLOCK">Liên động / Thao tác</option></select>
+   <button class="btn sm" id="ackAll">✓ ACK tất cả</button><button class="btn sm" id="clearLog">🗑 Xóa đã kết thúc</button></span></div>
+  <div style="max-height:66vh;overflow:auto" id="aList"></div></div>
+ <div class="panel"><div class="ph"><span>Checklist Triển khai &amp; FAT/SAT</span><span class="row"><span class="mono c-ok" id="chkText"></span><button class="btn sm" id="chkReset">↺ Đặt lại</button></span></div>
+  <div class="pb" style="max-height:66vh;overflow:auto"><div class="bar" style="margin-bottom:10px"><i id="chkBar"></i></div><div id="chkBox"></div></div></div>
+</div></section>
+</main>
+</div>
+<div id="modalRoot"></div>
+<div class="toasts" id="toasts"></div>
+<div id="report"></div>
+
+<script>
+(function () {
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (v, d = 0) => (v === null || v === undefined || !Number.isFinite(Number(v))) ? "—" : Number(v).toLocaleString("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
+const setText = (el, v) => { if (!el) return; v = String(v); if (el.textContent !== v) el.textContent = v; };
+const setAttr = (el, k, v) => { if (!el) return; v = String(v); if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
+const setHTML = (el, v) => { if (!el) return; if (el._h !== v) { el._h = v; el.innerHTML = v; } };
+const hex = p => p === null ? "var(--dead)" : p >= 90 ? "var(--alarm)" : p >= 75 ? "var(--warn-fill)" : "var(--ok)";
+const cls = p => p === null ? "c-dim" : p >= 90 ? "c-alarm" : p >= 75 ? "c-warn" : "c-ok";
+const nowStr = () => new Date().toLocaleTimeString("vi-VN", { hour12: false });
+const msbMeterId = msbId => "PMS-" + msbId.replace("-", "") + "-M00";
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+function toast(msg, type = "") {
+  const el = document.createElement("div"); el.className = "toast " + type; el.textContent = msg;
+  $("toasts").appendChild(el); setTimeout(() => el.remove(), 3600);
+}
+function integrityBadge(c) {
+  return c === "A" ? '<span class="badge b-ok">[A] Xác minh</span>' : c === "B" ? '<span class="badge b-purple">[B] TW2 Suy diễn</span>' : '<span class="badge b-warn">[D] Cần chốt</span>';
+}
+function floatToHex32(v) {
+  if (v === null || v === undefined || !Number.isFinite(Number(v))) return "—";
+  const b = new ArrayBuffer(4); new DataView(b).setFloat32(0, Number(v), false);
+  return "0x" + Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, "0").toUpperCase()).join("");
+}
+
+async function api(url, method = "GET", body = null) {
+  const opt = { method, headers: {} };
+  if (body !== null) { opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  const r = await fetch(url, opt);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok && !data.error) data.error = "HTTP " + r.status;
+  return { ok: r.ok, status: r.status, data };
+}
+
+let SNAP = null;
+let mounted = false;
+const ui = { role: "admin", tab: "ovw", sel: "TR-5", gw: "GW-PMS-02", gwMeter: "PMS-TW1-MDB3-F01", siren: false };
+
+const guard = action => {
+  if (ui.role !== "guest") return false;
+  toast("⛔ Quyền Khách xem (Read-Only): không được " + action + ".", "warn");
+  return true;
+};
+
+const meterById = id => SNAP ? SNAP.meters.find(m => m.id === id) : null;
+const trById = id => SNAP ? SNAP.transformers.find(t => t.id === id) : null;
+const selection = () => {
+  const tr = trById(ui.sel);
+  const m = tr ? meterById(msbMeterId(tr.msbId)) : (meterById(ui.sel) || SNAP.meters[0]);
+  return { tr, m };
+};
+
+// ===== MODALS =====
+let modalTimer = null, lastFocus = null;
+function openModal(html) {
+  closeModal(); lastFocus = document.activeElement;
+  $("modalRoot").innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;
+}
+function closeModal() { clearInterval(modalTimer); $("modalRoot").innerHTML = ""; if (lastFocus && lastFocus.focus) lastFocus.focus(); lastFocus = null; }
+
+function openLinkGuide() {
+  const origin = window.location.origin;
+  const sampleCurl = `curl -X POST ${origin}/api/pms/ingest -H "Content-Type: application/json" -d "{\\"source\\":\\"GW-PMS-02\\",\\"meters\\":{\\"PMS-TW1-MDB3-F01\\":{\\"kw\\":285.4,\\"pf\\":0.94,\\"ia\\":436,\\"ib\\":438,\\"ic\\":434,\\"vab\\":400.2,\\"vbc\\":399.8,\\"vca\\":400.5,\\"hz\\":50.0,\\"thdv\\":2.3,\\"thdi\\":5.8,\\"kwh\\":42150.2}}}"`;
+  openModal(`<div class="ph"><span>🔗 Hướng dẫn Liên kết Dữ liệu Thực tế vào Bản Source</span><button class="btn sm" data-close>✕</button></div><div class="pb">
+    <div class="info-box"><b>Nguyên tắc Bản Source:</b> Toàn bộ 35 đồng hồ khởi tạo ở trạng thái <b>CHƯA LIÊN KẾT (null)</b>. Hệ thống không tự sinh số giả; mỗi đồng hồ chỉ hiển thị giá trị khi nhận đúng dữ liệu từ hiện trường.</div>
+    <label class="f"><b>Cách 1 — Đọc trực tiếp Modbus TCP từ 5 Gateway (GW-PMS-01..05):</b></label>
+    <div class="note">Vào tab <b>🌐 Mạng &amp; RS-485</b> → chọn Gateway → nhập đúng IP/Port 502 trên VLAN PMS → bật <b>Polling Modbus TCP</b>. Chuẩn thanh ghi Schneider PM2230 (Float32 BE): <code>3000 (I_A), 3020 (V_AB), 3060 (P_Total), 3084 (PF), 2700 (kWh), 21300 (THD_I)</code>.</div>
+    <label class="f"><b>Cách 2 — Đẩy dữ liệu từ PLC / Gateway / Node-RED qua MQTT:</b></label>
+    <pre>Topic: tfg/pms/v1/meters/&lt;PMS_ASSET_ID&gt;\nVí dụ: tfg/pms/v1/meters/PMS-TW1-MDB3-F01\nPayload: {"kw":285.4,"pf":0.94,"ia":436,"ib":438,"ic":434,"vab":400.2,"thdv":2.3,"kwh":42150.2}</pre>
+    <label class="f"><b>Cách 3 — Đẩy dữ liệu qua REST API (POST /api/pms/ingest):</b></label>
+    <pre>${esc(sampleCurl)}</pre>
+    <div class="row" style="margin-top:12px;justify-content:space-between">
+      <button class="btn danger" id="clearTelBtn" ${ui.role === "guest" ? "disabled" : ""}>🗑 Xóa sạch dữ liệu đo về trạng thái trống (null)</button>
+      <button class="btn on" data-close>Đóng</button>
+    </div></div>`);
+  const clr = $("clearTelBtn");
+  if (clr) clr.addEventListener("click", async () => {
+    if (guard("xóa dữ liệu đo")) return;
+    await api("/api/pms/telemetry", "DELETE");
+    toast("Đã đưa toàn bộ 35 đồng hồ về trạng thái CHƯA LIÊN KẾT (null).", "ok");
+    closeModal(); await poll();
+  });
+}
+
+function openBindingModal(meterId) {
+  if (guard("cấu hình liên kết đồng hồ")) return;
+  const m = meterById(meterId); if (!m) return;
+  const b = m.binding || {};
+  openModal(`<div class="ph"><span>🔗 Cấu hình Liên kết Nguồn — ${esc(m.tag)} (${esc(m.id)})</span><button class="btn sm" data-close>✕</button></div><div class="pb">
+    <div class="note" style="margin-top:0">${esc(m.panel)} • ${esc(m.feeder)} • ${esc(m.name)} (${esc(m.model)})</div>
+    <label class="f"><input type="checkbox" id="bdEn" ${b.enabled ? "checked" : ""}> Bật thu thập dữ liệu cho đồng hồ này</label>
+    <label class="f">Giao thức nguồn thực tế</label>
+    <select id="bdProto" class="wide">
+      <option value="modbus-tcp" ${b.protocol === "modbus-tcp" ? "selected" : ""}>Modbus TCP (qua Gateway RS-485)</option>
+      <option value="mqtt" ${b.protocol === "mqtt" ? "selected" : ""}>MQTT Topic (tfg/pms/v1/meters/...)</option>
+      <option value="rest" ${b.protocol === "rest" ? "selected" : ""}>REST API (POST /api/pms/ingest)</option>
+    </select>
+    <div class="g2" style="margin-top:6px">
+      <div><label class="f">Gateway</label><select id="bdGw" class="wide">${SNAP.gateways.map(g => `<option value="${g.id}" ${g.id === b.gw ? "selected" : ""}>${g.id} (${g.ip})</option>`).join("")}</select></div>
+      <div><label class="f">Bus RS-485</label><input id="bdBus" class="wide" value="${esc(b.bus || m.bus)}"></div>
+      <div><label class="f">Modbus Slave ID</label><input id="bdSlave" type="number" class="wide" value="${b.slave ?? m.slave}"></div>
+      <div><label class="f">Hệ số nhân kW (Scale)</label><input id="bdScale" type="number" step="0.001" class="wide" value="${b.scaleKw ?? 1}"></div>
+    </div>
+    <label class="f">MQTT Topic</label><input id="bdTopic" class="wide mono" value="${esc(b.mqttTopic || ("tfg/pms/v1/meters/" + m.id))}">
+    <div class="row" style="margin-top:12px;justify-content:flex-end">
+      <button class="btn" data-close>Hủy</button>
+      <button class="btn ok" id="bdSave">Lưu cấu hình liên kết</button>
+    </div></div>`);
+  $("bdSave").addEventListener("click", async () => {
+    const res = await api("/api/pms/meters/" + encodeURIComponent(m.id) + "/binding", "POST", {
+      enabled: $("bdEn").checked,
+      protocol: $("bdProto").value,
+      gw: $("bdGw").value,
+      bus: $("bdBus").value.trim(),
+      slave: Number($("bdSlave").value),
+      scaleKw: Number($("bdScale").value) || 1,
+      mqttTopic: $("bdTopic").value.trim()
+    });
+    if (res.ok) { toast("Đã lưu cấu hình liên kết " + m.tag, "ok"); closeModal(); await poll(); }
+    else toast(res.data.error || "Lỗi lưu cấu hình", "alarm");
+  });
+}
+
+function openSatModal(meterId) {
+  if (guard("chốt dữ liệu hiện trường SAT")) return;
+  const m = meterById(meterId), orig = SNAP.originalMeters[meterId], s = SNAP.sat[meterId] || {};
+  const dual = m.tag === "PM1117" || m.tag === "PM1217";
+  openModal(`<div class="ph"><span>Chốt thực địa SAT — ${esc(m.tag)}</span><button class="btn sm" data-close>✕</button></div><div class="pb">
+    <div class="conflict">${esc(m.conflict || "Xác minh thông số thực địa.")}</div>
+    <div class="note">Giá trị hồ sơ: CT ${esc(orig.ct)} • ${orig.ratedKw} kW</div>
+    ${dual ? '<label class="f">Công suất theo nameplate</label><div class="row"><button class="btn sm" data-kw="350">350 kW</button><button class="btn sm" data-kw="450">450 kW</button></div>' : ""}
+    <label class="f">Tỷ số CT đo tại hiện trường</label><input id="satCt" class="wide" value="${esc(s.ct || "")}" placeholder="vd. 600/5A (Cl 1.0)">
+    <label class="f">Công suất đặt thực tế (kW)</label><input id="satKw" type="number" class="wide" value="${s.ratedKw || ""}">
+    <label class="f">Người xác minh</label><input id="satBy" class="wide" value="${esc(s.by || "")}">
+    <label class="f">Bằng chứng / ghi chú</label><textarea id="satNote" class="wide" rows="2">${esc(s.note || "")}</textarea>
+    <div class="row" style="margin-top:10px;justify-content:flex-end">${SNAP.sat[meterId] ? '<button class="btn danger" id="satUndo">Hủy chốt</button>' : ""}<button class="btn ok" id="satSave">Lưu &amp; chuyển [A]</button></div></div>`);
+  $("modalRoot").querySelectorAll("[data-kw]").forEach(b => b.addEventListener("click", () => { $("satKw").value = b.dataset.kw; }));
+  $("satSave").addEventListener("click", async () => {
+    const res = await api("/api/pms/meters/" + encodeURIComponent(meterId) + "/sat", "POST", {
+      ct: $("satCt").value.trim(), ratedKw: Number($("satKw").value), by: $("satBy").value.trim(), note: $("satNote").value.trim()
+    });
+    if (res.ok) { toast("Đã lưu biên bản SAT cho " + m.tag, "ok"); closeModal(); await poll(); selectInspector(); }
+    else toast(res.data.error || "Thiếu thông tin SAT", "warn");
+  });
+  if ($("satUndo")) $("satUndo").addEventListener("click", async () => {
+    await api("/api/pms/meters/" + encodeURIComponent(meterId) + "/sat", "DELETE");
+    toast("Đã hủy chốt SAT " + m.tag); closeModal(); await poll(); selectInspector();
+  });
+}
+
+function openSBO(msbId) {
+  const tr = SNAP.transformers.find(t => t.msbId === msbId); if (!tr) return;
+  const brk = SNAP.breakers[msbId], cur = brk ? brk.state : null, guest = ui.role === "guest";
+  const next = cur === true ? false : true;
+  const stText = v => v === true ? '<span class="c-ok">ĐÓNG</span>' : v === false ? '<span class="c-alarm">CẮT</span>' : '<span class="c-dim">CHƯA LIÊN KẾT</span>';
+  const down = [`${msbId} (thanh cái tổng)`, `${tr.mdbId} — ${tr.mdbName}`, `M&E: ${tr.meDesc}`];
+  openModal(`<div class="ph"><span>SBO — Select Before Operate • ACB ${msbId}</span><button class="btn sm" data-close>✕</button></div><div class="pb">
+    <div>Thiết bị: <b>${esc(tr.acb)} • ${msbId} (${tr.id})</b></div>
+    <div class="states">${stText(cur)} <span>→</span> ${stText(next)}</div>
+    <div>Phạm vi ảnh hưởng hạ nguồn:</div><ul>${down.map(d => `<li>${esc(d)}</li>`).join("")}</ul>
+    <label class="f" for="sboReason">Lý do thao tác (bắt buộc)</label><textarea id="sboReason" class="wide" rows="2" ${guest ? "disabled" : ""}></textarea>
+    ${guest ? '<div class="conflict">⛔ Quyền Khách xem (Read-Only) theo phân quyền P70: không được thao tác máy cắt.</div>' : ""}
+    <div class="row" style="margin-top:10px;justify-content:flex-end"><span class="note" id="sboTimer" style="margin:0 auto 0 0"></span>
+      <button class="btn warn" id="sboSelect" ${guest ? "disabled" : ""}>1. SELECT</button>
+      <button class="btn danger" id="sboOperate" disabled>2. OPERATE — ${next ? "ĐÓNG" : "CẮT"}</button></div></div>`);
+  const sel = $("sboSelect"), op = $("sboOperate"), rs = $("sboReason");
+  const disarm = () => { clearInterval(modalTimer); op.disabled = true; sel.disabled = false; };
+  sel.addEventListener("click", () => {
+    if (!rs.value.trim()) { toast("Nhập lý do thao tác trước khi SELECT.", "warn"); rs.focus(); return; }
+    let left = 30; sel.disabled = true; op.disabled = false;
+    setText($("sboTimer"), `Đã chọn — còn ${left}s để OPERATE`);
+    modalTimer = setInterval(() => { if (--left <= 0) { disarm(); setText($("sboTimer"), "Hết hạn chọn — SELECT lại."); } else setText($("sboTimer"), `Đã chọn — còn ${left}s để OPERATE`); }, 1000);
+  });
+  op.addEventListener("click", async () => {
+    const res = await api("/api/pms/breakers/" + encodeURIComponent(msbId), "POST", { state: next, reason: rs.value.trim() });
+    if (res.ok) { toast(`Đã ghi nhận ${next ? "ĐÓNG" : "CẮT"} ACB ${msbId}`, next ? "ok" : "alarm"); closeModal(); await poll(); }
+    else toast(res.data.error || "Thao tác bị từ chối", "warn");
+  });
+}
+
+// ===== SLD =====
+const COL = i => 195 + i * 170, VB0 = { x: 0, y: 0, w: 1220, h: 610 };
+let vb = { ...VB0 }, dragged = false;
+const txt = (x, y, s, o = "") => `<text x="${x}" y="${y}" font-family="monospace" font-size="11" fill="var(--text-main)" ${o}>${esc(s)}</text>`;
+const seg = (id, d) => `<path id="w-${id}" d="${d}" fill="none" stroke="var(--dead)" stroke-width="3"/><path id="f-${id}" class="flow off" d="${d}"/>`;
+
+function mountSLD() {
+  let s = `<svg id="sldSvg" viewBox="0 0 1220 610" role="img" aria-label="Sơ đồ đơn tuyến">
+  <rect id="rmu" x="120" y="12" width="1095" height="28" rx="5" fill="var(--box)" stroke="var(--cyan)"/>${txt(132, 31, "", 'id="rmuT" font-weight="700"')}`;
+  SNAP.transformers.forEach((tr, i) => {
+    const x = COL(i), c = x + 80, k = tr.msbId;
+    s += `<rect class="heat" id="h-${k}" x="${x}" y="46" width="164" height="540" rx="8"/>`;
+    s += seg(k + "a", `M${c} 40V66`);
+    s += `<g class="node" data-sel="${tr.id}" id="n-${tr.id}">
+      <rect class="bx" x="${x + 4}" y="62" width="156" height="92" rx="6" fill="none" stroke="transparent"/>
+      <circle id="c1-${k}" cx="${c}" cy="79" r="13" fill="none" stroke="var(--dead)" stroke-width="2.2"/><circle id="c2-${k}" cx="${c}" cy="97" r="13" fill="none" stroke="var(--dead)" stroke-width="2.2"/>
+      ${txt(x + 10, 80, tr.id, 'font-weight="700" font-size="13"')}${txt(x + 10, 93, "22/0.4kV", 'font-size="9" fill="var(--text-dim)"')}
+      ${txt(x + 156, 82, "—", `id="pct-${k}" text-anchor="end" font-weight="700" font-size="12"`)}
+      ${txt(c, 128, `${tr.kva.toLocaleString("en-US")} kVA • ${tr.inA}A`, 'text-anchor="middle" font-size="10" fill="var(--text-muted)"')}
+      ${txt(c, 144, "—", `id="trm-${k}" text-anchor="middle" font-size="10"`)}</g>`;
+    s += seg(k + "b", `M${c} 150V176`);
+    s += `<g class="acb" data-acb="${k}" tabindex="0" role="button" aria-label="Thao tác ACB ${k}">
+      <rect class="hit" x="${c - 50}" y="170" width="100" height="84" rx="6" fill="var(--svg-bg)" fill-opacity=".01" stroke="var(--border-light)"/>
+      <path d="M${c - 8} 184l8-8 8 8M${c - 8} 190l8-8 8 8M${c - 8} 232l8 8 8-8M${c - 8} 226l8 8 8-8" fill="none" stroke="var(--text-muted)" stroke-width="1.6"/>
+      <circle cx="${c}" cy="196" r="3" fill="var(--text-main)"/><circle cx="${c}" cy="222" r="3" fill="var(--text-main)"/>
+      <line id="blade-${k}" x1="${c}" y1="222" x2="${c - 12}" y2="199" stroke="var(--dead)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M${c - 4} 205l8 8M${c + 4} 205l-8 8" stroke="var(--text-main)" stroke-width="1.2"/>
+      ${txt(c + 14, 206, "ACB", 'font-size="9"')}${txt(c + 14, 219, "—", `id="acbT-${k}" font-size="10" font-weight="700"`)}
+      ${txt(c, 251, tr.acb.replace("ACB ", ""), 'text-anchor="middle" font-size="9" fill="var(--text-dim)"')}</g>`;
+    s += seg(k + "c", `M${c} 254V292`);
+    s += `<line id="bus-${k}" x1="${x + 6}" y1="294" x2="${x + 158}" y2="294" stroke="var(--dead)" stroke-width="7"/>`;
+    s += `<g class="node" data-sel="${msbMeterId(k)}" id="n-${msbMeterId(k)}"><rect class="bx" x="${x + 12}" y="306" width="140" height="74" rx="6" fill="var(--box)" fill-opacity=".85" stroke="var(--border-light)"/>
+      ${txt(x + 20, 322, k, 'font-weight="700" font-size="12"')}${txt(x + 144, 322, tr.gw.replace("GW-PMS-", "GW"), 'text-anchor="end" font-size="9" fill="var(--cyan)"')}
+      ${txt(x + 20, 339, "", `id="cap-${k}" font-size="9.5"`)}${txt(x + 20, 355, "", `id="thd-${k}" font-size="10"`)}${txt(x + 20, 371, "", `id="msbC-${k}" font-size="10"`)}</g>`;
+    s += seg(k + "d", `M${c} 380V452`);
+    const mdb = SNAP.meters.find(m => m.tag === tr.mdbId), mid = mdb ? mdb.id : msbMeterId(k);
+    s += `<g class="node" data-sel="${mid}" id="mdb-${k}"><rect class="bx" x="${x + 6}" y="452" width="152" height="128" rx="6" fill="var(--box)" fill-opacity=".85" stroke="var(--border-light)"/>
+      ${txt(x + 14, 470, tr.mdbId, 'font-weight="700" font-size="12"')}${txt(x + 150, 470, `[${tr.integrity}]`, `text-anchor="end" fill="${tr.integrity === "B" ? "var(--purple)" : tr.integrity === "D" ? "var(--warn)" : "var(--ok)"}"`)}
+      ${txt(x + 14, 490, "—", `id="mdbKw-${k}" font-size="13" font-weight="700"`)}
+      ${tr.mdbName.replace(" (", "|(").replace(/^LP-FF.*/, "LP-FF (PCCC 200kW)|& DB-UT (75kW)").split("|").map((l, j) => txt(x + 14, 506 + j * 12, l, 'font-size="9.5" fill="var(--text-muted)"')).join("")}
+      ${txt(x + 14, 534, "Phụ trợ / M&E:", 'font-size="9.5" fill="var(--text-dim)"')}${txt(x + 14, 550, tr.meLoadKw ? tr.meLoadKw + " kW đặt" : "Dự phòng Spare", 'font-size="10"')}
+      ${txt(x + 14, 570, "", `id="shedT-${k}" font-size="9.5" fill="var(--warn)"`)}</g>`;
+  });
+  s += seg("grid", "M201 294H62V350") + seg("gen", "M62 500V414") + seg("pri", "M96 382H186V297");
+  s += `<rect x="28" y="350" width="68" height="64" rx="6" fill="var(--box)" stroke="var(--text-muted)"/>
+    ${txt(62, 345, "ATS: —", 'id="atsT" text-anchor="middle" font-weight="700" font-size="10"')}
+    <circle cx="62" cy="360" r="3" fill="var(--text-main)"/><circle cx="62" cy="404" r="3" fill="var(--text-main)"/><circle cx="86" cy="382" r="3" fill="var(--text-main)"/>
+    <line id="atsBlade" x1="86" y1="382" x2="62" y2="382" stroke="var(--dead)" stroke-width="3" stroke-linecap="round"/>
+    ${txt(33, 374, "LƯỚI", 'font-size="8.5" fill="var(--text-muted)"')}${txt(33, 397, "GEN", 'font-size="8.5" fill="var(--text-muted)"')}
+    ${txt(10, 432, "ATS 4P", 'font-size="9.5"')}${txt(10, 444, "250A", 'font-size="9.5"')}
+    ${txt(100, 402, "BUS ƯU TIÊN", 'font-size="9.5" font-weight="700"')}${txt(100, 415, "320A → MSB-01", 'font-size="9.5" fill="var(--text-muted)"')}
+    <circle id="genC" cx="62" cy="526" r="26" fill="var(--box)" stroke="var(--dead)" stroke-width="2.2"/>${txt(62, 533, "G", 'text-anchor="middle" font-size="20" font-weight="700"')}
+    ${txt(62, 568, "GEN 110 kVA", 'text-anchor="middle" font-weight="700" font-size="10.5"')}${txt(62, 582, "CHỜ LIÊN KẾT", 'id="genT" text-anchor="middle" font-size="9.5" fill="var(--text-dim)"')}${txt(62, 595, "158.8A", 'text-anchor="middle" font-size="9" fill="var(--text-dim)"')}
+  </svg>`;
+  $("sldBox").innerHTML = s;
+  bindZoom($("sldSvg"));
+}
+
+function setWire(id, on, pct, color) {
+  setAttr($("w-" + id), "stroke", on ? color : "var(--dead)");
+  const f = $("f-" + id);
+  f.classList.toggle("off", !on);
+  const dur = on ? (pct >= 90 ? "0.35s" : pct >= 75 ? "0.6s" : pct >= 50 ? "0.9s" : "1.5s") : "";
+  if (f.style.animationDuration !== dur) f.style.animationDuration = dur;
+}
+
+function patchSLD() {
+  const g = SNAP.gen, anyLive = SNAP.totals.linkedMsbCount > 0;
+  setText($("rmuT"), "RMU 22kV TRUNG THẾ (6 NGĂN SF6) — " + (g.active ? "ĐANG CHẠY GEN 110 kVA" : anyLive ? `ĐANG GIÁM SÁT (${SNAP.totals.linkedMsbCount}/6 MSB ONLINE)` : "BẢN SOURCE — CHỜ LIÊN KẾT DỮ LIỆU THỰC"));
+  setAttr($("rmu"), "stroke", g.active ? "var(--alarm)" : "var(--cyan)");
+  const shedSum = SNAP.sheds.reduce((s, x) => s + (SNAP.shedPlan[x.id] ? x.kw : 0), 0);
+
+  SNAP.transformers.forEach((tr, i) => {
+    const k = tr.msbId, s = SNAP.trStates[tr.id], c = COL(i) + 80;
+    const live = s.comm && s.kw !== null && s.kw > 0.1;
+    const clr = !live ? "var(--dead)" : hex(s.pct);
+    setWire(k + "a", live, s.pct || 0, "var(--cyan)");
+    setWire(k + "b", live, s.pct || 0, clr);
+    setWire(k + "c", live, s.pct || 0, clr);
+    setWire(k + "d", live, s.pct || 0, clr);
+    setAttr($("c1-" + k), "stroke", live ? "var(--cyan)" : "var(--dead)");
+    setAttr($("c2-" + k), "stroke", clr);
+    setAttr($("bus-" + k), "stroke", live ? clr : "var(--dead)");
+    setText($("pct-" + k), !s.linked ? "CHỜ" : !s.comm ? "STALE" : s.pct !== null ? s.pct.toFixed(1) + "%" : "—");
+    setAttr($("pct-" + k), "fill", !s.linked ? "var(--text-dim)" : !s.comm ? "var(--warn-fill)" : clr);
+    setText($("trm-" + k), !s.linked ? "Chưa liên kết" : !s.comm ? "COMM LOSS" : `${fmt(s.kw, 0)} kW • PF ${fmt(s.pf, 2)}`);
+
+    const brk = s.breakerState;
+    setAttr($("blade-" + k), "x2", brk === true ? c : brk === false ? c - 20 : c - 10);
+    setAttr($("blade-" + k), "y2", brk === true ? 196 : brk === false ? 202 : 199);
+    setAttr($("blade-" + k), "stroke", brk === true ? "var(--ok)" : brk === false ? "var(--alarm)" : "var(--dead)");
+    setText($("acbT-" + k), brk === true ? "ĐÓNG" : brk === false ? "CẮT" : "—");
+    setAttr($("acbT-" + k), "fill", brk === true ? "var(--ok)" : brk === false ? "var(--alarm)" : "var(--text-dim)");
+
+    setText($("cap-" + k), `PFR120 ${s.kvarOn !== null ? s.kvarOn : "—"}/${tr.kvarMax} kVAr`);
+    setText($("thd-" + k), `THD_V ${s.thdv !== null ? s.thdv.toFixed(1) + "%" : "—"}${s.thdv !== null && s.thdv > 5 ? " ⚠" : ""}`);
+    setAttr($("thd-" + k), "fill", s.thdv !== null && s.thdv > 5 ? "var(--alarm)" : "var(--text-muted)");
+    setText($("msbC-" + k), !s.linked ? "Chưa liên kết" : s.comm ? "Modbus ONLINE" : "⚠ COMM LOSS");
+    setAttr($("msbC-" + k), "fill", !s.linked ? "var(--text-dim)" : s.comm ? "var(--ok)" : "var(--warn-fill)");
+
+    const mdb = SNAP.meters.find(m => m.tag === tr.mdbId), t = mdb ? SNAP.tel[mdb.id] : null;
+    setText($("mdbKw-" + k), !t || !t.linked ? "— kW" : t.comm ? fmt(t.kw, 1) + " kW" : "COMM LOSS");
+    setAttr($("mdbKw-" + k), "fill", !t || !t.linked ? "var(--text-dim)" : t.comm ? "var(--text-main)" : "var(--warn-fill)");
+    setText($("shedT-" + k), k === "MSB-05" && shedSum ? `Kế hoạch cắt: ${shedSum} kW` : "");
+    setAttr($("h-" + k), "fill", live ? hex(s.pct) : "var(--dead)");
+  });
+
+  setWire("grid", SNAP.trStates["TR.1"].comm && SNAP.trStates["TR.1"].kw > 0.1, SNAP.trStates["TR.1"].pct || 0, "var(--ok)");
+  setWire("gen", g.active, g.pct || 0, (g.pct || 0) >= 75 ? "var(--alarm)" : "var(--ok)");
+  setWire("pri", g.active, g.pct || 0, (g.pct || 0) >= 75 ? "var(--alarm)" : "var(--ok)");
+  setAttr($("atsBlade"), "x2", 62);
+  setAttr($("atsBlade"), "y2", g.atsPosition === "GEN" ? 404 : g.atsPosition === "GRID" ? 360 : 382);
+  setAttr($("atsBlade"), "stroke", g.linked ? "var(--text-main)" : "var(--dead)");
+  setText($("atsT"), "ATS: " + (g.atsPosition || "—"));
+  setAttr($("genC"), "stroke", g.active ? hex((g.pct || 0) >= 75 ? 95 : 10) : "var(--dead)");
+  setText($("genT"), !g.linked ? "CHỜ LIÊN KẾT" : g.active ? `${fmt(g.pct, 1)}% • ${fmt(g.a, 0)}A` : "STANDBY");
+  document.querySelectorAll("#sldSvg .node").forEach(n => n.classList.toggle("sel", n.dataset.sel === ui.sel));
+}
+
+function setView() { setAttr($("sldSvg"), "viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); }
+function zoom(f, cx = vb.x + vb.w / 2, cy = vb.y + vb.h / 2) {
+  const w = Math.min(1500, Math.max(300, vb.w * f)), r = w / vb.w;
+  vb = { x: cx - (cx - vb.x) * r, y: cy - (cy - vb.y) * r, w, h: vb.h * r }; setView();
+}
+function bindZoom(svg) {
+  let p = null;
+  svg.addEventListener("pointerdown", e => { p = { x: e.clientX, y: e.clientY, vx: vb.x, vy: vb.y }; dragged = false; });
+  window.addEventListener("pointermove", e => {
+    if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (!dragged && Math.hypot(dx, dy) < 5) return;
+    dragged = true; svg.classList.add("drag");
+    const k = vb.w / svg.clientWidth; vb.x = p.vx - dx * k; vb.y = p.vy - dy * k; setView();
+  });
+  const end = () => { p = null; svg.classList.remove("drag"); };
+  window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end);
+  svg.addEventListener("wheel", e => {
+    if (!e.ctrlKey) return; e.preventDefault();
+    const r = svg.getBoundingClientRect();
+    zoom(e.deltaY > 0 ? 1.12 : 0.89, vb.x + (e.clientX - r.left) / r.width * vb.w, vb.y + (e.clientY - r.top) / r.height * vb.h);
+  }, { passive: false });
+  svg.addEventListener("click", e => {
+    if (dragged) return;
+    const a = e.target.closest("[data-acb]"), n = e.target.closest("[data-sel]");
+    if (a) openSBO(a.dataset.acb); else if (n) selectItem(n.dataset.sel);
+  });
+}
+
+// ===== INSPECTOR, FEEDERS, SHED =====
+const KVS = [["kw", "Công suất P"], ["kva", "Biểu kiến S"], ["pf", "Cos φ"], ["i", "Ia / Ib / Ic (A)"], ["v", "Vab (V)"], ["thd", "THD_V / THD_I"]];
+function mountInspector() {
+  $("inspector").innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-start"><div><b id="iTitle" style="font-size:14px"></b><div id="iSub" class="note" style="margin:0"></div></div><span id="iInt"></span></div>
+    <div class="conflict" id="iNote" hidden></div>
+    <div class="kv">${KVS.map(k => `<div class="kvb"><small>${k[1]}</small><b id="iv-${k[0]}">—</b></div>`).join("")}</div>
+    <div class="note">Xu hướng kW (20 mẫu thực) — kWh: <span class="mono" id="iKwh">—</span></div>
+    <svg viewBox="0 0 280 60" style="width:100%;height:60px;display:block;background:var(--svg-bg);border-radius:6px"><polyline id="iSpark" fill="none" stroke="var(--cyan)" stroke-width="2"/></svg>
+    <div class="spec" id="iSpec"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn on" id="iBind" style="flex:1">🔗 Liên kết Modbus/MQTT</button>
+      <button class="btn" id="iAcb" style="flex:1">ACB SBO</button>
+    </div>`;
+  $("iBind").addEventListener("click", () => openBindingModal(selection().m.id));
+  $("iAcb").addEventListener("click", () => openSBO(selection().m.parentMsb));
+}
+function selectInspector() {
+  const { tr, m } = selection();
+  setText($("iTitle"), tr ? `${tr.id} → ${tr.msbId}` : `${m.tag} (${m.id})`);
+  setText($("iSub"), tr ? tr.name : `${m.panel} • ${m.feeder} • ${m.name}`);
+  setHTML($("iInt"), integrityBadge(tr ? tr.integrity : m.integrity));
+  const sat = SNAP.sat[m.id];
+  const note = sat && !tr ? `Đã chốt SAT ${sat.date} bởi ${sat.by}. Ghi chú gốc: ${m.conflict}` : tr ? tr.note : m.conflict;
+  $("iNote").hidden = !note; setText($("iNote"), note ? "⚠ " + note : "");
+  setHTML($("iSpec"), [
+    ["Model", m.model], ["Tỷ số CT", m.ct], ["Cầu đấu RS-485", m.terminal + " (22+, 23-, 24 SHLD)"],
+    ["Gateway / Bus / Slave", `${m.gw} • ${m.bus} • ID ${m.slave}`],
+    ["Giao thức / MQTT", `${m.binding.protocol} • ${m.binding.mqttTopic}`],
+    ["Công suất đặt", m.ratedKw.toLocaleString("vi-VN") + " kW"]
+  ].map(r => `<div><span>${r[0]}</span><span>${esc(r[1])}</span></div>`).join(""));
+}
+function patchInspector() {
+  const { m } = selection(), t = SNAP.tel[m.id];
+  const b = $("iBadge");
+  if (!t.linked) { setText(b, "CHỜ LIÊN KẾT"); b.className = "badge b-cyan"; }
+  else if (!t.comm) { setText(b, "COMM LOSS"); b.className = "badge b-warn"; }
+  else { setText(b, t.thdv !== null && t.thdv > 5 ? "CẢNH BÁO THD" : "ONLINE"); b.className = "badge " + (t.thdv !== null && t.thdv > 5 ? "b-alarm" : "b-ok"); }
+
+  const vals = {
+    kw: t.kw !== null ? t.kw.toFixed(1) + " kW" : "—",
+    kva: t.kva !== null ? t.kva.toFixed(1) + " kVA" : "—",
+    pf: t.pf !== null ? t.pf.toFixed(2) : "—",
+    i: t.ia !== null ? `${fmt(t.ia, 0)}/${fmt(t.ib, 0)}/${fmt(t.ic, 0)}` : "—",
+    v: t.vab !== null ? t.vab.toFixed(1) : "—",
+    thd: t.thdv !== null ? `${t.thdv.toFixed(1)}% / ${fmt(t.thdi, 1)}%` : "—"
+  };
+  for (const k in vals) { setText($("iv-" + k), vals[k]); $("iv-" + k).className = t.comm ? "" : "c-dim"; }
+  setText($("iKwh"), t.kwh !== null ? fmt(t.kwh, 1) : "—");
+  const pts = (SNAP.hist[m.id] || []).slice(-20).map(x => x.kw).filter(v => v !== null);
+  const max = Math.max(10, ...pts) * 1.15;
+  setAttr($("iSpark"), "points", pts.length > 1 ? pts.map((y, i) => `${i / (pts.length - 1) * 280},${56 - y / max * 48}`).join(" ") : "");
+  const brk = SNAP.breakers[m.parentMsb]?.state;
+  setText($("iAcb"), `ACB ${m.parentMsb}: ${brk === true ? "ĐÓNG" : brk === false ? "CẮT" : "SBO"}`);
+}
+function selectItem(id) { ui.sel = id; selectInspector(); if ($("pqSel")) $("pqSel").value = selection().m.id; patch(); }
+
+function mountFeeders() {
+  const heavy = SNAP.meters.filter(m => m.type === "HEAVY");
+  setText($("feederTitle"), `🔌 ${heavy.length} Lộ Động cơ Tải Nặng gắn Schneider PM2230 (TW1: MDB2 & MDB3)`);
+  $("feeders").innerHTML = heavy.map(m => `<button class="fc" data-sel="${m.id}" id="fc-${m.id}"><div class="row" style="justify-content:space-between"><b class="mono">${m.tag}</b><span class="badge" id="fci-${m.id}"></span></div><div class="n" title="${esc(m.name)}">${esc(m.name)}</div><div class="m"><b id="fck-${m.id}">—</b><span id="fca-${m.id}" class="c-dim">—</span></div></button>`).join("");
+  $("feeders").addEventListener("click", e => { const b = e.target.closest("[data-sel]"); if (b) selectItem(b.dataset.sel); });
+}
+function patchFeeders() {
+  SNAP.meters.filter(m => m.type === "HEAVY").forEach(m => {
+    const t = SNAP.tel[m.id];
+    setText($("fci-" + m.id), `[${m.integrity}]`); $("fci-" + m.id).className = "badge " + (m.integrity === "D" ? "b-warn" : "b-ok");
+    const k = $("fck-" + m.id);
+    setText(k, !t.linked ? "— kW" : t.comm ? fmt(t.kw, 0) + " kW" : "COMM LOSS");
+    k.className = !t.linked ? "c-dim" : !t.comm ? "c-warn" : cls(t.kw / m.ratedKw * 100);
+    setText($("fca-" + m.id), t.ia !== null ? fmt(t.ia, 0) + " A" : "Chưa link");
+    $("fc-" + m.id).classList.toggle("sel", ui.sel === m.id);
+  });
+}
+
+function mountShed() {
+  $("shedList").innerHTML = SNAP.sheds.map(x => `<label class="row"><input type="checkbox" data-shed="${x.id}" checked> <b class="mono">${x.id}</b> <span class="c-dim">${x.kw} kW đặt</span> <span class="badge" id="shs-${x.id}">GIỮ</span></label>`).join("");
+  $("shedList").addEventListener("change", async e => {
+    const id = e.target.dataset.shed; if (!id) return;
+    if (guard("cập nhật kế hoạch sa thải")) { e.target.checked = !SNAP.shedPlan[id]; return; }
+    await api("/api/pms/shed", "POST", { shedId: id, shed: !e.target.checked });
+    await poll();
+  });
+  $("pfSlider").addEventListener("change", async e => {
+    if (guard("cập nhật mục tiêu cos φ")) { e.target.value = SNAP.pfPlanTarget; return; }
+    await api("/api/pms/shed", "POST", { pfPlanTarget: Number(e.target.value) });
+    await poll();
+  });
+  $("shedReset").addEventListener("click", async () => {
+    if (guard("đặt lại kế hoạch")) return;
+    await api("/api/pms/shed", "POST", { reset: true });
+    await poll();
+  });
+}
+function patchShed() {
+  setText($("pfVal"), SNAP.pfPlanTarget.toFixed(2));
+  $("pfSlider").value = SNAP.pfPlanTarget;
+  SNAP.sheds.forEach(x => {
+    const shed = !!SNAP.shedPlan[x.id];
+    const cb = document.querySelector(`[data-shed="${x.id}"]`);
+    if (cb) cb.checked = !shed;
+    const b = $("shs-" + x.id);
+    setText(b, shed ? "KẾ HOẠCH CẮT" : "GIỮ NGUỒN");
+    b.className = "badge " + (shed ? "b-warn" : "b-ok");
+  });
+  const t5 = SNAP.tel["PMS-MSB05-M00"];
+  if (!t5 || !t5.comm || t5.kw === null) {
+    setText($("shBefore"), "—"); setText($("shAfter"), "—");
+    $("shBeforeBar").style.width = "0%"; $("shAfterBar").style.width = "0%";
+    setText($("shAdvice"), "Chờ dữ liệu thực từ đồng hồ tổng MSB-05 (PMS-MSB05-M00) để đánh giá tải TR-5.");
+    return;
+  }
+  const pf0 = t5.pf || 0.85, pf1 = Math.max(pf0, SNAP.pfPlanTarget);
+  const shedKw = SNAP.sheds.reduce((s, x) => s + (SNAP.shedPlan[x.id] ? x.kw : 0), 0);
+  const before = (t5.kw / pf0) / 20;
+  const after = (Math.max(0, t5.kw - shedKw) / pf1) / 20;
+  setText($("shBefore"), before.toFixed(1) + "%"); $("shBefore").className = "big " + cls(before);
+  $("shBeforeBar").style.width = Math.min(100, before / 1.2) + "%"; $("shBeforeBar").style.background = hex(before);
+  setText($("shAfter"), after.toFixed(1) + "%"); $("shAfter").className = "big " + cls(after);
+  $("shAfterBar").style.width = Math.min(100, after / 1.2) + "%"; $("shAfterBar").style.background = hex(after);
+  setText($("shAdvice"), after < 85 ? `✅ Đạt mục tiêu < 85% (${after.toFixed(1)}%) dựa trên tải thực đo ${t5.kw.toFixed(1)} kW.` : `⚠ Dự kiến sau can thiệp còn ${after.toFixed(1)}% (cần giảm thêm phụ tải hoặc nâng cos φ).`);
+}
+
+// ===== NETWORK & GATEWAY CONFIG =====
+function mountNet() {
+  const box = (y, h, c, title, lines, x = 20, w = 720) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="var(--box)" stroke="${c}" stroke-width="1.5"/>${txt(x + 14, y + 19, title, `font-weight="700" fill="${c}"`)}${lines.map((l, i) => txt(x + 14, y + 36 + i * 15, l, 'font-size="10"')).join("")}`;
+  let s = `<svg viewBox="0 0 760 430">${box(12, 48, "var(--purple)", "TẦNG 4 — HIỂN THỊ & DIGITAL TWIN (WEB PMS SOURCE • SUPPER • P70)", ["REST API /api/pms/ingest • MQTT tfg/pms/v1/# • Phân quyền Khách / Kỹ sư"])}
+  <path d="M380 60V86M380 160V184" stroke="var(--cyan)" stroke-width="2"/>
+  ${box(86, 74, "var(--cyan)", "TẦNG 3 — NODE-RED PMS SERVER (BẢN SOURCE SẴN SÀNG LIÊN KẾT)", ["• Polling Modbus TCP (Read-Only FC03) • Tiếp nhận MQTT & REST API thực tế", "• Cân bằng Tổn thất (ΔP) • Demand 15' • ISA-18.2 Alarms • CSV SAT/Mapping"])}
+  ${box(184, 46, "var(--ok)", "TẦNG 2 — CORE SWITCH VLAN PMS ĐỘC LẬP (TÁCH KHỎI PLC iQ-R)", ["Subnet 10.20.10.0/24 • Cáp quang Single-Mode chống sét tới CN11 & TR-6"], 130, 500)}`;
+  SNAP.gateways.forEach((g, i) => {
+    const x = 20 + i * 146, fib = i >= 3;
+    s += `<path id="nl-${g.id}" d="M${x + 68} 230V272" stroke="${fib ? "var(--warn-fill)" : "var(--cyan)"}" stroke-width="2" ${fib ? 'stroke-dasharray="5 3"' : ""}/>${txt(x + 72, 256, fib ? "QUANG SM" : "ETH", 'font-size="9"')}
+    <g class="node" data-gw="${g.id}" id="ng-${g.id}"><rect class="bx" x="${x}" y="272" width="136" height="142" rx="6" fill="var(--box)" stroke="var(--border-light)"/>
+    ${txt(x + 10, 292, g.id, 'font-weight="700" font-size="12"')}<circle id="nd-${g.id}" cx="${x + 122}" cy="288" r="5" fill="var(--dead)"/>
+    ${txt(x + 10, 310, g.ip, `id="nip-${g.id}" fill="var(--cyan)"`)}${txt(x + 10, 328, `${g.ports}× RS-485 Cách ly`, 'font-size="9.5"')}${txt(x + 10, 346, "CHƯA BẬT", `id="nn-${g.id}" font-weight="700" font-size="10"`)}
+    ${txt(x + 10, 372, "Tầng 1: Bus RS-485", 'font-size="9" fill="var(--text-muted)"')}${txt(x + 10, 387, "Điện trở cuối 120Ω", 'font-size="9" fill="var(--text-muted)"')}${txt(x + 10, 404, "Nhấp để cấu hình →", 'font-size="8.5" fill="var(--text-dim)"')}</g>`;
+  });
+  $("netBox").innerHTML = s + "</svg>";
+  $("netBox").addEventListener("click", e => { const g = e.target.closest("[data-gw]"); if (g) selectGw(g.dataset.gw); });
+  selectGw(ui.gw);
+}
+
+const REG_VIEW = [[3000, "I_A", "ia", "A"], [3020, "V_AB", "vab", "V"], [3060, "P_Total", "kw", "kW"], [3084, "PF_Total", "pf", "—"], [2700, "kWh_Import", "kwh", "kWh"], [21300, "THD_I", "thdi", "%"]];
+function selectGw(id) {
+  ui.gw = id;
+  const g = SNAP.gateways.find(x => x.id === id), list = SNAP.meters.filter(m => m.gw === id);
+  ui.gwMeter = g.sampleMeter;
+  $("gwBody").innerHTML = `<b>${g.id} — ${esc(g.loc)}</b>
+   <div class="spec"><div><span>Backbone</span><span>${esc(g.link)}</span></div><div><span>Trạng thái</span><span id="gwScan"></span></div></div>
+   <div class="gw-form">
+     <input id="gwIp" value="${esc(g.ip)}" title="IP Gateway">
+     <input id="gwPort" type="number" value="${g.port || 502}" title="Modbus TCP Port">
+     <input id="gwPoll" type="number" value="${g.pollMs || 2000}" title="Poll ms">
+   </div>
+   <div class="row" style="margin-bottom:8px">
+     <button class="btn ok" id="gwSave" style="flex:1">💾 Lưu IP / Port</button>
+     <button class="btn" id="gwToggle" style="flex:1"></button>
+   </div>
+   <b style="font-size:11.5px">Nhánh Bus RS-485</b>${g.buses.map(b => `<div class="kvb mono" style="font-size:10.5px;margin-top:4px">${esc(b)}</div>`).join("")}
+   <div class="row" style="margin-top:8px"><b style="font-size:11.5px">Thanh ghi Float32 BE (thực đo)</b><select id="gwSample">${list.map(m => `<option value="${m.id}" ${m.id === ui.gwMeter ? "selected" : ""}>${m.tag} (#${m.slave})</option>`).join("")}</select></div>
+   <table><thead><tr><th>Reg</th><th>Thông số</th><th class="num">Hex</th><th class="num">Giá trị thực</th></tr></thead><tbody>${REG_VIEW.map(r => `<tr><td class="mono c-cyan">${r[0]}</td><td>${r[1]}</td><td class="num mono" id="rh-${r[0]}">—</td><td class="num mono" id="rv-${r[0]}">—</td></tr>`).join("")}</tbody></table>`;
+  setText($("gwBadge"), id);
+  $("gwSample").addEventListener("change", e => { ui.gwMeter = e.target.value; patchNet(); });
+  $("gwSave").addEventListener("click", async () => {
+    if (guard("lưu cấu hình Gateway")) return;
+    const res = await api("/api/pms/gateways/" + encodeURIComponent(id) + "/config", "POST", { ip: $("gwIp").value.trim(), port: Number($("gwPort").value), pollMs: Number($("gwPoll").value) });
+    if (res.ok) { toast("Đã lưu IP/Port cho " + id, "ok"); await poll(); }
+  });
+  $("gwToggle").addEventListener("click", async () => {
+    if (guard("bật/tắt Polling Modbus")) return;
+    const cur = SNAP.gateways.find(x => x.id === id);
+    await api("/api/pms/gateways/" + encodeURIComponent(id) + "/config", "POST", { enabled: !cur.enabled });
+    toast((!cur.enabled ? "Đã BẬT" : "Đã TẮT") + " Polling Modbus cho " + id, !cur.enabled ? "ok" : "warn");
+    await poll();
+  });
+  patchNet();
+}
+function patchNet() {
+  SNAP.gateways.forEach(g => {
+    const col = g.status === "ONLINE" ? "var(--ok)" : g.status === "OFFLINE" ? "var(--alarm)" : "var(--dead)";
+    setAttr($("nd-" + g.id), "fill", col);
+    setText($("nip-" + g.id), g.ip);
+    const totalTracked = SNAP.meters.filter(m => m.gw === g.id).length;
+    setText($("nn-" + g.id), g.status === "UNLINKED" ? `CHƯA BẬT (${totalTracked} PM)` : `${g.onlineMeters}/${totalTracked} ONLINE`);
+    setAttr($("nn-" + g.id), "fill", g.status === "ONLINE" ? "var(--ok)" : g.status === "OFFLINE" ? "var(--alarm)" : "var(--text-dim)");
+    $("ng-" + g.id).classList.toggle("sel", ui.gw === g.id);
+  });
+  const g = SNAP.gateways.find(x => x.id === ui.gw); if (!g) return;
+  setText($("gwScan"), g.status === "UNLINKED" ? "CHƯA BẬT (chờ liên kết)" : g.status === "ONLINE" ? `ONLINE • ${g.pollMs} ms` : `OFFLINE (${g.lastError || "chưa kết nối"})`);
+  $("gwScan").className = g.status === "ONLINE" ? "c-ok" : g.status === "OFFLINE" ? "c-alarm" : "c-dim";
+  setText($("gwToggle"), g.enabled ? "⏸ Tắt Polling" : "▶ Bật Polling Modbus");
+  $("gwToggle").className = "btn " + (g.enabled ? "danger" : "on");
+  const t = SNAP.tel[ui.gwMeter];
+  REG_VIEW.forEach(r => {
+    const val = t && t.comm ? t[r[2]] : null;
+    setText($("rh-" + r[0]), val !== null ? floatToHex32(val) : "—");
+    setText($("rv-" + r[0]), val !== null ? `${Number(val).toFixed(2)} ${r[3]}` : "—");
+  });
+}
+
+// ===== MASTER TABLE =====
+function mountMaster() {
+  $("mBody").innerHTML = SNAP.meters.map(m => `<tr id="mr-${m.id}">
+    <td class="mono c-cyan">${m.id}</td><td class="mono">${m.panel} <span class="c-dim">${m.feeder}</span></td>
+    <td><b>${m.tag}</b> — ${esc(m.name)}</td><td class="c-dim">${m.model}</td>
+    <td data-c="int"></td><td data-c="sat"></td><td class="num" data-c="rated"></td>
+    <td class="num" data-c="kw">—</td><td class="num" data-c="ia">—</td><td class="num" data-c="pf">—</td><td class="num" data-c="thdv">—</td>
+    <td class="mono" data-c="ct"></td><td class="mono">${m.terminal}</td><td class="mono" data-c="addr"></td>
+    <td data-c="st"></td><td><button class="btn sm" data-bind="${m.id}">🔗 Link</button></td></tr>`).join("");
+  SNAP.meters.forEach(m => { const r = $("mr-" + m.id); r._c = Object.fromEntries([...r.querySelectorAll("[data-c]")].map(c => [c.dataset.c, c])); });
+  ["mSearch", "mPanel", "mGw", "mInt"].forEach(id => $(id).addEventListener("input", filterMaster));
+  $("mBody").addEventListener("click", e => {
+    const sat = e.target.closest("[data-sat]"); if (sat) return openSatModal(sat.dataset.sat);
+    const bnd = e.target.closest("[data-bind]"); if (bnd) return openBindingModal(bnd.dataset.bind);
+  });
+}
+function filterMaster() {
+  const q = $("mSearch").value.toLowerCase().trim(), p = $("mPanel").value, g = $("mGw").value, i = $("mInt").value;
+  SNAP.meters.forEach(m => {
+    const hay = `${m.id} ${m.panel} ${m.feeder} ${m.tag} ${m.name} ${m.terminal} ${m.ct}`.toLowerCase();
+    $("mr-" + m.id).hidden = (p === "MSB" && !m.panel.startsWith("MSB")) || (p !== "ALL" && p !== "MSB" && m.panel !== p) || (g !== "ALL" && m.gw !== g) || (i !== "ALL" && m.integrity !== i) || (q !== "" && !hay.includes(q));
+  });
+}
+function patchMaster() {
+  SNAP.meters.forEach(m => {
+    const t = SNAP.tel[m.id], c = $("mr-" + m.id)._c, sat = SNAP.sat[m.id], orig = SNAP.originalMeters[m.id];
+    setHTML(c.int, integrityBadge(m.integrity));
+    setHTML(c.sat, sat ? `<span class="badge b-ok" title="${esc(sat.by + " • " + sat.date)}">[A] SAT OK</span> <button class="btn sm" data-sat="${m.id}">Sửa</button>` : orig.integrity === "D" ? `<button class="btn sm warn" data-sat="${m.id}">Chốt thực địa</button>` : "—");
+    setText(c.rated, m.ratedKw); setText(c.ct, m.ct);
+    setText(c.addr, `${m.gw} / ${m.bus} / #${m.slave}`);
+    setText(c.kw, fmt(t.kw, 1)); setText(c.ia, fmt(t.ia, 1)); setText(c.pf, fmt(t.pf, 2)); setText(c.thdv, t.thdv !== null ? t.thdv.toFixed(1) + "%" : "—");
+    c.kw.className = c.ia.className = "num " + (t.comm ? "" : "c-dim");
+    c.pf.className = "num " + (t.pf !== null && t.pf < 0.9 ? "c-warn" : t.comm ? "" : "c-dim");
+    c.thdv.className = "num " + (t.thdv !== null && t.thdv > 5 ? "c-alarm" : t.comm ? "" : "c-dim");
+    setHTML(c.st, !t.linked ? '<span class="badge">CHỜ LIÊN KẾT</span>' : t.comm ? '<span class="badge b-ok">ONLINE</span>' : '<span class="badge b-warn">STALE / LOSS</span>');
+  });
+}
+
+// ===== DEMAND & EVN =====
+const BANDS = [["low", "Thấp điểm"], ["norm", "Bình thường"], ["high", "Cao điểm"]];
+function curBand() { const d = new Date(), h = d.getHours() + d.getMinutes() / 60; return h < 6 ? "low" : (d.getDay() !== 0 && h >= 17.5 && h < 22.5) ? "high" : "norm"; }
+function mountDemand() {
+  let s = `<svg viewBox="0 0 300 180">`;
+  const arc = (a, b, c) => { const pt = v => { const t = Math.PI * (1 - v / 1.2); return `${150 + 120 * Math.cos(t)} ${150 - 120 * Math.sin(t)}`; }; return `<path d="M${pt(a)}A120 120 0 0 1 ${pt(b)}" fill="none" stroke="${c}" stroke-width="16"/>`; };
+  s += arc(0, .9, "var(--led-off)") + arc(.9, 1, "var(--warn-fill)") + arc(1, 1.2, "var(--alarm)");
+  s += `<line id="gNeedle" x1="150" y1="150" x2="45" y2="150" stroke="var(--dead)" stroke-width="3" stroke-linecap="round"/><circle cx="150" cy="150" r="6" fill="var(--text-main)"/>${txt(150, 128, "—", 'id="gPct" text-anchor="middle" font-size="22" font-weight="700"')}${txt(150, 172, "Dự báo / Target", 'text-anchor="middle" fill="var(--text-dim)"')}</svg>`;
+  $("gaugeBox").innerHTML = s;
+  $("dLimit").value = SNAP.config.demandLimitKw;
+  $("pLow").value = SNAP.config.tariff.low; $("pNorm").value = SNAP.config.tariff.norm; $("pHigh").value = SNAP.config.tariff.high;
+  $("tariffPreset").value = SNAP.config.tariff.preset;
+  if (SNAP.config.tph !== null) $("tph").value = SNAP.config.tph;
+
+  $("dLimit").addEventListener("change", async e => {
+    if (guard("đổi ngưỡng Demand")) { e.target.value = SNAP.config.demandLimitKw; return; }
+    await api("/api/pms/config", "POST", { demandLimitKw: Number(e.target.value) }); await poll();
+  });
+  $("tariffPreset").addEventListener("change", async e => {
+    if (guard("đổi biểu giá")) { e.target.value = SNAP.config.tariff.preset; return; }
+    await api("/api/pms/config", "POST", { tariff: { preset: e.target.value } }); await poll();
+  });
+  [["pLow", "low"], ["pNorm", "norm"], ["pHigh", "high"]].forEach(([id, k]) => $(id).addEventListener("change", async e => {
+    if (guard("đổi đơn giá")) return;
+    await api("/api/pms/config", "POST", { tariff: { preset: "custom", [k]: Number(e.target.value) } }); await poll();
+  }));
+  $("tph").addEventListener("change", async e => {
+    if (guard("đổi sản lượng")) return;
+    await api("/api/pms/config", "POST", { tph: e.target.value === "" ? null : Number(e.target.value) }); await poll();
+  });
+}
+function patchDemand() {
+  const d = SNAP.demand, cfg = SNAP.config, e = SNAP.energy;
+  setText($("simClock"), "Giờ thực " + nowStr().slice(0, 5) + " • " + BANDS.find(x => x[0] === curBand())[1]);
+  if (document.activeElement !== $("dLimit")) $("dLimit").value = cfg.demandLimitKw;
+  if (document.activeElement !== $("pLow")) $("pLow").value = cfg.tariff.low;
+  if (document.activeElement !== $("pNorm")) $("pNorm").value = cfg.tariff.norm;
+  if (document.activeElement !== $("pHigh")) $("pHigh").value = cfg.tariff.high;
+  $("tariffPreset").value = cfg.tariff.preset;
+
+  if (d.predKw === null) {
+    setAttr($("gNeedle"), "x2", 45); setAttr($("gNeedle"), "y2", 150); setAttr($("gNeedle"), "stroke", "var(--dead)");
+    setText($("gPct"), "—"); setAttr($("gPct"), "fill", "var(--text-dim)");
+    setText($("dSlide"), "—"); setText($("dPred"), "—"); setText($("dPeak"), "—");
+    setText($("dBadge"), "CHỜ DỮ LIỆU"); $("dBadge").className = "badge";
+    $("dProg").style.width = "0%";
+  } else {
+    const ratio = d.predKw / d.limitKw, a = Math.PI * (1 - Math.min(1.2, ratio) / 1.2);
+    setAttr($("gNeedle"), "x2", 150 + 105 * Math.cos(a)); setAttr($("gNeedle"), "y2", 150 - 105 * Math.sin(a)); setAttr($("gNeedle"), "stroke", "var(--text-main)");
+    setText($("gPct"), (ratio * 100).toFixed(1) + "%"); setAttr($("gPct"), "fill", ratio > 1 ? "var(--alarm)" : ratio > 0.9 ? "var(--warn)" : "var(--ok)");
+    setText($("dSlide"), fmt(d.avgKw, 1) + " kW"); setText($("dPred"), fmt(d.predKw, 1) + " kW"); setText($("dPeak"), fmt(d.peakKw, 1) + " kW");
+    setText($("dBadge"), ratio > 1 ? "SẼ PHÁ ĐỈNH" : ratio > 0.97 ? "CẢNH BÁO SỚM" : "TRONG NGƯỠNG");
+    $("dBadge").className = "badge " + (ratio > 1 ? "b-alarm" : ratio > 0.97 ? "b-warn" : "b-ok");
+    $("dProg").style.width = d.progressPct + "%"; $("dProg").style.background = "var(--cyan)";
+  }
+
+  const kw = SNAP.totals.kw, ap = e.low + e.norm + e.high;
+  const energyCost = BANDS.reduce((s, [k]) => s + e[k] * cfg.tariff[k], 0);
+  const pfAvg = ap > 0 ? ap / Math.hypot(ap, e.q) : null;
+  setHTML($("costSpec"), [
+    ["Tổng công suất thực đo (MSB)", kw !== null ? fmt(kw, 1) + " kW" : "— (chờ liên kết)"],
+    ["Đơn giá hiện hành (" + BANDS.find(x => x[0] === curBand())[1] + ")", fmt(cfg.tariff[curBand()]) + " đ/kWh"],
+    ["Sản lượng cám thực (SCALE 1–7)", cfg.tph !== null ? fmt(cfg.tph, 1) + " tấn/giờ" : "— (chưa gắn)"],
+    ["Chi phí năng lượng trên tấn cám", (kw !== null && cfg.tph > 0) ? fmt(kw * cfg.tariff[curBand()] / cfg.tph, 0) + " đ/tấn" : "—"]
+  ].map(r => `<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join(""));
+
+  setHTML($("bandBody"), BANDS.map(([k, n]) => `<tr><td>${n}</td><td class="num">${fmt(e[k], 2)}</td><td class="num">${fmt(e[k] * cfg.tariff[k], 0)}</td></tr>`).join("") + `<tr><td><b>Tổng</b></td><td class="num"><b>${fmt(ap, 2)}</b></td><td class="num"><b>${fmt(energyCost, 0)}</b></td></tr>`);
+  setText($("qBadge"), pfAvg !== null ? `Cos φ trung bình ${pfAvg.toFixed(3)}` : "CHỜ DỮ LIỆU");
+  $("qBadge").className = "badge " + (pfAvg === null ? "" : pfAvg < 0.9 ? "b-alarm" : "b-ok");
+  setText($("qNote"), pfAvg === null ? "Chưa có dữ liệu kWh tích lũy từ đồng hồ thực tế." : pfAvg < 0.9 ? `⚠ Cos φ trung bình < 0.90 — có nguy cơ phát sinh tiền mua công suất phản kháng.` : "Cos φ trung bình ≥ 0.90 — đạt yêu cầu không phát sinh tiền công suất phản kháng.");
+}
+
+// ===== PQ, SANKEY, RECONCILIATION, SEC, PFR =====
+const PAIRS = [["MSB-01 → MDB3 Main", "PMS-MSB01-M00", "PMS-TW1-MDB3-M00"], ["MSB-02 → MDB2 Main", "PMS-MSB02-M00", "PMS-TW1-MDB2-M00"], ["MSB-03 → MDB2-TW2 Main", "PMS-MSB03-M00", "PMS-TW2-MDB2-M00"], ["MSB-04 → MDB3-TW2 Main", "PMS-MSB04-M00", "PMS-TW2-MDB3-M00"], ["MSB-05 → MDB1 Main", "PMS-MSB05-M00", "PMS-TW1-MDB1-M00"]];
+function mountPQ() {
+  $("pqSel").innerHTML = SNAP.meters.map(m => `<option value="${m.id}">${m.tag} — ${esc(m.name)}</option>`).join("");
+  $("pqSel").value = selection().m.id;
+  $("pqSel").addEventListener("change", e => { ui.sel = e.target.value; selectInspector(); patch(); });
+  $("pfrBox").innerHTML = SNAP.transformers.map(tr => `<div id="pf-${tr.msbId}"><div class="row" style="justify-content:space-between"><b class="mono">${tr.msbId} • PFR120</b><span class="badge" data-k="st">CHỜ LIÊN KẾT</span></div><div class="leds">${Array.from({ length: tr.stepsTotal }, (_, i) => `<i>${i + 1}</i>`).join("")}</div><div class="row mono" style="justify-content:space-between;font-size:11px"><span data-k="q">— / ${tr.kvarMax} kVAr</span><span data-k="pf">PF —</span></div><div class="mono c-dim" style="font-size:10.5px" data-k="thd">THD_V — • THD_I —</div></div>`).join("");
+}
+function patchPQ() {
+  const m = selection().m, t = SNAP.tel[m.id];
+  if (!t || !t.comm || t.thdv === null) {
+    setHTML($("specBox"), `<div class="empty-state">Chờ dữ liệu THD_V thực từ <b>${esc(m.tag)}</b> (${esc(m.id)}).</div>`);
+  } else {
+    const ORD = [1, 3, 5, 7, 9, 11, 13];
+    const w = t.thdv > 5 ? [.2, .83, .5, .08, .13, .08] : [.45, .68, .46, .18, .24, .18];
+    const norm = Math.hypot(...w), h = [100, ...w.map(x => x / norm * t.thdv)], y = v => 190 - v / 8 * 160;
+    let s = `<svg viewBox="0 0 420 215">`;
+    [0, 2, 4, 6, 8].forEach(v => s += `<line x1="40" x2="410" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/>${txt(34, y(v) + 4, v + "%", 'text-anchor="end" font-size="9"')}`);
+    ORD.forEach((o, i) => {
+      const x = 52 + i * 52, v = h[i], top = o === 1 ? 20 : y(Math.min(8.4, v));
+      s += `<rect x="${x}" y="${top}" width="30" height="${190 - top}" fill="${o === 1 ? "var(--neutral)" : v > 5 ? "var(--alarm)" : "var(--cyan)"}"/>${txt(x + 15, 204, "H" + o, 'text-anchor="middle" font-size="10"')}${txt(x + 15, top - 4, o === 1 ? "100%" : v.toFixed(1), 'text-anchor="middle" font-size="9.5"')}`;
+    });
+    s += `<line x1="92" x2="410" y1="${y(5)}" y2="${y(5)}" stroke="var(--alarm)" stroke-width="1.5" stroke-dasharray="6 3"/>${txt(410, 14, `THD_V ${t.thdv.toFixed(2)}% (IEEE 519: 8%)`, 'text-anchor="end" font-weight="700"')}</svg>`;
+    setHTML($("specBox"), s);
+  }
+
+  if (!t || !t.comm || t.vab === null || t.ia === null) {
+    setHTML($("phasorBox"), `<div class="empty-state">Chờ dữ liệu điện áp &amp; dòng 3 pha thực từ <b>${esc(m.tag)}</b>.</div>`);
+    setHTML($("phasorSpec"), [["Góc φ", "—"], ["Va / Vb / Vc", "—"], ["Ia / Ib / Ic", "—"]].map(r => `<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join(""));
+  } else {
+    const phi = t.pf ? Math.acos(Math.min(1, Math.max(-1, t.pf))) * 180 / Math.PI : 0;
+    const pt = (deg, r) => [160 + r * Math.cos(deg * Math.PI / 180), 160 - r * Math.sin(deg * Math.PI / 180)];
+    let s = `<svg viewBox="0 0 320 320"><circle cx="160" cy="160" r="130" fill="none" stroke="var(--grid)"/><circle cx="160" cy="160" r="65" fill="none" stroke="var(--grid)"/>`;
+    const maxI = Math.max(t.ia, t.ib || 0, t.ic || 0) || 1, col = ["var(--ph-a)", "var(--ph-b)", "var(--ph-c)"];
+    const vec = (deg, r, c, label, dash) => { const [x, y] = pt(deg, r); return `<line x1="160" y1="160" x2="${x}" y2="${y}" stroke="${c}" stroke-width="${dash ? 2 : 3}" ${dash ? 'stroke-dasharray="6 3"' : ""}/><circle cx="${x}" cy="${y}" r="4" fill="${c}"/>${txt(x + 5, y - 5, label, `fill="${c}" font-weight="700"`)}`; };
+    [0, -120, 120].forEach((a, i) => { s += vec(a, 118, col[i], ["Va", "Vb", "Vc"][i]) + vec(a - phi, 80 * ([t.ia, t.ib || 0, t.ic || 0][i]) / maxI, col[i], ["Ia", "Ib", "Ic"][i], true); });
+    setHTML($("phasorBox"), s + "</svg>");
+    const k = Math.sqrt(3);
+    setHTML($("phasorSpec"), [
+      ["Góc φ", phi.toFixed(1) + "°"],
+      ["Va / Vb / Vc", `${fmt(t.vab / k, 1)} / ${fmt((t.vbc ?? t.vab) / k, 1)} / ${fmt((t.vca ?? t.vab) / k, 1)} V`],
+      ["Ia / Ib / Ic", `${fmt(t.ia, 0)} / ${fmt(t.ib, 0)} / ${fmt(t.ic, 0)} A`]
+    ].map(r => `<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join(""));
+  }
+
+  // Sankey (only renders from real linked MSB values)
+  const linkedTrs = SNAP.transformers.map(tr => ({ tr, s: SNAP.trStates[tr.id] })).filter(x => x.s.comm && x.s.kw > 0.1);
+  if (linkedTrs.length === 0) {
+    setHTML($("sankeyBox"), `<div class="empty-state">Chờ dữ liệu kW thực từ các đồng hồ tổng MSB-01..06 để vẽ sơ đồ dòng năng lượng Sankey.</div>`);
+  } else {
+    const tot = linkedTrs.reduce((a, b) => a + b.s.kw, 0);
+    let s = `<svg viewBox="0 0 900 220">`;
+    let y = 16;
+    linkedTrs.forEach(({ tr, s: st }) => {
+      const h = Math.max(18, (st.kw / tot) * 160);
+      s += `<path d="M100 ${y + h / 2} C 280 ${y + h / 2}, 420 ${y + h / 2}, 620 ${y + h / 2}" stroke="var(--cyan)" stroke-width="${Math.max(4, h * 0.6)}" fill="none" opacity=".4"/>`;
+      s += `<rect x="620" y="${y}" width="12" height="${h}" fill="var(--cyan)"/>${txt(640, y + h / 2 + 4, `${tr.id} (${tr.mdbId}): ${fmt(st.kw, 1)} kW (${(st.kw / tot * 100).toFixed(1)}%)`)}`;
+      y += h + 10;
+    });
+    s += `<rect x="86" y="16" width="14" height="${Math.max(20, y - 26)}" fill="var(--cyan)"/>${txt(80, 110, "22 kV", 'text-anchor="end" font-weight="700"')}${txt(80, 126, fmt(tot, 1) + " kW", 'text-anchor="end"')}</svg>`;
+    setHTML($("sankeyBox"), s);
+  }
+
+  // Reconciliation MSB vs MDB (real values only)
+  setHTML($("recBody"), PAIRS.map(([route, msbId, mdbId]) => {
+    const a = SNAP.tel[msbId], b = SNAP.tel[mdbId];
+    if (!a.comm || !b.comm || a.kw === null || b.kw === null) {
+      return `<tr><td class="mono">${route}</td><td class="num c-dim">${fmt(a.kw, 1)}</td><td class="num c-dim">${fmt(b.kw, 1)}</td><td class="num c-dim">—</td><td class="num c-dim">—</td><td><span class="badge">CHỜ 2 ĐẦU ĐO</span></td></tr>`;
+    }
+    const diff = a.kw - b.kw, pct = a.kw ? Math.abs(diff) / a.kw * 100 : 0, bad = pct > 3;
+    return `<tr><td class="mono">${route}</td><td class="num">${a.kw.toFixed(1)}</td><td class="num">${b.kw.toFixed(1)}</td><td class="num">${diff.toFixed(1)}</td><td class="num ${bad ? "c-warn" : "c-ok"}">${pct.toFixed(2)}%</td><td><span class="badge ${bad ? "b-warn" : "b-ok"}">${bad ? "CHECK >3%" : "OK <3%"}</span></td></tr>`;
+  }).join(""));
+
+  // SEC
+  const tph = SNAP.config.tph, totKw = SNAP.totals.kw;
+  setHTML($("secBox"), (totKw !== null && tph > 0)
+    ? `<div class="kv"><div class="kvb"><small>Tổng kW thực</small><b>${fmt(totKw, 1)} kW</b></div><div class="kvb"><small>Sản lượng thực</small><b>${fmt(tph, 1)} t/h</b></div><div class="kvb"><small>SEC Nhà máy</small><b class="c-cyan">${(totKw / tph).toFixed(2)} kWh/tấn</b></div></div>`
+    : `<div class="empty-state">Chờ đồng bộ công suất thực (MSB) và sản lượng cân SCALE 1–7 (tấn/giờ) để tính SEC (kWh/tấn).</div>`);
+
+  // PFR120
+  SNAP.transformers.forEach(tr => {
+    const s = SNAP.trStates[tr.id], el = $("pf-" + tr.msbId), q = k => el.querySelector(`[data-k=${k}]`);
+    const hi = s.thdv !== null && s.thdv > 5;
+    el.querySelectorAll(".leds i").forEach((led, i) => led.classList.toggle("on", s.pfrLinked && s.stepsOn !== null && i < s.stepsOn));
+    el.style.borderColor = hi ? "var(--alarm)" : "";
+    const st = q("st");
+    setText(st, !s.linked && !s.pfrLinked ? "CHỜ LIÊN KẾT" : !s.comm ? "STALE" : hi ? "THD LIMIT" : (s.pfrMode || "ONLINE"));
+    st.className = "badge " + (!s.linked && !s.pfrLinked ? "" : !s.comm ? "b-warn" : hi ? "b-alarm" : "b-ok");
+    setText(q("q"), `Bù ${s.kvarOn !== null ? s.kvarOn : "—"}/${tr.kvarMax} kVAr`);
+    setText(q("pf"), "PF " + fmt(s.pf, 2));
+    setText(q("thd"), `THD_V ${s.thdv !== null ? s.thdv.toFixed(1) + "%" : "—"} • THD_I ${s.thdi !== null ? s.thdi.toFixed(1) + "%" : "—"}`);
+  });
+}
+
+// ===== TREND =====
+const TR_COL = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)"];
+const css = v => v.startsWith("var(") ? getComputedStyle(document.documentElement).getPropertyValue(v.slice(4, -1)).trim() : v;
+let trHover = null;
+function mountTrend() {
+  const def = ["PMS-MSB05-M00", "PMS-MSB02-M00", "", ""];
+  $("trSels").innerHTML = def.map((d, i) => `<label class="row" style="gap:4px"><b style="color:${TR_COL[i]}">●</b><select data-tr="${i}"><option value="">— Kênh ${i + 1} —</option>${SNAP.meters.map(m => `<option value="${m.id}" ${m.id === d ? "selected" : ""}>${m.tag} (${m.panel})</option>`).join("")}</select></label>`).join("");
+  ["trSels", "trQty", "trPct"].forEach(id => $(id).addEventListener("change", patchTrend));
+  const c = $("trendCanvas");
+  c.addEventListener("pointermove", e => { trHover = e.clientX - c.getBoundingClientRect().left; patchTrend(); });
+  c.addEventListener("pointerleave", () => { trHover = null; patchTrend(); });
+}
+function patchTrend() {
+  const c = $("trendCanvas"), W = c.clientWidth, H = c.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (!W) return;
+  if (c.width !== Math.round(W * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const n = (SNAP.times || []).length;
+  if (n < 2) {
+    g.fillStyle = css("var(--text-dim)"); g.font = "13px sans-serif"; g.textAlign = "center";
+    g.fillText("Chưa có mẫu dữ liệu lịch sử thực tế — biểu đồ sẽ tự động vẽ khi đồng hồ nhận dữ liệu.", W / 2, H / 2);
+    $("trTip").hidden = true; return;
+  }
+  const q = $("trQty").value, canPct = ["kw", "kva", "iavg"].includes(q), pctMode = canPct && $("trPct").checked;
+  $("trPct").disabled = !canPct;
+  const series = [...document.querySelectorAll("[data-tr]")].map((s, i) => ({ m: meterById(s.value), c: TR_COL[i] })).filter(s => s.m);
+  series.forEach(s => {
+    const base = q === "kw" ? s.m.ratedKw : q === "kva" ? s.m.ratedKw / 0.94 : s.m.ratedKw / 0.94 * 1000 / (Math.sqrt(3) * 400);
+    s.d = (SNAP.hist[s.m.id] || []).map(x => x[q] === null ? null : pctMode ? x[q] / base * 100 : x[q]);
+  });
+  const lines = pctMode ? [[85, "var(--warn-fill)", "85%"], [95, "var(--alarm)", "95%"]] : q === "pf" ? [[0.9, "var(--warn-fill)", "0.90"]] : q === "thdv" ? [[5, "var(--warn-fill)", "5%"], [8, "var(--alarm)", "8% IEEE 519"]] : [];
+  const max = q === "pf" && !pctMode ? 1.05 : Math.max(1, ...series.flatMap(s => s.d.filter(v => v !== null)), ...lines.map(l => l[0])) * 1.1;
+  const L = 52, R = 10, T = 10, B = 24, X = i => L + i / Math.max(1, n - 1) * (W - L - R), Y = v => T + (1 - v / max) * (H - T - B);
+  g.font = "10px monospace"; g.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) { const v = max * i / 5; g.strokeStyle = css("var(--grid)"); g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.fillStyle = css("var(--text-dim)"); g.textAlign = "right"; g.fillText(v.toFixed(max < 10 ? 2 : 0), L - 6, Y(v) + 3); }
+  lines.forEach(([v, col, lab]) => { g.strokeStyle = css(col); g.setLineDash([6, 4]); g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.setLineDash([]); g.fillStyle = css(col); g.textAlign = "right"; g.fillText(lab, W - R - 4, Y(v) - 4); });
+  series.forEach(s => { g.strokeStyle = css(s.c); g.lineWidth = 2; g.beginPath(); let pen = false; s.d.forEach((v, i) => { if (v === null) { pen = false; return; } const x = X(i), y = Y(v); pen ? g.lineTo(x, y) : g.moveTo(x, y); pen = true; }); g.stroke(); });
+  const tip = $("trTip");
+  if (trHover === null) { tip.hidden = true; return; }
+  const idx = Math.max(0, Math.min(n - 1, Math.round((trHover - L) / (W - L - R) * (n - 1)))), x = X(idx);
+  const unit = pctMode ? "%" : { kw: " kW", kva: " kVA", iavg: " A", pf: "", thdv: "%" }[q];
+  setHTML(tip, `<b>${new Date(SNAP.times[idx]).toLocaleTimeString("vi-VN", { hour12: false })}</b>` + series.map(s => `<div style="color:${s.c}">${s.m.tag}: ${s.d[idx] == null ? "—" : s.d[idx].toFixed(q === "pf" ? 3 : 1) + unit}</div>`).join(""));
+  tip.hidden = false; tip.style.top = "14px"; tip.style.left = Math.max(0, x + 10 + tip.offsetWidth > W ? x - 10 - tip.offsetWidth : x + 10) + "px";
+}
+
+// ===== ALARMS & CHECKLIST =====
+const alarmState = a => a.sev === "INTERLOCK" ? "SỰ KIỆN" : a.active ? (a.ack ? "Đã XN • còn tồn tại" : "CHƯA XN") : a.ack ? "Đã kết thúc" : "Tự hết " + (a.rtn || "") + " • chưa XN";
+async function ackAlarm(id = null) {
+  if (guard("xác nhận cảnh báo")) return;
+  await api("/api/pms/alarms/ack", "POST", id ? { id } : {});
+  await poll();
+}
+function mountAlarms() {
+  $("aList").addEventListener("click", e => {
+    const r = e.target.closest(".alarm-row"); if (!r) return;
+    if (e.target.closest("[data-ack]")) ackAlarm(Number(r.dataset.id));
+    else if (r.querySelector(".sop")) r.querySelector(".sop").hidden = !r.querySelector(".sop").hidden;
+  });
+  $("aFilter").addEventListener("change", patchAlarms);
+  $("ackAll").addEventListener("click", () => ackAlarm(null));
+  $("clearLog").addEventListener("click", async () => { if (guard("xóa log")) return; await api("/api/pms/alarms/clear", "POST", {}); await poll(); });
+}
+function patchAlarms() {
+  const f = $("aFilter").value;
+  const rows = SNAP.alarms.filter(a => f === "ALL" || (f === "ACTIVE" ? a.active : a.sev === f));
+  setHTML($("aList"), rows.length ? rows.map(a => `<div class="alarm-row ${a.ack ? "" : "unack"}" data-id="${a.id}"><div class="alarm-top"><span class="badge ${a.sev === "ALARM" ? "b-alarm" : a.sev === "WARN" ? "b-warn" : "b-cyan"}">${a.pri}</span><button class="alarm-main"><b class="mono">${esc(a.source)}</b> <span class="c-dim mono">${esc(a.time)}</span> <span class="c-dim">• ${alarmState(a)}</span><div>${esc(a.message)}${a.sop && SNAP.sop[a.sop] ? ' <span class="c-cyan">▸ SOP</span>' : ""}</div></button>${a.ack ? "" : '<button class="btn sm" data-ack>ACK</button>'}</div>${a.sop && SNAP.sop[a.sop] ? `<ol class="sop" hidden>${SNAP.sop[a.sop].map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}</div>`).join("") : '<div class="empty-state">Không có bản ghi phù hợp bộ lọc.</div>');
+}
+
+function mountChecklist() {
+  $("chkBox").innerHTML = SNAP.checklistData.map(p => `<div class="phase"><h4>${esc(p.phase)}</h4>${p.items.map(i => `<label class="chk"><input type="checkbox" data-chk="${i.id}"><span>${esc(i.text)}</span></label>`).join("")}</div>`).join("");
+  $("chkBox").addEventListener("change", async e => {
+    const id = e.target.dataset.chk; if (!id) return;
+    if (guard("sửa checklist")) { patchChecklist(); return; }
+    await api("/api/pms/checklist", "POST", { id, done: e.target.checked }); await poll();
+  });
+  $("chkReset").addEventListener("click", async () => {
+    if (guard("đặt lại checklist")) return;
+    await api("/api/pms/checklist", "POST", { reset: true }); await poll(); toast("Đã đặt lại Checklist.");
+  });
+}
+function patchChecklist() {
+  const all = SNAP.checklistData.flatMap(p => p.items), done = all.filter(i => SNAP.checklist[i.id]).length;
+  const pct = Math.round(done / all.length * 100);
+  setText($("chkText"), `${done}/${all.length} (${pct}%)`); $("chkBar").style.width = pct + "%";
+  document.querySelectorAll("[data-chk]").forEach(c => { c.checked = !!SNAP.checklist[c.dataset.chk]; c.parentElement.classList.toggle("done", c.checked); });
+}
+
+// ===== OVERVIEW & HEADER =====
+const ST = { unlinked: ["", "CHỜ LIÊN KẾT"], alarm: ["b-alarm", "KHẨN"], warn: ["b-warn", "CẢNH BÁO"], stale: ["b-warn", "MẤT TRUYỀN THÔNG"], off: ["", "MẤT ĐIỆN / CẮT"], ok: ["b-ok", "ONLINE"] };
+function trStatus(tr) {
+  const s = SNAP.trStates[tr.id];
+  if (!s.linked) return "unlinked";
+  if (!s.comm) return "stale";
+  if (s.kw !== null && s.kw <= 0.1) return "off";
+  if (s.pct !== null && s.pct >= 90) return "alarm";
+  return (s.pct !== null && s.pct >= 75) || (s.thdv !== null && s.thdv > 5) || (s.pf !== null && s.pf < 0.9) ? "warn" : "ok";
+}
+function meterStatus(m) {
+  const t = SNAP.tel[m.id];
+  if (!t.linked) return "unlinked";
+  if (!t.comm) return "stale";
+  if (t.kw !== null && t.kw <= 0.1) return "off";
+  const pct = t.kw !== null ? t.kw / m.ratedKw * 100 : 0;
+  return pct >= 105 ? "alarm" : pct >= 95 || (t.thdv !== null && t.thdv > 5) || (t.pf !== null && t.pf < 0.9) ? "warn" : "ok";
+}
+function mountOverview() {
+  $("ovTr").innerHTML = SNAP.transformers.map(tr => `<button class="tile unlinked" data-go="${tr.id}" id="ot-${tr.msbId}"><span class="row" style="justify-content:space-between"><b>${tr.id} / ${tr.msbId}</b><span class="badge" data-k="st">CHỜ LIÊN KẾT</span></span>
+    <span class="row" style="justify-content:space-between;align-items:baseline"><b class="big c-dim" data-k="pct">—</b><span class="mono c-dim">${tr.kva.toLocaleString("en-US")} kVA</span></span>
+    <span class="bar"><i data-k="bar"></i></span><span class="mono c-dim" data-k="val">Chưa có dữ liệu thực</span><span class="mono c-dim" data-k="acb">ACB: — • PFR: —/${tr.kvarMax} kVAr</span>
+    <svg viewBox="0 0 200 30" preserveAspectRatio="none"><polyline data-k="spark" fill="none" stroke="var(--cyan)" stroke-width="1.5"/></svg></button>`).join("");
+  $("ovGw").innerHTML = SNAP.gateways.map(g => `<button class="line" data-gwgo="${g.id}" id="og-${g.id}"><span><b class="mono">${g.id}</b> <span class="c-dim">${g.ip}</span></span><span class="mono" data-k="n"></span></button>`).join("");
+  $("ovMeters").innerHTML = SNAP.meters.map(m => `<button class="dot unlinked" data-go="${m.id}" id="od-${m.id}">${m.tag}</button>`).join("");
+  $("tab-ovw").addEventListener("click", e => {
+    const a = e.target.closest("[data-ack]"); if (a) return ackAlarm(Number(a.dataset.ack));
+    const g = e.target.closest("[data-gwgo]"); if (g) { goTab("net"); return selectGw(g.dataset.gwgo); }
+    const n = e.target.closest("[data-go]"); if (n) { goTab("sld"); return selectItem(n.dataset.go); }
+    const t = e.target.closest("[data-tabgo]"); if (t) goTab(t.dataset.tabgo);
+  });
+  $("fsBtn").addEventListener("click", () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  });
+}
+function patchOverview() {
+  const act = SNAP.alarms.filter(a => a.active), online = SNAP.totals.onlineMeters;
+  const level = act.some(a => a.pri === "P1") ? "alarm" : act.length ? "warn" : online > 0 ? "ok" : "";
+  $("ovHealth").className = "health " + level;
+  setText($("ovLevel"), level === "alarm" ? "⛔ HỆ THỐNG CÓ SỰ CỐ KHẨN" : level === "warn" ? "⚠ CẦN CHÚ Ý" : online > 0 ? `✓ ĐANG GIÁM SÁT THỰC TẾ (${online}/${SNAP.totals.totalMeters} ĐỒNG HỒ ONLINE)` : "⏳ BẢN SOURCE SẴN SÀNG — CHỜ LIÊN KẾT NGUỒN THỰC TẾ");
+  setText($("ovWhy"), act.length ? `${act.length} cảnh báo đang kích hoạt trên dữ liệu thực.` : online > 0 ? "Hệ thống đang nhận dữ liệu thực tế ổn định; các đồng hồ chưa liên kết hiển thị (—)." : "Không gán số giả. Bấm '🔗 Liên kết thực tế' hoặc vào tab 'Mạng & RS-485' để gắn Modbus TCP / MQTT / API.");
+  setText($("ovFresh"), "Đồng bộ Node-RED: " + nowStr() + " • MODE: SOURCE");
+
+  SNAP.transformers.forEach(tr => {
+    const s = SNAP.trStates[tr.id], el = $("ot-" + tr.msbId), q = k => el.querySelector(`[data-k=${k}]`), st = trStatus(tr);
+    el.className = "tile " + st;
+    setText(q("st"), ST[st][1]); q("st").className = "badge " + ST[st][0];
+    setText(q("pct"), s.pct !== null ? s.pct.toFixed(1) + "%" : "—");
+    q("pct").className = "big " + cls(s.pct);
+    q("bar").style.width = s.pct !== null ? Math.min(100, s.pct) + "%" : "0%"; q("bar").style.background = hex(s.pct);
+    setText(q("val"), s.comm ? `${fmt(s.kw, 1)} kW • PF ${fmt(s.pf, 2)} • THD ${s.thdv !== null ? s.thdv.toFixed(1) + "%" : "—"}` : "Chờ dữ liệu thực (" + msbMeterId(tr.msbId) + ")");
+    setText(q("acb"), `ACB ${s.breakerState === true ? "ĐÓNG" : s.breakerState === false ? "CẮT" : "—"} • PFR ${s.kvarOn !== null ? s.kvarOn : "—"}/${tr.kvarMax} kVAr`);
+    const pts = (SNAP.hist[msbMeterId(tr.msbId)] || []).slice(-30).map(x => x.kva).filter(v => v !== null);
+    setAttr(q("spark"), "points", pts.length > 1 ? pts.map((v, i) => `${i / (pts.length - 1) * 200},${29 - Math.min(1.2, v / tr.kva) / 1.2 * 28}`).join(" ") : "");
+  });
+
+  SNAP.gateways.forEach(g => {
+    const n = $("og-" + g.id).querySelector("[data-k=n]");
+    const tot = SNAP.meters.filter(m => m.gw === g.id).length;
+    setText(n, g.status === "UNLINKED" ? `CHƯA BẬT (${tot})` : `${g.onlineMeters}/${tot} ${g.status}`);
+    n.className = "mono " + (g.status === "ONLINE" ? "c-ok" : g.status === "OFFLINE" ? "c-alarm" : "c-dim");
+  });
+
+  const cnt = { ok: 0, warn: 0, alarm: 0, stale: 0, off: 0, unlinked: 0 };
+  SNAP.meters.forEach(m => { const st = meterStatus(m); cnt[st]++; const el = $("od-" + m.id); el.className = "dot " + st; setAttr(el, "title", `${m.id} (${m.name}) — ${ST[st][1]}`); });
+  setText($("ovCount"), `Chưa liên kết ${cnt.unlinked} • Online ${cnt.ok} • Cảnh báo ${cnt.warn} • Khẩn ${cnt.alarm} • Mất TT ${cnt.stale}`);
+
+  const d = SNAP.demand, g = SNAP.gen;
+  setHTML($("ovPower"), [
+    ["Chế độ vận hành", "SOURCE (dữ liệu thực)"],
+    ["ATS / GEN 110 kVA", !g.linked ? "Chưa liên kết" : g.active ? `GEN ${fmt(g.pct, 1)}%` : "Lưới 22 kV (GEN Standby)"],
+    ["Demand dự báo / ngưỡng", `${fmt(d.predKw, 0)} / ${fmt(d.limitKw, 0)} kW`],
+    ["Đỉnh 15' thực đo (MD)", fmt(d.peakKw, 1) + " kW"],
+    ["Khung giờ hiện tại", BANDS.find(x => x[0] === curBand())[1]]
+  ].map(r => `<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join(""));
+
+  const rank = { P1: 1, P2: 2, P3: 3 };
+  const list = SNAP.alarms.filter(a => a.sev !== "INTERLOCK" && (a.active || !a.ack)).sort((a, b) => (rank[a.pri] || 9) - (rank[b.pri] || 9) || b.id - a.id);
+  setHTML($("ovAlarms"), list.slice(0, 8).map(a => `<div class="line"><span class="badge ${a.sev === "ALARM" ? "b-alarm" : "b-warn"}">${a.pri}</span><span style="flex:1;min-width:0;white-space:normal"><b class="mono">${esc(a.source)}</b> <span class="c-dim">${esc(a.time)}</span><br>${esc(a.message)}</span>${a.ack ? '<span class="c-dim">Đã XN</span>' : `<button class="btn sm" data-ack="${a.id}">ACK</button>`}</div>`).join("") || '<div class="note">Không có cảnh báo đang kích hoạt.</div>');
+}
+
+function patchHeader() {
+  const T = SNAP.totals;
+  setText($("sourcePill"), T.onlineMeters > 0 ? `🟢 LIVE (${T.onlineMeters}/${T.totalMeters})` : `⏳ CHỜ LIÊN KẾT (0/${T.totalMeters})`);
+  $("sourcePill").className = "badge " + (T.onlineMeters > 0 ? "b-ok" : "b-cyan");
+
+  setText($("kPv"), T.kw !== null ? fmt(T.kw, 1) + " kW" : "—");
+  setText($("kPs"), T.kw !== null ? `Đặt: 14,831.4 kW • S: ${fmt(T.kva, 0)} kVA (${T.linkedMsbCount}/6 MSB)` : "Đặt: 14,831.4 kW • Chờ dữ liệu MSB");
+  setText($("kLv"), T.loadPct !== null ? T.loadPct.toFixed(1) + " %" : "—");
+  setText($("kLs"), T.peakTr.id ? `Đỉnh: ${T.peakTr.id} (${T.peakTr.pct.toFixed(1)}%)` : "Đỉnh: — (chưa liên kết)");
+  $("kL").className = "kpi " + (T.peakTr.pct >= 90 ? "alarm" : T.peakTr.pct >= 75 ? "warn" : "");
+
+  setText($("kFv"), T.pf !== null ? T.pf.toFixed(2) : "—");
+  setText($("kFs"), `Đang đóng: ${T.kvarCompOn !== null ? fmt(T.kvarCompOn, 0) : "—"} / 7,410 kVAr`);
+  $("kF").className = "kpi " + (T.pf !== null && T.pf < 0.9 ? "warn" : "");
+
+  setText($("kMv"), `${T.onlineMeters} / ${T.totalMeters}`);
+  $("kM").className = "kpi " + (T.onlineMeters > 0 ? "live" : "");
+
+  const act = SNAP.alarms.filter(a => a.active), un = SNAP.alarms.filter(a => !a.ack);
+  setText($("kAv"), act.length); setText($("kAs"), `${un.length} chưa xác nhận`);
+  $("kA").className = "kpi " + (act.some(a => a.pri === "P1") ? "alarm" : act.length ? "warn" : "");
+  setText($("tabAlarm"), un.length); $("tabAlarm").className = "badge " + (un.length ? "b-alarm" : "");
+
+  const p1 = un.find(a => a.pri === "P1");
+  $("banner").classList.toggle("calm", !p1);
+  setText($("bannerMsg"), p1 ? `${p1.time} • ${p1.source} — ${p1.message}` : (T.onlineMeters > 0 ? "Không có cảnh báo P1 chưa xác nhận" : "Bản Source sẵn sàng — chưa có cảnh báo P1 (tất cả đồng hồ đang chờ dữ liệu thực tế)"));
+  $("bannerAck").hidden = !p1; $("bannerAck").dataset.id = p1 ? p1.id : "";
+}
+
+function buildReport() {
+  const T = SNAP.totals, d = SNAP.demand;
+  const tbl = (head, rows) => `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  const allChk = SNAP.checklistData.flatMap(p => p.items), doneChk = allChk.filter(i => SNAP.checklist[i.id]).length;
+  $("report").innerHTML = `<h1>Báo cáo Ca Vận hành — TFG Vietnam PMS (Bản Source Thực tế)</h1>
+    <div>Lập lúc ${esc(new Date().toLocaleString("vi-VN"))} • Đồng hồ đã liên kết: ${T.onlineMeters}/${T.totalMeters}</div>
+    <h2>Tổng quan</h2>${tbl(["Chỉ tiêu", "Giá trị"], [["Tổng Công suất thực", T.kw !== null ? fmt(T.kw, 1) + " kW / " + fmt(T.kva, 1) + " kVA" : "— (Chờ liên kết)"], ["Đỉnh Demand 15' / Target", `${fmt(d.peakKw, 1)} / ${fmt(d.limitKw, 0)} kW`], ["Cos φ tổng", fmt(T.pf, 3)], ["Checklist FAT/SAT", `${doneChk}/${allChk.length}`]])}
+    <h2>6 Máy biến áp</h2>${tbl(["MBA", "Trạng thái", "kW", "kVA", "% tải", "PF"], SNAP.transformers.map(t => { const s = SNAP.trStates[t.id]; return [`${t.id} (${t.kva} kVA)`, s.status, fmt(s.kw, 1), fmt(s.kva, 1), s.pct !== null ? s.pct.toFixed(1) + "%" : "—", fmt(s.pf, 2)]; }))}
+    <div style="margin-top:24px;display:flex;justify-content:space-between"><span>Trưởng ca: ____________________</span><span>Kỹ sư điện: ____________________</span></div>`;
+}
+
+const PATCHERS = {
+  ovw: patchOverview,
+  sld: () => { patchSLD(); patchInspector(); patchShed(); patchFeeders(); },
+  net: patchNet, master: patchMaster, demand: patchDemand, pq: patchPQ, trend: patchTrend,
+  logs: () => { patchAlarms(); patchChecklist(); }
+};
+function patch() { if (!SNAP || !mounted) return; patchHeader(); PATCHERS[ui.tab](); }
+function goTab(tab) {
+  ui.tab = tab;
+  document.querySelectorAll(".tab-btn").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
+  document.querySelectorAll(".tab-pane").forEach(x => x.classList.toggle("active", x.id === "tab-" + tab));
+  window.scrollTo(0, 0); patch();
+}
+
+function mountAll() {
+  mountSLD(); mountOverview(); mountInspector(); mountFeeders(); mountShed(); mountPQ(); mountNet(); mountMaster(); mountDemand(); mountTrend(); mountAlarms(); mountChecklist(); selectInspector();
+  $("tabs").addEventListener("click", e => { const b = e.target.closest(".tab-btn"); if (b) goTab(b.dataset.tab); });
+  $("role").addEventListener("change", e => { ui.role = e.target.value; closeModal(); toast(ui.role === "guest" ? "🔒 Khách xem (Read-Only)" : "🔓 Kỹ sư / Admin"); });
+  $("linkGuideBtn").addEventListener("click", openLinkGuide);
+  const applyTheme = t => { document.documentElement.dataset.theme = t; store.set("tfg_pms_theme", t); setText($("themeBtn"), t === "dark" ? "☀ Giao diện sáng" : "☾ Giao diện tối"); };
+  applyTheme(store.get("tfg_pms_theme", "light"));
+  $("themeBtn").addEventListener("click", () => { applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"); patch(); });
+  $("printBtn").addEventListener("click", () => { buildReport(); window.print(); });
+  $("bannerAck").addEventListener("click", e => ackAlarm(Number(e.target.dataset.id)));
+  let audioCtx = null;
+  const beep = () => {
+    if (!ui.siren || !audioCtx || !SNAP || !SNAP.alarms.some(a => a.pri === "P1" && !a.ack)) return;
+    [0, 0.22].forEach((d, i) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime + d;
+      o.type = "square"; o.frequency.value = i ? 660 : 880;
+      g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + 0.2);
+    });
+  };
+  $("sirenBtn").addEventListener("click", e => {
+    ui.siren = !ui.siren;
+    if (ui.siren) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) { audioCtx = audioCtx || new AC(); audioCtx.resume(); beep(); }
+    }
+    setText(e.target, ui.siren ? "🔊 Còi P1: Bật" : "🔇 Còi P1: Tắt");
+    e.target.classList.toggle("on", ui.siren);
+  });
+  setInterval(beep, 1500);
+  $("zIn").addEventListener("click", () => zoom(0.8)); $("zOut").addEventListener("click", () => zoom(1.25));
+  $("zFit").addEventListener("click", () => { vb = { ...VB0 }; setView(); });
+  $("heatBtn").addEventListener("click", e => { e.target.classList.toggle("on", $("sldBox").classList.toggle("heatmap")); });
+  $("modalRoot").addEventListener("click", e => { if (e.target.classList.contains("modal-bg") || e.target.closest("[data-close]")) closeModal(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+  window.addEventListener("resize", () => { if (ui.tab === "trend") patchTrend(); });
+  mounted = true;
+}
+
+async function poll() {
+  const res = await api("/api/pms/state");
+  if (!res.ok || !res.data || !res.data.meters) return;
+  SNAP = res.data;
+  if (!mounted) mountAll();
+  patch();
+}
+
+setInterval(() => setText($("clock"), nowStr() + " • SOURCE"), 1000);
+setText($("clock"), nowStr() + " • SOURCE");
+poll();
+setInterval(poll, 2000);
+})();
+</script>
+</body>
+</html>

@@ -10,6 +10,7 @@
     "start": "node-red -u . -s settings.js",
     "dev": "node-red -u . -s settings.js -v",
     "modbus:sim": "node scripts/modbus-simulator.js",
+    "build:flows": "node scripts/build-flows.js",
     "sync:local": "node scripts/sync-local-nodered.js",
     "sync:watch": "node scripts/sync-local-nodered.js --watch",
     "test": "node --test test/*.test.js",

@@ -1,53 +1,35 @@
-# PMS Modbus TCP Register Map (IEEE-754 Float32 ABCD)
+# TFG Vietnam PMS — Bảng Thanh ghi Modbus TCP (Schneider PM2230 & Gateway)
 
-Tài liệu ánh xạ thanh ghi Modbus TCP chuẩn hóa cho các đồng hồ đo điện năng công nghiệp (tương thích Schneider PM5350/PM2200, Siemens PAC3200, ABB M4M, Janitza hoặc bộ giả lập `npm run modbus:sim`).
+Tài liệu chuẩn hóa thanh ghi Modbus TCP (`FC03` Read Holding Registers, **Read-Only** từ PMS Server) cho 5 Edge Gateway (`GW-PMS-01..05`, Subnet `10.20.10.0/24`, Port `502`).
 
-- **Protocol:** Modbus TCP (`FC03` Read Holding Registers / `FC06` Write Single Register)
-- **Default Endpoint:** `MODBUS_HOST=127.0.0.1`, `MODBUS_PORT=1502`, `MODBUS_UNIT_ID=1`
-- **Data Type:** 32-bit IEEE-754 Floating Point (2 thanh ghi liên tiếp 16-bit, thứ tự byte Big-Endian `ABCD`)
+## 1. Danh sách 5 Edge Gateway (`10.20.10.11..15`)
 
-## 1. Bảng thanh ghi đọc dữ liệu (`FC03` — 0..45)
+| Gateway | Vị trí | IP mặc định | Bus RS-485 & Thiết bị | Tổng nút |
+| :--- | :--- | :---: | :--- | :---: |
+| `GW-PMS-01` | Phòng MSB Tầng lầu (MSB-01..04) | `10.20.10.11:502` | `BUS-1A` (MSB-01 ID 1–20), `BUS-1B` (MSB-02..04 ID 21–30), `BUS-1C` (PFR120 + RX233/R201 ID 41–52), `BUS-1D` (ATS/GEN ID 61–62) | 35 |
+| `GW-PMS-02` | Phòng Điện TW1 (EL. +5.40m) | `10.20.10.12:502` | `BUS-2A` (MDB2 10× PM2230 ID 1–10), `BUS-2B` (MDB3 6× PM2230 ID 11–16) — `19200 8E1` | 16 |
+| `GW-PMS-03` | Phòng Điện TW2 (EL. +5.40m) | `10.20.10.13:502` | `BUS-3A` (MDB2-TW2 6× PM2230 ID 1–6), `BUS-3B` (MDB3-TW2 6× PM2230 ID 11–16) — `19200 8E1` | 12 |
+| `GW-PMS-04` | Trạm Silo CN11 (MSB-05 & MDB1) | `10.20.10.14:502` | `BUS-4A` (MDB1 PM2230 ID 1, `19200 8E1`), `BUS-4B` (MSB-05 MFM + PFR120 ID 11–25, `9600 8E1`) | 7 |
+| `GW-PMS-05` | Trạm Kiosk TR-6 (MSB-06) | `10.20.10.15:502` | `BUS-5A` (MSB-06 MFM ID 1–10), `BUS-5B` (PFR120 + DI Cửa/Quạt ID 11–12) | 6 |
 
-| Địa chỉ (0-based) | Số Reg | Kiểu dữ liệu | Thiết bị | Thông số | Đơn vị |
-| :---: | :---: | :---: | :--- | :--- | :---: |
-| `0` | 2 | Float32 | `GRID` (TR-01) | Điện áp dây `V_L1` | V |
-| `2` | 2 | Float32 | `GRID` (TR-01) | Điện áp dây `V_L2` | V |
-| `4` | 2 | Float32 | `GRID` (TR-01) | Điện áp dây `V_L3` | V |
-| `6` | 2 | Float32 | `GRID` (TR-01) | Tần số hệ thống `Freq` | Hz |
-| `8` | 2 | Float32 | `GRID` (TR-01) | Nhiệt độ dầu máy biến áp `TR_Temp` | °C |
-| `10` | 2 | Float32 | `MDB1` | Công suất tác dụng `kW` | kW |
-| `12` | 2 | Float32 | `MDB1` | Công suất phản kháng `kVAR` | kVAR |
-| `14` | 2 | Float32 | `MDB1` | Hệ số công suất `PF` | cos φ |
-| `16` | 2 | Float32 | `MDB1` | Dòng điện pha A `I_L1` | A |
-| `18` | 2 | Float32 | `MDB1` | Dòng điện pha B `I_L2` | A |
-| `20` | 2 | Float32 | `MDB1` | Dòng điện pha C `I_L3` | A |
-| `22` | 2 | Float32 | `MDB2` | Công suất tác dụng `kW` | kW |
-| `24` | 2 | Float32 | `MDB2` | Công suất phản kháng `kVAR` | kVAR |
-| `26` | 2 | Float32 | `MDB2` | Hệ số công suất `PF` | cos φ |
-| `28` | 2 | Float32 | `MDB2` | Dòng điện pha A `I_L1` | A |
-| `30` | 2 | Float32 | `MDB2` | Dòng điện pha B `I_L2` | A |
-| `32` | 2 | Float32 | `MDB2` | Dòng điện pha C `I_L3` | A |
-| `34` | 2 | Float32 | `MDB3` | Công suất tác dụng `kW` | kW |
-| `36` | 2 | Float32 | `MDB3` | Công suất phản kháng `kVAR` | kVAR |
-| `38` | 2 | Float32 | `MDB3` | Hệ số công suất `PF` | cos φ |
-| `40` | 2 | Float32 | `MDB3` | Dòng điện pha A `I_L1` | A |
-| `42` | 2 | Float32 | `MDB3` | Dòng điện pha B `I_L2` | A |
-| `44` | 2 | Float32 | `MDB3` | Dòng điện pha C `I_L3` | A |
+## 2. Bản đồ thanh ghi Schneider Electric PM2230 (Float32 Big-Endian `ABCD`)
 
-## 2. Chạy kiểm thử với Modbus TCP Simulator tích hợp
+> `lib/modbus-tcp.js` hàm `readSchneiderPm2230()` sử dụng `registerOffset = -1` (chuyển địa chỉ 1-based sang 0-based chuẩn Modbus TCP). Có thể tinh chỉnh `registerOffset` cho từng đồng hồ trong modal **`🔗 Link`** trên tab **Master PM (35)**.
 
-```bash
-# Terminal 1: Chạy bộ giả lập đồng hồ điện Modbus TCP trên cổng 1502
-npm run modbus:sim
-
-# Terminal 2: Chạy Node-RED PMS ở chế độ MODBUS_TCP
-PMS_SOURCE_MODE=MODBUS_TCP MODBUS_HOST=127.0.0.1 MODBUS_PORT=1502 npm start
-```
-
-Hoặc chuyển trực tiếp nguồn dữ liệu sang `MODBUS_TCP` từ trang **Automation & Control** trên SCADA Dashboard (`/dashboard`) hoặc gọi API:
-
-```bash
-curl -X POST http://localhost:1880/api/pms/config \
-  -H "Content-Type: application/json" \
-  -d '{"sourceMode":"MODBUS_TCP","modbusHost":"127.0.0.1","modbusPort":1502}'
-```
+| Thanh ghi (1-based) | Kiểu | Trường API (`ingest`) | Thông số | Đơn vị |
+| :---: | :---: | :--- | :--- | :---: |
+| `3000` | Float32 | `ia` | Dòng điện pha A (`I_A`) | A |
+| `3002` | Float32 | `ib` | Dòng điện pha B (`I_B`) | A |
+| `3004` | Float32 | `ic` | Dòng điện pha C (`I_C`) | A |
+| `3010` | Float32 | `iavg` | Dòng điện trung bình (`I_Avg`) | A |
+| `3020` | Float32 | `vab` | Điện áp dây `V_AB` | V |
+| `3022` | Float32 | `vbc` | Điện áp dây `V_BC` | V |
+| `3024` | Float32 | `vca` | Điện áp dây `V_CA` | V |
+| `3060` | Float32 | `kw` | Công suất tác dụng tổng (`P_Total`) | kW |
+| `3068` | Float32 | `kvar` | Công suất phản kháng tổng (`Q_Total`) | kVAr |
+| `3076` | Float32 | `kva` | Công suất biểu kiến tổng (`S_Total`) | kVA |
+| `3084` | Float32 | `pf` | Hệ số công suất tổng (`PF_Total`) | cos φ |
+| `3110` | Float32 | `hz` | Tần số hệ thống (`Freq`) | Hz |
+| `2700` | Float32 | `kwh` | Điện năng tiêu thụ (`kWh_Import`) | kWh |
+| `21300` | Float32 | `thdi` | Méo sóng hài dòng (`THD_I`) | % |
+| `21322` | Float32 | `thdv` | Méo sóng hài áp (`THD_V`) | % |
