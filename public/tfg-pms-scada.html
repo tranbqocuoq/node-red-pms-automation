@@ -57,6 +57,17 @@ tr:hover td{background:var(--accent-soft)}
 .node{cursor:pointer}.node:hover .bx,.node.sel .bx{stroke:var(--cyan);stroke-width:2.5}
 .acb{cursor:pointer}.acb:hover .hit{stroke:var(--text-main)}
 .heat{opacity:0;pointer-events:none}.heatmap .heat{opacity:.34}
+.seg{display:inline-flex;border:1px solid var(--border-light);border-radius:6px;overflow:hidden;background:var(--bg-base)}
+.seg .btn{border:0;border-radius:0;padding:3px 10px;background:transparent}
+.seg .btn.on{background:var(--cyan);color:#fff}
+.sld3d-wrap{position:relative;background:var(--svg-bg);border:1px solid var(--border);border-radius:6px;overflow:hidden;height:540px}
+#sld3dCanvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#sld3dCanvas.drag{cursor:grabbing}
+.sld3d-hud{position:absolute;top:10px;left:10px;display:flex;flex-wrap:wrap;gap:6px;z-index:4;pointer-events:auto}
+.sld3d-hud .btn{background:var(--bg-panel);box-shadow:0 1px 4px rgba(0,0,0,.18);opacity:.94}
+.sld3d-stat{position:absolute;bottom:10px;left:10px;background:var(--bg-panel);border:1px solid var(--border);border-radius:5px;padding:4px 9px;font:11px var(--mono);color:var(--text-muted);opacity:.92;pointer-events:none;z-index:4}
+.sld3d-tip{position:absolute;pointer-events:none;background:var(--bg-panel);border:1px solid var(--cyan);border-radius:6px;padding:7px 10px;font:11.5px var(--sans);box-shadow:0 4px 14px rgba(0,0,0,.22);z-index:6;max-width:260px}
+.sld3d-tip b{font-family:var(--mono);color:var(--cyan)}
 .feeders{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .fc{background:var(--bg-base);border:1px solid var(--border);border-radius:6px;padding:7px;cursor:pointer;text-align:left;color:inherit;font:inherit}
 .fc:hover,.fc.sel{border-color:var(--cyan)}.fc .n{font-size:10.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -184,10 +195,29 @@ button.line{cursor:pointer}button.line:hover{background:var(--accent-soft)}
 
 <section class="tab-pane" id="tab-sld"><div class="stack">
  <div class="g-sld">
-  <div class="panel"><div class="ph"><span>Sơ đồ Đơn tuyến — 6 MBA • 6 MSB (Antaco) • 5 MDB (Avatar Electric)</span>
-    <span class="row"><button class="btn sm" id="zIn" title="Phóng to">＋</button><button class="btn sm" id="zOut" title="Thu nhỏ">－</button><button class="btn sm" id="zFit">Fit</button><button class="btn sm" id="heatBtn">🌡 Heatmap tải</button></span></div>
-   <div class="pb"><div class="svg-box scroll" id="sldBox"></div>
-    <div class="row" style="margin-top:8px"><span class="badge b-cyan">CHỜ LIÊN KẾT</span><span class="badge b-ok">&lt;75%</span><span class="badge b-warn">75–89%</span><span class="badge b-alarm">≥90%</span><span class="badge b-purple">[B] TW2 Suy diễn</span><span class="note" style="margin:0">Kéo để di chuyển • Ctrl + cuộn để zoom • Nhấp đồng hồ để xem/gắn Modbus • Nhấp ACB để thao tác SBO</span></div>
+  <div class="panel"><div class="ph"><span>Live SLD — 6 MBA • 6 MSB (Antaco) • 5 MDB (Avatar Electric)</span>
+    <span class="row">
+     <span class="seg" role="group" aria-label="Chế độ xem Live SLD">
+      <button class="btn sm on" id="sldModeWire" data-sldmode="wire">🧵 Dạng sợi (2D)</button>
+      <button class="btn sm" id="sldMode3d" data-sldmode="3d">🧊 Dạng 3D</button>
+     </span>
+     <button class="btn sm" id="zIn" title="Phóng to">＋</button><button class="btn sm" id="zOut" title="Thu nhỏ">－</button><button class="btn sm" id="zFit">Fit</button><button class="btn sm" id="heatBtn">🌡 Heatmap tải</button>
+    </span></div>
+   <div class="pb">
+    <div class="svg-box scroll" id="sldBox"></div>
+    <div class="sld3d-wrap" id="sld3dWrap" hidden>
+     <canvas id="sld3dCanvas"></canvas>
+     <div class="sld3d-hud">
+      <button class="btn sm on" data-cam="iso">📐 Góc 3D Iso</button>
+      <button class="btn sm" data-cam="front">🏢 Mặt trước</button>
+      <button class="btn sm" data-cam="top">🛰 Từ trên</button>
+      <button class="btn sm" data-cam="side">⚡ Góc trạm GEN</button>
+      <button class="btn sm" id="camSpin">🔄 Tự xoay</button>
+     </div>
+     <div class="sld3d-stat" id="sld3dStat">3D Digital Twin • 6 MBA • 6 MSB • 5 MDB • GEN/ATS</div>
+     <div class="sld3d-tip" id="sld3dTip" hidden></div>
+    </div>
+    <div class="row" style="margin-top:8px"><span class="badge b-cyan">CHỜ LIÊN KẾT</span><span class="badge b-ok">&lt;75%</span><span class="badge b-warn">75–89%</span><span class="badge b-alarm">≥90%</span><span class="badge b-purple">[B] TW2 Suy diễn</span><span class="note" id="sldHelp" style="margin:0">Kéo để di chuyển • Ctrl + cuộn để zoom • Nhấp đồng hồ để xem/gắn Modbus • Nhấp ACB để thao tác SBO</span></div>
    </div></div>
   <div class="panel"><div class="ph"><span>🔍 Inspector</span><span class="badge" id="iBadge">CHỜ LIÊN KẾT</span></div><div class="pb" id="inspector"></div></div>
  </div>
@@ -430,7 +460,7 @@ async function api(url, method = "GET", body = null) {
 
 let SNAP = null;
 let mounted = false;
-const ui = { role: "admin", tab: "ovw", sel: "TR-5", gw: "GW-PMS-02", gwMeter: "PMS-TW1-MDB3-F01", siren: false };
+const ui = { role: "admin", tab: "ovw", sel: "TR-5", gw: "GW-PMS-02", gwMeter: "PMS-TW1-MDB3-F01", siren: false, sldMode: store.get("tfg_pms_sld_mode", "wire") };
 
 const guard = action => {
   if (ui.role !== "guest") return false;
@@ -691,6 +721,7 @@ function patchSLD() {
   setAttr($("genC"), "stroke", g.active ? hex((g.pct || 0) >= 75 ? 95 : 10) : "var(--dead)");
   setText($("genT"), !g.linked ? "CHỜ LIÊN KẾT" : g.active ? `${fmt(g.pct, 1)}% • ${fmt(g.a, 0)}A` : "STANDBY");
   document.querySelectorAll("#sldSvg .node").forEach(n => n.classList.toggle("sel", n.dataset.sel === ui.sel));
+  if (ui.sldMode === "3d") { ensure3dLoop(); drawSLD3D(); }
 }
 
 function setView() { setAttr($("sldSvg"), "viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); }
@@ -720,6 +751,500 @@ function bindZoom(svg) {
     const a = e.target.closest("[data-acb]"), n = e.target.closest("[data-sel]");
     if (a) openSBO(a.dataset.acb); else if (n) selectItem(n.dataset.sel);
   });
+}
+
+// ===== LIVE SLD 3D DIGITAL TWIN ENGINE (100% OFFLINE CANVAS 3D) =====
+const CAM_PRESETS = {
+  iso:   { yaw: -0.40, pitch: 0.54, dist: 1085, tx: -26, ty: 18, tz: 14 },
+  front: { yaw:  0.00, pitch: 0.24, dist: 1110, tx: -22, ty: 32, tz: 16 },
+  top:   { yaw:  0.00, pitch: 1.46, dist: 1140, tx: -20, ty: 0,  tz: 0  },
+  side:  { yaw: -1.00, pitch: 0.44, dist: 980,  tx: -80, ty: 26, tz: 30 }
+};
+const cam3d = { ...CAM_PRESETS.iso, target: null, spin: false, heat: false, hover: null, hits: [], raf: 0, phase: 0 };
+
+function setSldMode(mode) {
+  ui.sldMode = mode === "3d" ? "3d" : "wire";
+  store.set("tfg_pms_sld_mode", ui.sldMode);
+  const is3d = ui.sldMode === "3d";
+  $("sldBox").hidden = is3d;
+  $("sld3dWrap").hidden = !is3d;
+  $("sldModeWire").classList.toggle("on", !is3d);
+  $("sldMode3d").classList.toggle("on", is3d);
+  setText($("sldHelp"), is3d
+    ? "Kéo chuột để xoay 360° • Cuộn để zoom • Nhấp MBA/MSB/MDB xem Inspector • Nhấp khối ACB mặt trước tủ MSB để thao tác SBO"
+    : "Kéo để di chuyển • Ctrl + cuộn để zoom • Nhấp đồng hồ để xem/gắn Modbus • Nhấp ACB để thao tác SBO");
+  if (is3d) { ensure3dLoop(); drawSLD3D(); }
+  else if (cam3d.raf) { cancelAnimationFrame(cam3d.raf); cam3d.raf = 0; }
+}
+
+function shadeHex(colorStr, factor) {
+  // Parse #rgb, #rrggbb, or rgb(r,g,b) and modulate luminance cleanly
+  let r = 140, g = 140, b = 140;
+  const s = String(colorStr || "").trim();
+  if (s.startsWith("#")) {
+    const h = s.length === 4 ? s[1]+s[1]+s[2]+s[2]+s[3]+s[3] : s.slice(1, 7);
+    r = parseInt(h.slice(0, 2), 16) || 0; g = parseInt(h.slice(2, 4), 16) || 0; b = parseInt(h.slice(4, 6), 16) || 0;
+  } else {
+    const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+    if (m) { r = +m[1]; g = +m[2]; b = +m[3]; }
+  }
+  const cl = v => Math.max(0, Math.min(255, Math.round(v)));
+  return `rgb(${cl(r * factor)},${cl(g * factor)},${cl(b * factor)})`;
+}
+
+function ptInPoly(px, py, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+    if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / ((yj - yi) || 1e-6) + xi)) inside = !inside;
+  }
+  return inside;
+}
+
+function ensure3dLoop() {
+  if (cam3d.raf || ui.tab !== "sld" || ui.sldMode !== "3d") return;
+  const step = () => {
+    cam3d.raf = 0;
+    if (ui.tab !== "sld" || ui.sldMode !== "3d") return;
+    let keep = false;
+    if (cam3d.target) {
+      let diff = 0;
+      ["yaw", "pitch", "dist", "tx", "ty", "tz"].forEach(k => {
+        const d = cam3d.target[k] - cam3d[k];
+        cam3d[k] += d * 0.16;
+        diff += Math.abs(d);
+      });
+      if (diff < 0.008) { Object.assign(cam3d, cam3d.target); cam3d.target = null; }
+      else keep = true;
+    }
+    if (cam3d.spin) { cam3d.yaw += 0.0045; keep = true; }
+    if (SNAP && (SNAP.totals.linkedMsbCount > 0 || SNAP.gen.active)) { cam3d.phase = (cam3d.phase + 0.018) % 1; keep = true; }
+    drawSLD3D();
+    if (keep) cam3d.raf = requestAnimationFrame(step);
+  };
+  cam3d.raf = requestAnimationFrame(step);
+}
+
+function drawSLD3D() {
+  if (!SNAP || ui.sldMode !== "3d") return;
+  const c = $("sld3dCanvas"); if (!c) return;
+  const W = c.clientWidth, H = c.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (!W || !H) return;
+  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) {
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+  }
+  const g = c.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const dark = document.documentElement.dataset.theme === "dark";
+  const cCyan = css("var(--cyan)"), cOk = css("var(--ok)"), cWarn = css("var(--warn-fill)"), cAlarm = css("var(--alarm)"), cPurple = css("var(--purple)");
+  const cDead = dark ? "#58616e" : "#aeb6c2";
+  const cCab = dark ? "#3b434f" : "#dfe5ec";
+  const cRmu = dark ? "#2f3c4e" : "#c8d6e5";
+  const cTrBody = dark ? "#3c4c5c" : "#7e95ab";
+  const cGenBody = dark ? "#3d5244" : "#6c8c74";
+  const cFloor = dark ? "#252930" : "#e8edf3";
+  const cGrid = dark ? "rgba(255,255,255,0.06)" : "rgba(0,40,90,0.08)";
+  const cTxt = css("var(--text-main)"), cMuted = css("var(--text-muted)"), cBgPanel = css("var(--bg-panel)");
+
+  // Soft studio sky/floor backdrop gradient
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, dark ? "#181d24" : "#e9eff6");
+  bg.addColorStop(1, dark ? "#22262d" : "#f7f9fc");
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+  // Orthonormal 3D camera basis
+  const cosP = Math.cos(cam3d.pitch), sinP = Math.sin(cam3d.pitch);
+  const cosY = Math.cos(cam3d.yaw), sinY = Math.sin(cam3d.yaw);
+  const camX = cam3d.tx + cam3d.dist * cosP * sinY;
+  const camY = cam3d.ty + cam3d.dist * sinP;
+  const camZ = cam3d.tz + cam3d.dist * cosP * cosY;
+  const fx = -cosP * sinY, fy = -sinP, fz = -cosP * cosY;
+  const rx = cosY, ry = 0, rz = -sinY;
+  const ux = -sinY * sinP, uy = cosP, uz = -cosY * sinP;
+  const focal = Math.min(W * 0.92, H * 1.45) * 1.02;
+
+  const proj = (x, y, z) => {
+    const vx = x - camX, vy = y - camY, vz = z - camZ;
+    const cz = vx * fx + vy * fy + vz * fz;
+    if (cz < 20) return null;
+    const cx = vx * rx + vy * ry + vz * rz;
+    const cy = vx * ux + vy * uy + vz * uz;
+    return [W / 2 + (cx / cz) * focal, H / 2 - (cy / cz) * focal, cz];
+  };
+
+  const polys = []; // { pts, depth, fill, stroke, lw, meta, alpha }
+  const lines3d = []; // { pts3d, color, lw, live, pct, dash }
+  const labels = []; // { x, y, z, lines, badge, badgeCol, meta }
+  const light = [0.42, 0.84, 0.34]; // directional studio light
+
+  function addQuad(v0, v1, v2, v3, fill, stroke, lw = 0.8, meta = null, alpha = 1, cullNormal = null) {
+    if (cullNormal) {
+      const mx = (v0[0]+v1[0]+v2[0]+v3[0]) / 4, my = (v0[1]+v1[1]+v2[1]+v3[1]) / 4, mz = (v0[2]+v1[2]+v2[2]+v3[2]) / 4;
+      const toCam = (camX - mx) * cullNormal[0] + (camY - my) * cullNormal[1] + (camZ - mz) * cullNormal[2];
+      if (toCam <= 0) return;
+    }
+    const p0 = proj(...v0), p1 = proj(...v1), p2 = proj(...v2), p3 = proj(...v3);
+    if (!p0 || !p1 || !p2 || !p3) return;
+    const depth = (p0[2] + p1[2] + p2[2] + p3[2]) / 4;
+    polys.push({ pts: [[p0[0],p0[1]],[p1[0],p1[1]],[p2[0],p2[1]],[p3[0],p3[1]]], depth, fill, stroke, lw, meta, alpha });
+  }
+
+  function addBox(cx, y0, cz, w, h, d, baseCol, meta = null, opts = {}) {
+    const x0 = cx - w / 2, x1 = cx + w / 2, y1 = y0 + h, z0 = cz - d / 2, z1 = cz + d / 2;
+    const sel = meta && meta.sel && meta.sel === ui.sel;
+    const hov = meta && cam3d.hover && ((meta.acb && cam3d.hover.acb === meta.acb) || (meta.sel && !meta.acb && cam3d.hover.sel === meta.sel && !cam3d.hover.acb));
+    const edgeCol = sel ? cCyan : hov ? (dark ? "#ffffff" : cCyan) : (opts.stroke || (dark ? "rgba(255,255,255,0.16)" : "rgba(20,40,70,0.22)"));
+    const lw = sel ? 2.2 : hov ? 1.8 : (opts.lw || 0.8);
+    const alpha = opts.alpha ?? 1;
+    const faces = [
+      { v: [[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]], n: [0,1,0],  c: opts.topCol || baseCol },
+      { v: [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], n: [0,0,1],  c: opts.frontCol || baseCol },
+      { v: [[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]], n: [0,0,-1], c: baseCol },
+      { v: [[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]], n: [1,0,0],  c: baseCol },
+      { v: [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]], n: [-1,0,0], c: baseCol }
+    ];
+    for (const f of faces) {
+      const ndl = f.n[0]*light[0] + f.n[1]*light[1] + f.n[2]*light[2];
+      const lum = 0.68 + Math.max(-0.2, ndl) * 0.38;
+      addQuad(f.v[0], f.v[1], f.v[2], f.v[3], shadeHex(f.c, lum), edgeCol, lw, meta, alpha, f.n);
+    }
+  }
+
+  // 1. Substation Floor Deck & Zone Pads (drawn first underneath everything)
+  const floorPts = [[-490,0,-245],[465,0,-245],[465,0,225],[-490,0,225]].map(p => proj(...p));
+  if (floorPts.every(Boolean)) {
+    g.save();
+    g.beginPath();
+    floorPts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+    g.closePath();
+    g.fillStyle = cFloor; g.fill();
+    g.strokeStyle = dark ? "#3f4754" : "#b8c6d6"; g.lineWidth = 1.4; g.stroke();
+    // Architectural grid lines
+    g.strokeStyle = cGrid; g.lineWidth = 1;
+    for (let gx = -450; gx <= 450; gx += 65) {
+      const a = proj(gx, 0, -245), b = proj(gx, 0, 225);
+      if (a && b) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+    }
+    for (let gz = -220; gz <= 220; gz += 55) {
+      const a = proj(-490, 0, gz), b = proj(465, 0, gz);
+      if (a && b) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+    }
+    // Colored Zone floor outlines (TW1, TW2, Silo/Kiosk, GEN)
+    const zones = [
+      { x0: -472, x1: -348, z0: -10,  z1: 205, lbl: "PHÒNG GEN / ATS", col: dark ? "rgba(74,222,128,0.12)" : "rgba(46,125,50,0.08)", bd: cOk },
+      { x0: -328, x1: -72,  z0: -145, z1: 205, lbl: "THÁP 1 (TW1)",    col: dark ? "rgba(108,176,245,0.09)" : "rgba(0,76,151,0.06)", bd: cCyan },
+      { x0: -68,  x1: 188,  z0: -145, z1: 205, lbl: "THÁP 2 (TW2)",    col: dark ? "rgba(196,160,238,0.09)" : "rgba(107,63,160,0.06)", bd: cPurple },
+      { x0: 192,  x1: 448,  z0: -145, z1: 205, lbl: "SILO & KIOSK",    col: dark ? "rgba(245,158,11,0.09)" : "rgba(229,138,0,0.06)", bd: cWarn }
+    ];
+    for (const zn of zones) {
+      const zp = [[zn.x0,0.4,zn.z0],[zn.x1,0.4,zn.z0],[zn.x1,0.4,zn.z1],[zn.x0,0.4,zn.z1]].map(p => proj(...p));
+      if (zp.every(Boolean)) {
+        g.beginPath(); zp.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath();
+        g.fillStyle = zn.col; g.fill();
+        g.strokeStyle = zn.bd; g.globalAlpha = 0.45; g.lineWidth = 1.2; g.stroke(); g.globalAlpha = 1;
+        const lp = proj((zn.x0 + zn.x1) / 2, 1, zn.z1 + 11);
+        if (lp) { g.fillStyle = zn.bd; g.font = "700 10px monospace"; g.textAlign = "center"; g.fillText(zn.lbl, lp[0], lp[1]); }
+      }
+    }
+    g.restore();
+  }
+
+  // 2. RMU 22kV Switchgear Lineup (6 SF6 Bays at back z = -195)
+  const gen = SNAP.gen, anyLive = SNAP.totals.linkedMsbCount > 0;
+  const rmuAccent = gen.active ? cAlarm : anyLive ? cCyan : cDead;
+  addBox(60, 0, -195, 760, 50, 38, cRmu, null, { topCol: dark ? "#3b4c63" : "#b8cbe0" });
+  addBox(60, 50, -195, 764, 5, 42, rmuAccent);
+  labels.push({
+    x: 60, y: 92, z: -205,
+    lines: ["RMU 22kV TRUNG THẾ (6 NGĂN SF6)"],
+    badge: gen.active ? "GEN ACTIVE" : anyLive ? `${SNAP.totals.linkedMsbCount}/6 MSB ONLINE` : "CHỜ LIÊN KẾT",
+    badgeCol: rmuAccent
+  });
+
+  // 3. Six Transformer -> MSB (+ACB +PFR120) -> MDB Bays
+  const BAY_X = i => -265 + i * 130;
+  const statusCol = s => !s.linked ? cDead : !s.comm ? cWarn : (s.pct >= 90 ? cAlarm : s.pct >= 75 ? cWarn : cOk);
+
+  SNAP.transformers.forEach((tr, i) => {
+    const x = BAY_X(i), k = tr.msbId, s = SNAP.trStates[tr.id];
+    const live = s.comm && s.kw !== null && s.kw > 0.1;
+    const col = statusCol(s);
+    const msbId = msbMeterId(k);
+    const mdb = SNAP.meters.find(m => m.tag === tr.mdbId);
+    const mdbId = mdb ? mdb.id : msbId;
+    const tMdb = mdb ? SNAP.tel[mdb.id] : null;
+
+    // Optional 3D Thermal Heatmap floor pad & load column
+    if (cam3d.heat) {
+      const hCol = live ? col : cDead;
+      const hAlpha = live ? (s.pct >= 90 ? 0.42 : s.pct >= 75 ? 0.30 : 0.22) : 0.12;
+      addQuad([x-56,1,-135],[x+56,1,-135],[x+56,1,192],[x-56,1,192], hCol, hCol, 1, null, hAlpha);
+      if (live && s.pct !== null) {
+        const colH = Math.max(12, Math.min(130, s.pct * 1.1));
+        addBox(x + 42, 2, -85, 14, colH, 14, hCol, null, { alpha: 0.72 });
+      }
+    }
+
+    // 3a. Transformer Unit (TR.1..TR-6 at z = -85)
+    const trMeta = {
+      sel: tr.id, kind: "TR",
+      title: `${tr.id} (${tr.kva.toLocaleString("en-US")} kVA)`,
+      sub: `${tr.name} • In = ${tr.inA} A`,
+      val: !s.linked ? "CHỜ LIÊN KẾT (0 giá trị giả)" : !s.comm ? "MẤT TRUYỀN THÔNG" : `${fmt(s.kw,1)} kW • ${fmt(s.kva,1)} kVA (${s.pct.toFixed(1)}%) • PF ${fmt(s.pf,2)}`
+    };
+    addBox(x, 0, -85, 76, 6, 56, dark ? "#4a5059" : "#b8c0c8"); // Concrete oil plinth
+    addBox(x - 29, 8, -85, 8, 40, 38, dark ? "#2c3642" : "#647a90"); // Left radiator fins
+    addBox(x + 29, 8, -85, 8, 40, 38, dark ? "#2c3642" : "#647a90"); // Right radiator fins
+    addBox(x, 6, -85, 50, 48, 42, live ? shadeHex(col, 0.85) : cTrBody, trMeta); // Tank body
+    addBox(x, 54, -85, 54, 4, 46, dark ? "#5c6c7c" : "#98acc0", trMeta); // Top flange
+    addBox(x, 59, -92, 34, 10, 14, dark ? "#5b6978" : "#8fa4b8", trMeta); // Oil conservator drum
+    // 3 HV + 3 LV Bushings
+    [-14, 0, 14].forEach(bx => {
+      addBox(x + bx, 58, -101, 4, 14, 4, dark ? "#a86c52" : "#8d4e35");
+      addBox(x + bx, 58, -70,  4, 10, 4, live ? col : "#b08446");
+    });
+    labels.push({
+      x, y: 84, z: -85,
+      lines: [tr.id, `${tr.kva.toLocaleString("en-US")} kVA`],
+      badge: !s.linked ? "CHỜ" : !s.comm ? "STALE" : `${s.pct.toFixed(1)}%`,
+      badgeCol: !s.linked ? cCyan : col,
+      meta: trMeta
+    });
+
+    // 3b. MSB Switchgear Cabinet (z = +38) + Clickable ACB Escutcheon + PFR120 Cap Bank
+    const msbMeta = {
+      sel: msbId, kind: "MSB",
+      title: `${k} (${msbId})`,
+      sub: `${tr.gw} • PFR120 ${tr.kvarMax} kVAr`,
+      val: !s.linked ? "CHỜ LIÊN KẾT" : !s.comm ? "COMM LOSS" : `${fmt(s.kw,1)} kW • PF ${fmt(s.pf,2)} • THD_V ${fmt(s.thdv,1)}%`
+    };
+    const brk = s.breakerState;
+    const acbCol = brk === true ? cOk : brk === false ? cAlarm : cDead;
+    const acbMeta = {
+      acb: k, sel: msbId, kind: "ACB",
+      title: `${tr.acb} — ${k}`,
+      sub: `Nhấp để mở thao tác SBO (Select Before Operate)`,
+      val: brk === true ? "Trạng thái: ĐÓNG" : brk === false ? "Trạng thái: CẮT" : "Trạng thái: CHƯA LIÊN KẾT"
+    };
+    addBox(x - 10, 0, 38, 56, 6, 36, dark ? "#2a2f38" : "#6c7682"); // Base plinth
+    addBox(x - 10, 6, 38, 54, 68, 34, cCab, msbMeta); // Main MSB cabinet
+    addBox(x - 10, 74, 38, 56, 4, 36, live ? col : (dark ? "#525d6d" : "#9aa8b8"), msbMeta); // Status crown bar
+    // Front clickable ACB breaker block
+    addBox(x - 10, 28, 57, 30, 24, 6, acbCol, acbMeta, { stroke: "#ffffff", lw: 1.2 });
+    // Adjacent PFR120 Capacitor Bank Cabinet
+    addBox(x + 31, 0, 38, 22, 6, 32, dark ? "#2a2f38" : "#6c7682");
+    addBox(x + 31, 6, 38, 20, 56, 30, dark ? "#323c4a" : "#cfd9e5", msbMeta);
+    const pfrRatio = s.pfrLinked && s.kvarOn !== null ? Math.min(1, s.kvarOn / tr.kvarMax) : 0;
+    if (pfrRatio > 0.01) {
+      addBox(x + 31, 10, 54, 12, Math.max(4, pfrRatio * 44), 3, s.thdv > 5 ? cAlarm : cOk, msbMeta);
+    }
+    labels.push({
+      x: x - 6, y: 92, z: 38,
+      lines: [k],
+      badge: `ACB: ${brk === true ? "ĐÓNG" : brk === false ? "CẮT" : "—"}`,
+      badgeCol: brk === null ? cMuted : acbCol,
+      meta: acbMeta
+    });
+
+    // 3c. MDB Main Distribution Cabinet (z = +158)
+    const mdbLive = tMdb && tMdb.comm && tMdb.kw !== null && tMdb.kw > 0.1;
+    const mdbIntCol = tr.integrity === "B" ? cPurple : tr.integrity === "D" ? cWarn : cOk;
+    const mdbMeta = {
+      sel: mdbId, kind: "MDB",
+      title: `${tr.mdbId} [${tr.integrity}]`,
+      sub: tr.mdbName,
+      val: !tMdb || !tMdb.linked ? "CHỜ LIÊN KẾT" : !tMdb.comm ? "COMM LOSS" : `${fmt(tMdb.kw,1)} kW • PF ${fmt(tMdb.pf,2)} • Ia ${fmt(tMdb.ia,0)} A`
+    };
+    addBox(x, 0, 158, 66, 6, 34, dark ? "#2a2f38" : "#6c7682");
+    addBox(x, 6, 158, 64, 56, 32, dark ? "#38414e" : "#e5ebf2", mdbMeta);
+    addBox(x, 62, 158, 66, 4, 34, mdbLive ? cOk : mdbIntCol, mdbMeta);
+    // PM2230 front digital meter window
+    addBox(x, 38, 175, 18, 12, 3, mdbLive ? cCyan : (dark ? "#222831" : "#68788a"), mdbMeta);
+    labels.push({
+      x, y: 78, z: 158,
+      lines: [tr.mdbId],
+      badge: !tMdb || !tMdb.linked ? "— kW" : tMdb.comm ? `${fmt(tMdb.kw,0)} kW` : "LOSS",
+      badgeCol: !tMdb || !tMdb.linked ? cMuted : tMdb.comm ? cOk : cWarn,
+      meta: mdbMeta
+    });
+
+    // 3d. 3D Overhead Cables & Busducts for this bay
+    const busCol = live ? col : cDead;
+    // RMU 22kV -> TR HV bushings
+    lines3d.push({ pts3d: [[x, 44, -176], [x, 76, -176], [x, 76, -101], [x, 70, -101]], color: live ? cCyan : cDead, lw: 2.6, live, pct: s.pct || 0 });
+    // TR LV bushings -> Overhead Busduct -> MSB top
+    lines3d.push({ pts3d: [[x, 66, -70], [x, 86, -70], [x - 10, 86, 38], [x - 10, 78, 38]], color: busCol, lw: 3.6, live, pct: s.pct || 0 });
+    // MSB -> Cable Tray -> MDB
+    lines3d.push({ pts3d: [[x - 10, 12, 55], [x - 10, 4, 88], [x, 4, 134], [x, 14, 142]], color: busCol, lw: 2.6, live, pct: s.pct || 0 });
+  });
+
+  // 4. GEN 110 kVA & ATS 4P 250A (Left Priority Bay x = -410)
+  const atsCol = gen.active ? (gen.pct >= 75 ? cAlarm : cOk) : (SNAP.trStates["TR.1"].comm && SNAP.trStates["TR.1"].kw > 0.1 ? cOk : cDead);
+  const atsMeta = { sel: "PMS-MSB01-M00", kind: "ATS", title: "ATS 4P 250A — Bus Ưu tiên", sub: "Chuyển nguồn Lưới / GEN 110 kVA → MSB-01", val: !gen.linked ? "CHỜ LIÊN KẾT" : `Vị trí ATS: ${gen.atsPosition || "—"}` };
+  addBox(-410, 0, 38, 46, 6, 32, dark ? "#2a2f38" : "#6c7682");
+  addBox(-410, 6, 38, 44, 54, 30, cCab, atsMeta);
+  addBox(-410, 60, 38, 46, 4, 32, gen.linked ? atsCol : cDead, atsMeta);
+  labels.push({ x: -410, y: 78, z: 38, lines: ["ATS 4P 250A"], badge: gen.atsPosition || "CHỜ", badgeCol: gen.linked ? atsCol : cMuted, meta: atsMeta });
+
+  const genMeta = { sel: "PMS-MSB01-M00", kind: "GEN", title: "GEN 110 kVA (158.8 A)", sub: "Máy phát dự phòng Bus Ưu tiên", val: !gen.linked ? "CHỜ LIÊN KẾT" : gen.active ? `ĐANG CHẠY ${fmt(gen.pct,1)}% • ${fmt(gen.a,0)} A` : "STANDBY" };
+  addBox(-410, 0, 145, 62, 6, 82, dark ? "#2a2f38" : "#6c7682");
+  addBox(-410, 6, 145, 58, 44, 78, gen.active ? cOk : cGenBody, genMeta);
+  addBox(-410, 50, 122, 10, 22, 10, dark ? "#525860" : "#6f7782", genMeta); // Exhaust muffler stack
+  labels.push({ x: -410, y: 74, z: 145, lines: ["GEN 110 kVA"], badge: !gen.linked ? "CHỜ" : gen.active ? `${fmt(gen.pct,0)}%` : "STANDBY", badgeCol: gen.active ? atsCol : cMuted, meta: genMeta });
+
+  // Priority cables: GEN -> ATS -> MSB-01
+  lines3d.push({ pts3d: [[-410, 18, 106], [-410, 5, 76], [-410, 18, 53]], color: gen.active ? atsCol : cDead, lw: 2.6, live: gen.active, pct: gen.pct || 0 });
+  lines3d.push({ pts3d: [[-388, 42, 38], [-330, 42, 38], [-302, 42, 38]], color: atsCol, lw: 3, live: gen.active || (SNAP.trStates["TR.1"].comm && SNAP.trStates["TR.1"].kw > 0.1), pct: gen.active ? (gen.pct || 0) : (SNAP.trStates["TR.1"].pct || 0) });
+
+  // 5. Painter's Algorithm Depth Sort (back-to-front) & Render 3D Faces
+  polys.sort((a, b) => b.depth - a.depth);
+  for (const p of polys) {
+    g.save();
+    if (p.alpha < 1) g.globalAlpha = p.alpha;
+    g.beginPath();
+    g.moveTo(p.pts[0][0], p.pts[0][1]);
+    g.lineTo(p.pts[1][0], p.pts[1][1]);
+    g.lineTo(p.pts[2][0], p.pts[2][1]);
+    g.lineTo(p.pts[3][0], p.pts[3][1]);
+    g.closePath();
+    g.fillStyle = p.fill; g.fill();
+    g.strokeStyle = p.stroke; g.lineWidth = p.lw; g.stroke();
+    g.restore();
+  }
+  // Store clickable polygons in front-to-back order for pixel-accurate hit-testing
+  cam3d.hits = polys.filter(p => p.meta).reverse();
+
+  // 6. Render 3D Cables, Busducts & Real-Data Energy Pulses
+  for (const ln of lines3d) {
+    const sp = ln.pts3d.map(pt => proj(...pt));
+    if (sp.some(p => !p)) continue;
+    g.save();
+    g.beginPath();
+    sp.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+    g.strokeStyle = ln.color; g.lineWidth = ln.lw; g.lineCap = "round"; g.lineJoin = "round";
+    g.stroke();
+    // Draw animated luminous energy pulse ONLY when bay has real live power
+    if (ln.live) {
+      const segLens = []; let tot = 0;
+      for (let i = 1; i < sp.length; i++) { const d = Math.hypot(sp[i][0]-sp[i-1][0], sp[i][1]-sp[i-1][1]); segLens.push(d); tot += d; }
+      const speed = ln.pct >= 90 ? 2.4 : ln.pct >= 75 ? 1.6 : 1.0;
+      for (let k = 0; k < 2; k++) {
+        let target = (((cam3d.phase * speed) + k * 0.5) % 1) * tot;
+        for (let i = 0; i < segLens.length; i++) {
+          if (target <= segLens[i] || i === segLens.length - 1) {
+            const t = segLens[i] > 0 ? target / segLens[i] : 0;
+            const px = sp[i][0] + (sp[i+1][0] - sp[i][0]) * t;
+            const py = sp[i][1] + (sp[i+1][1] - sp[i][1]) * t;
+            g.fillStyle = "#ffffff";
+            g.beginPath(); g.arc(px, py, 3.2, 0, Math.PI * 2); g.fill();
+            break;
+          }
+          target -= segLens[i];
+        }
+      }
+    }
+    g.restore();
+  }
+
+  // 7. Crisp Floating 3D Equipment Labels (depth-sorted back-to-front)
+  const projLabels = labels.map(l => ({ ...l, p: proj(l.x, l.y, l.z) })).filter(l => l.p).sort((a, b) => b.p[2] - a.p[2]);
+  for (const lb of projLabels) {
+    const [sx, sy] = lb.p;
+    const isSel = lb.meta && lb.meta.sel === ui.sel;
+    const title = lb.lines[0] || "";
+    const sub = lb.lines[1] || "";
+    g.save();
+    g.font = "700 10.5px monospace";
+    const w1 = g.measureText(title).width;
+    g.font = "700 9.5px monospace";
+    const w2 = lb.badge ? g.measureText(lb.badge).width + 10 : 0;
+    const bw = Math.max(w1 + 14, w2 + 12, sub ? g.measureText(sub).width + 14 : 0);
+    const bh = sub ? 34 : (lb.badge ? 28 : 18);
+    const bx = sx - bw / 2, by = sy - bh / 2;
+    g.fillStyle = cBgPanel; g.globalAlpha = 0.92;
+    g.strokeStyle = isSel ? cCyan : (lb.badgeCol || cDead); g.lineWidth = isSel ? 1.8 : 1;
+    g.beginPath(); g.roundRect(bx, by, bw, bh, 4); g.fill(); g.stroke();
+    g.globalAlpha = 1;
+    g.fillStyle = cTxt; g.font = "700 10px monospace"; g.textAlign = "center";
+    g.fillText(title, sx, by + 11.5);
+    if (sub) { g.fillStyle = cMuted; g.font = "9px monospace"; g.fillText(sub, sx, by + 21); }
+    if (lb.badge) { g.fillStyle = lb.badgeCol || cTxt; g.font = "700 9.5px monospace"; g.fillText(lb.badge, sx, by + bh - 4.5); }
+    if (lb.meta) cam3d.hits.unshift({ pts: [[bx, by], [bx + bw, by], [bx + bw, by + bh], [bx, by + bh]], meta: lb.meta });
+    g.restore();
+  }
+
+  setText($("sld3dStat"), `3D Digital Twin • Góc xoay ${Math.round(((cam3d.yaw * 180 / Math.PI) % 360 + 360) % 360)}° • Nghiêng ${Math.round(cam3d.pitch * 180 / Math.PI)}° • ${SNAP.totals.onlineMeters}/${SNAP.totals.totalMeters} Online${cam3d.heat ? " • HEATMAP" : ""}`);
+}
+
+function mountSLD3D() {
+  const c = $("sld3dCanvas");
+  let drag3d = null, moved3d = false;
+  const hitAt = (mx, my) => cam3d.hits.find(p => ptInPoly(mx, my, p.pts))?.meta || null;
+  const showTip = (mx, my, meta) => {
+    const tip = $("sld3dTip");
+    if (!meta) { tip.hidden = true; return; }
+    setHTML(tip, `<b>${esc(meta.title)}</b><div class="c-dim" style="font-size:10.5px">${esc(meta.sub)}</div><div class="mono" style="margin-top:3px">${esc(meta.val)}</div>`);
+    tip.hidden = false;
+    const w = c.clientWidth, h = c.clientHeight;
+    tip.style.left = Math.max(8, mx + 14 + tip.offsetWidth > w ? mx - tip.offsetWidth - 14 : mx + 14) + "px";
+    tip.style.top = Math.max(8, my + 14 + tip.offsetHeight > h ? my - tip.offsetHeight - 14 : my + 14) + "px";
+  };
+
+  c.addEventListener("pointerdown", e => {
+    cam3d.target = null;
+    drag3d = { x: e.clientX, y: e.clientY, yaw: cam3d.yaw, pitch: cam3d.pitch };
+    moved3d = false;
+    c.setPointerCapture(e.pointerId);
+  });
+  c.addEventListener("pointermove", e => {
+    const r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    if (drag3d) {
+      const dx = e.clientX - drag3d.x, dy = e.clientY - drag3d.y;
+      if (!moved3d && Math.hypot(dx, dy) > 4) { moved3d = true; c.classList.add("drag"); $("sld3dTip").hidden = true; }
+      if (moved3d) {
+        cam3d.yaw = drag3d.yaw - dx * 0.0075;
+        cam3d.pitch = Math.max(0.12, Math.min(1.48, drag3d.pitch + dy * 0.0065));
+        drawSLD3D();
+      }
+      return;
+    }
+    const meta = hitAt(mx, my);
+    c.style.cursor = meta ? "pointer" : "grab";
+    if (meta !== cam3d.hover) { cam3d.hover = meta; drawSLD3D(); }
+    showTip(mx, my, meta);
+  });
+  const endDrag = () => { drag3d = null; c.classList.remove("drag"); };
+  c.addEventListener("pointerup", endDrag);
+  c.addEventListener("pointercancel", endDrag);
+  c.addEventListener("pointerleave", () => { cam3d.hover = null; $("sld3dTip").hidden = true; drawSLD3D(); });
+  c.addEventListener("wheel", e => {
+    e.preventDefault();
+    cam3d.target = null;
+    cam3d.dist = Math.max(460, Math.min(1550, cam3d.dist * (e.deltaY > 0 ? 1.1 : 0.91)));
+    drawSLD3D();
+  }, { passive: false });
+  c.addEventListener("click", e => {
+    if (moved3d) return;
+    const r = c.getBoundingClientRect();
+    const meta = hitAt(e.clientX - r.left, e.clientY - r.top);
+    if (!meta) return;
+    if (meta.acb) openSBO(meta.acb);
+    else if (meta.sel) selectItem(meta.sel);
+  });
+
+  document.querySelectorAll("[data-sldmode]").forEach(btn => btn.addEventListener("click", () => setSldMode(btn.dataset.sldmode)));
+  document.querySelectorAll("[data-cam]").forEach(btn => btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-cam]").forEach(b => b.classList.toggle("on", b === btn));
+    cam3d.target = { ...CAM_PRESETS[btn.dataset.cam] };
+    ensure3dLoop();
+  }));
+  $("camSpin").addEventListener("click", e => {
+    cam3d.spin = !cam3d.spin;
+    e.target.classList.toggle("on", cam3d.spin);
+    if (cam3d.spin) ensure3dLoop();
+  });
+  setSldMode(ui.sldMode);
 }
 
 // ===== INSPECTOR, FEEDERS, SHED =====
@@ -1731,17 +2256,18 @@ function goTab(tab) {
   window.scrollTo(0, 0);
   if (tab === "query") runHistorianQuery(true);
   if (tab === "calc") patchAnalytics(true);
+  if (tab === "sld" && ui.sldMode === "3d") { ensure3dLoop(); requestAnimationFrame(drawSLD3D); }
   patch();
 }
 
 function mountAll() {
-  mountSLD(); mountOverview(); mountInspector(); mountFeeders(); mountShed(); mountPQ(); mountNet(); mountMaster(); mountDemand(); mountTrend(); mountAlarms(); mountChecklist(); mountQuery(); mountCalc(); selectInspector();
+  mountSLD(); mountSLD3D(); mountOverview(); mountInspector(); mountFeeders(); mountShed(); mountPQ(); mountNet(); mountMaster(); mountDemand(); mountTrend(); mountAlarms(); mountChecklist(); mountQuery(); mountCalc(); selectInspector();
   $("tabs").addEventListener("click", e => { const b = e.target.closest(".tab-btn"); if (b) goTab(b.dataset.tab); });
   $("role").addEventListener("change", e => { ui.role = e.target.value; closeModal(); toast(ui.role === "guest" ? "🔒 Khách xem (Read-Only)" : "🔓 Kỹ sư / Admin"); });
   $("linkGuideBtn").addEventListener("click", openLinkGuide);
   const applyTheme = t => { document.documentElement.dataset.theme = t; store.set("tfg_pms_theme", t); setText($("themeBtn"), t === "dark" ? "☀ Giao diện sáng" : "☾ Giao diện tối"); };
   applyTheme(store.get("tfg_pms_theme", "light"));
-  $("themeBtn").addEventListener("click", () => { applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"); patch(); if (ui.tab === "query") drawQueryChart(lastQSeries); });
+  $("themeBtn").addEventListener("click", () => { applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"); patch(); if (ui.tab === "query") drawQueryChart(lastQSeries); if (ui.tab === "sld" && ui.sldMode === "3d") drawSLD3D(); });
   $("printBtn").addEventListener("click", () => { buildReport(); window.print(); });
   $("bannerAck").addEventListener("click", e => ackAlarm(Number(e.target.dataset.id)));
   let audioCtx = null;
@@ -1764,12 +2290,27 @@ function mountAll() {
     e.target.classList.toggle("on", ui.siren);
   });
   setInterval(beep, 1500);
-  $("zIn").addEventListener("click", () => zoom(0.8)); $("zOut").addEventListener("click", () => zoom(1.25));
-  $("zFit").addEventListener("click", () => { vb = { ...VB0 }; setView(); });
-  $("heatBtn").addEventListener("click", e => { e.target.classList.toggle("on", $("sldBox").classList.toggle("heatmap")); });
+  $("zIn").addEventListener("click", () => {
+    if (ui.sldMode === "3d") { cam3d.target = null; cam3d.dist = Math.max(460, cam3d.dist * 0.84); drawSLD3D(); }
+    else zoom(0.8);
+  });
+  $("zOut").addEventListener("click", () => {
+    if (ui.sldMode === "3d") { cam3d.target = null; cam3d.dist = Math.min(1550, cam3d.dist * 1.2); drawSLD3D(); }
+    else zoom(1.25);
+  });
+  $("zFit").addEventListener("click", () => {
+    if (ui.sldMode === "3d") { cam3d.target = { ...CAM_PRESETS.iso }; document.querySelectorAll("[data-cam]").forEach(b => b.classList.toggle("on", b.dataset.cam === "iso")); ensure3dLoop(); }
+    else { vb = { ...VB0 }; setView(); }
+  });
+  $("heatBtn").addEventListener("click", e => {
+    const on = $("sldBox").classList.toggle("heatmap");
+    e.target.classList.toggle("on", on);
+    cam3d.heat = on;
+    if (ui.sldMode === "3d") drawSLD3D();
+  });
   $("modalRoot").addEventListener("click", e => { if (e.target.classList.contains("modal-bg") || e.target.closest("[data-close]")) closeModal(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
-  window.addEventListener("resize", () => { if (ui.tab === "trend") patchTrend(); if (ui.tab === "query") drawQueryChart(lastQSeries); });
+  window.addEventListener("resize", () => { if (ui.tab === "trend") patchTrend(); if (ui.tab === "query") drawQueryChart(lastQSeries); if (ui.tab === "sld" && ui.sldMode === "3d") drawSLD3D(); });
   mounted = true;
 }
 
