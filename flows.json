@@ -534,7 +534,7 @@
     "type": "function",
     "z": "tab-tfg-api",
     "name": "Serve public/tfg-pms-scada.html",
-    "func": "const fs=global.get(\"fs\"), path=global.get(\"path\"); msg.payload=fs.readFileSync(path.join(global.get(\"pmsPublicDir\"),\"tfg-pms-scada.html\"),\"utf8\"); msg.headers={\"Content-Type\":\"text/html; charset=utf-8\"}; return msg;",
+    "func": "const fs=global.get(\"fs\"), path=global.get(\"path\"), pms=global.get(\"pms\"); const raw=fs.readFileSync(path.join(global.get(\"pmsPublicDir\"),\"tfg-pms-scada.html\"),\"utf8\"); msg.payload=raw.replace(/__PMS_BUILD_VERSION__/g, pms.buildVersion || \"dev\"); msg.headers={\"Content-Type\":\"text/html; charset=utf-8\",\"Cache-Control\":\"no-store\"}; return msg;",
     "outputs": 1,
     "x": 460,
     "y": 85,

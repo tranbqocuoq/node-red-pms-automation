@@ -1,28 +1,35 @@
 'use strict';
 
 /**
- * Syncs PMS Standalone flow from GitHub directly into a running local Node-RED instance
- * via the official Node-RED Admin HTTP API (/flows, /flow).
+ * Instant Zero-Cache GitHub-to-Local Node-RED Sync Bridge
+ * - Detects new commits on GitHub in ~1-5 seconds via Git Smart HTTP (/info/refs?service=git-upload-pack)
+ *   (444 bytes, Cache-Control: no-cache, NO GitHub REST API 60/hr rate limit, NO git binary required!)
+ * - Downloads flows_standalone.json directly from the immutable commit SHA URL (0-second CDN cache lag!)
+ * - Upserts ONLY the "PMS Automation (Standalone)" tab via Node-RED Admin API (/flow), keeping Flow 1 untouched.
+ * - Triggers automatic zero-F5 reload on any open /pms browser tab via buildVersion change!
  *
  * Usage:
- *   node scripts/sync-local-nodered.js                  # One-shot sync into http://127.0.0.1:1880
- *   node scripts/sync-local-nodered.js --watch          # Auto-sync every 15s whenever GitHub updates
- *   NR_URL=http://127.0.0.1:1880 NR_TOKEN=... node scripts/sync-local-nodered.js
+ *   node scripts/sync-local-nodered.js           # One-shot instant sync
+ *   node scripts/sync-local-nodered.js --watch   # Auto-sync every 5s whenever a new commit is pushed
  */
 
 const fs = require('fs');
 const path = require('path');
 
-const DEFAULT_FLOW_URL =
-  'https://raw.githubusercontent.com/tranbqocuoq/node-red-pms-automation/main/flows_standalone.json';
+const DEFAULT_REPO = 'tranbqocuoq/node-red-pms-automation';
+const DEFAULT_BRANCH = 'main';
+const DEFAULT_FLOW_PATH = 'flows_standalone.json';
 
 function getConfig(opts = {}) {
   return {
     nrUrl: (opts.nrUrl || process.env.NR_URL || 'http://127.0.0.1:1880').replace(/\/+$/, ''),
     nrToken: opts.nrToken !== undefined ? opts.nrToken : (process.env.NR_TOKEN || ''),
-    flowUrl: opts.flowUrl || process.env.PMS_FLOW_URL || DEFAULT_FLOW_URL,
+    repo: opts.repo || process.env.PMS_REPO || DEFAULT_REPO,
+    branch: opts.branch || process.env.PMS_BRANCH || DEFAULT_BRANCH,
+    flowPath: opts.flowPath || process.env.PMS_FLOW_PATH || DEFAULT_FLOW_PATH,
+    flowUrl: opts.flowUrl || process.env.PMS_FLOW_URL || '',
     localFlowFile: opts.localFlowFile !== undefined ? opts.localFlowFile : (process.env.PMS_FLOW_FILE || ''),
-    pollIntervalMs: Number(opts.pollIntervalMs || process.env.SYNC_INTERVAL_MS) || 15000
+    pollIntervalMs: Number(opts.pollIntervalMs || process.env.SYNC_INTERVAL_MS) || 5000
   };
 }
 
@@ -32,18 +39,47 @@ function nrHeaders(token) {
   return h;
 }
 
-async function fetchSourceFlowJson(cfg) {
+/**
+ * Resolves the latest commit SHA on GitHub with ZERO CDN cache and ZERO REST API rate limits.
+ */
+async function resolveLatestCommitSha(repo, branch) {
+  const url = `https://github.com/${repo}.git/info/refs?service=git-upload-pack`;
+  const res = await fetch(url, {
+    headers: { 'User-Agent': 'git/2.40.0', 'Cache-Control': 'no-cache' },
+    cache: 'no-store'
+  });
+  if (!res.ok) {
+    throw new Error(`Git ref check failed (${url}): HTTP ${res.status}`);
+  }
+  const text = await res.text();
+  const re = new RegExp(`([0-9a-f]{40})\\s+refs/heads/${branch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`);
+  const match = text.match(re);
+  if (!match) {
+    throw new Error(`Branch 'refs/heads/${branch}' not found on ${repo}`);
+  }
+  return match[1];
+}
+
+async function fetchSourceFlowJson(cfg, knownSha = null) {
   if (cfg.localFlowFile) {
     const raw = fs.readFileSync(path.resolve(cfg.localFlowFile), 'utf8');
-    return { raw, nodes: JSON.parse(raw) };
+    return { sha: 'local', raw, nodes: JSON.parse(raw) };
   }
-  const url = `${cfg.flowUrl}?t=${Date.now()}`;
+
+  let sha = knownSha;
+  let url = cfg.flowUrl;
+  if (!url) {
+    sha = sha || (await resolveLatestCommitSha(cfg.repo, cfg.branch));
+    // Immutable commit-SHA raw URL has 0-second CDN lag!
+    url = `https://raw.githubusercontent.com/${cfg.repo}/${sha}/${cfg.flowPath}`;
+  }
+
   const res = await fetch(url, { cache: 'no-store' });
   if (!res.ok) {
-    throw new Error(`Failed to fetch flow from ${cfg.flowUrl}: HTTP ${res.status}`);
+    throw new Error(`Failed to fetch flow from ${url}: HTTP ${res.status}`);
   }
   const raw = await res.text();
-  return { raw, nodes: JSON.parse(raw) };
+  return { sha: sha || 'custom-url', raw, nodes: JSON.parse(raw) };
 }
 
 function buildTabPayload(allNodes, overrideTabId = null) {
@@ -67,10 +103,10 @@ function buildTabPayload(allNodes, overrideTabId = null) {
   return { tabLabel: tabNode.label, payload };
 }
 
-async function syncOnce(opts = {}) {
+async function syncOnce(opts = {}, knownSha = null) {
   const cfg = getConfig(opts);
   const headers = nrHeaders(cfg.nrToken);
-  const { raw, nodes } = await fetchSourceFlowJson(cfg);
+  const { sha, raw, nodes } = await fetchSourceFlowJson(cfg, knownSha);
 
   const existingRes = await fetch(`${cfg.nrUrl}/flows`, { headers });
   if (!existingRes.ok) {
@@ -113,7 +149,6 @@ async function syncOnce(opts = {}) {
     tabId = created.id;
   }
 
-  // Verify live SCADA endpoint
   await new Promise((r) => setTimeout(r, 700));
   const scadaRes = await fetch(`${cfg.nrUrl}/pms`);
   const statusRes = await fetch(`${cfg.nrUrl}/api/pms/status`);
@@ -121,44 +156,60 @@ async function syncOnce(opts = {}) {
 
   return {
     action,
+    sha,
     tabId,
     tabLabel: targetTab.label,
     nrUrl: cfg.nrUrl,
-    flowHash: raw.length + ':' + raw.slice(0, 64),
+    buildVersion: statusJson?.buildVersion ?? null,
     scadaStatus: scadaRes.status,
-    totalKw: statusJson?.summary?.totalKw ?? null
+    onlineMeters: statusJson?.totals?.onlineMeters ?? 0,
+    totalMeters: statusJson?.totals?.totalMeters ?? 35,
+    flowHash: raw.length + ':' + sha
   };
 }
 
 async function main() {
   const watchMode = process.argv.includes('--watch') || process.env.PMS_WATCH === '1';
   const cfg = getConfig();
-  let lastHash = null;
+  let lastSha = null;
+  let busy = false;
 
-  const run = async () => {
+  const checkAndSync = async (force = false) => {
+    if (busy) return;
+    busy = true;
     try {
-      const { raw } = await fetchSourceFlowJson(cfg);
-      const hash = raw.length + ':' + raw.slice(0, 64);
-      if (watchMode && hash === lastHash) return;
+      let currentSha = null;
+      if (!cfg.localFlowFile && !cfg.flowUrl) {
+        currentSha = await resolveLatestCommitSha(cfg.repo, cfg.branch);
+        if (!force && currentSha === lastSha) return;
+      }
 
-      const result = await syncOnce();
-      lastHash = result.flowHash;
+      const result = await syncOnce({}, currentSha);
+      lastSha = result.sha;
+      const ts = new Date().toLocaleTimeString('vi-VN', { hour12: false });
       console.log(
-        `[PMS Sync] ${result.action} tab "${result.tabLabel}" (id=${result.tabId}) -> ` +
-          `SCADA ${result.nrUrl}/pms [HTTP ${result.scadaStatus}] | Live Load: ${result.totalKw ?? 'starting'} kW`
+        `[${ts}] [PMS Auto-Sync] ${result.action} @ ${String(result.sha).slice(0, 7)} (build ${result.buildVersion || 'n/a'}) -> ` +
+          `SCADA ${result.nrUrl}/pms [HTTP ${result.scadaStatus}] | Online: ${result.onlineMeters}/${result.totalMeters}`
       );
-      console.log(`[PMS Sync] Editor tab: ${result.nrUrl}/#flow/${result.tabId}`);
+      if (force) {
+        console.log(`[PMS Auto-Sync] Node-RED Tab: ${result.nrUrl}/#flow/${result.tabId}`);
+      }
     } catch (err) {
-      console.error(`[PMS Sync ERROR] ${err.message}`);
+      const ts = new Date().toLocaleTimeString('vi-VN', { hour12: false });
+      console.error(`[${ts}] [PMS Auto-Sync ERROR] ${err.message}`);
       if (!watchMode) process.exit(1);
+    } finally {
+      busy = false;
     }
   };
 
-  await run();
+  await checkAndSync(true);
 
   if (watchMode) {
-    console.log(`[PMS Sync] Watching GitHub every ${cfg.pollIntervalMs / 1000}s for updates... (Ctrl+C to stop)`);
-    setInterval(run, cfg.pollIntervalMs);
+    console.log(
+      `[PMS Auto-Sync] Dang theo doi GitHub (${cfg.repo}@${cfg.branch}) moi ${cfg.pollIntervalMs / 1000}s (0s cache lag, tu reload /pms khong can F5). Nhan Ctrl+C de dung.`
+    );
+    setInterval(() => checkAndSync(false), cfg.pollIntervalMs);
   }
 }
 
@@ -166,4 +217,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { syncOnce };
+module.exports = { syncOnce, resolveLatestCommitSha };

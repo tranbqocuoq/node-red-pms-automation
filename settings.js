@@ -13,7 +13,12 @@ const publicDir = path.join(__dirname, 'public');
 fs.mkdirSync(logDir, { recursive: true });
 fs.mkdirSync(publicDir, { recursive: true });
 
-const pmsInstance = new TfgPmsSourceEngine(process.env);
+let buildVersion = 'dev';
+try {
+  buildVersion = require('./lib/build-version.json').buildVersion || 'dev';
+} catch (_) {}
+
+const pmsInstance = new TfgPmsSourceEngine(process.env, { buildVersion });
 
 module.exports = {
   flowFile: 'flows.json',

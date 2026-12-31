@@ -12,9 +12,13 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const scadaHtml = fs.readFileSync(path.join(ROOT, 'public', 'tfg-pms-scada.html'), 'utf8');
+const BUILD_VERSION = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+const rawScadaHtml = fs.readFileSync(path.join(ROOT, 'public', 'tfg-pms-scada.html'), 'utf8');
+const scadaHtml = rawScadaHtml.replace(/__PMS_BUILD_VERSION__/g, BUILD_VERSION);
 const catalogCode = fs.readFileSync(path.join(ROOT, 'lib', 'tfg-catalog.js'), 'utf8');
 const engineCode = fs.readFileSync(path.join(ROOT, 'lib', 'pms-engine.js'), 'utf8');
+
+fs.writeFileSync(path.join(ROOT, 'lib', 'build-version.json'), JSON.stringify({ buildVersion: BUILD_VERSION }, null, 2) + '\n', 'utf8');
 
 // ============================================================================
 // 1. Build Full Project flows.json
@@ -253,7 +257,7 @@ const fullFlows = [
   { id: 'ui-http-in', type: 'http in', z: 'tab-tfg-api', name: 'GET /pms (TFG SCADA UI)', url: '/pms', method: 'get', upload: false, x: 170, y: 85, wires: [['ui-read-html']] },
   {
     id: 'ui-read-html', type: 'function', z: 'tab-tfg-api', name: 'Serve public/tfg-pms-scada.html',
-    func: 'const fs=global.get("fs"), path=global.get("path"); msg.payload=fs.readFileSync(path.join(global.get("pmsPublicDir"),"tfg-pms-scada.html"),"utf8"); msg.headers={"Content-Type":"text/html; charset=utf-8"}; return msg;',
+    func: 'const fs=global.get("fs"), path=global.get("path"), pms=global.get("pms"); const raw=fs.readFileSync(path.join(global.get("pmsPublicDir"),"tfg-pms-scada.html"),"utf8"); msg.payload=raw.replace(/__PMS_BUILD_VERSION__/g, pms.buildVersion || "dev"); msg.headers={"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}; return msg;',
     outputs: 1, x: 460, y: 85, wires: [['ui-http-resp']]
   },
   { id: 'ui-http-resp', type: 'http response', z: 'tab-tfg-api', name: 'HTML Response', statusCode: '200', headers: {}, x: 760, y: 85, wires: [] },
@@ -322,13 +326,17 @@ const strippedEngine = engineCode
   .replace(/module\.exports\s*=\s*\{[\s\S]*?\};?\s*$/, '');
 
 const standaloneBootFunc = `
+const BUILD_VER = '${BUILD_VERSION}';
 let pms = global.get('tfgPmsSource');
 if (!pms || pms._ver !== 2) {
 ${strippedCatalog}
 ${strippedEngine}
-  pms = new TfgPmsSourceEngine({});
+  pms = new TfgPmsSourceEngine({}, { buildVersion: BUILD_VER });
   pms._ver = 2;
   global.set('tfgPmsSource', pms);
+} else if (pms.buildVersion !== BUILD_VER) {
+  pms.buildVersion = BUILD_VER;
+  pms.addEvent('AUTO SYNC', 'Đã tự động đồng bộ bản cập nhật mới (' + BUILD_VER + ') — giữ nguyên cấu hình hiện có.');
 }
 pms.evaluateHealth(Date.now());
 const snap = pms.getSnapshot();

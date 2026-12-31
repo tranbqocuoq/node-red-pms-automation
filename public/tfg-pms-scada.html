@@ -1249,9 +1249,17 @@ function mountAll() {
   mounted = true;
 }
 
+const CLIENT_BUILD = "__PMS_BUILD_VERSION__";
+let reloading = false;
 async function poll() {
   const res = await api("/api/pms/state");
   if (!res.ok || !res.data || !res.data.meters) return;
+  if (!reloading && CLIENT_BUILD !== "__PMS_BUILD_VERSION__" && res.data.buildVersion && res.data.buildVersion !== CLIENT_BUILD) {
+    reloading = true;
+    toast("🔄 Đã nhận bản cập nhật mới (" + res.data.buildVersion + ") — đang tự động làm mới SCADA...", "ok");
+    setTimeout(() => window.location.reload(), 700);
+    return;
+  }
   SNAP = res.data;
   if (!mounted) mountAll();
   patch();
