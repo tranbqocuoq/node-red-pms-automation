@@ -276,11 +276,15 @@ const fullFlows = [
   ...apiPair('tab-tfg-api', 'api-ack', 'post', '/api/pms/alarms/ack', 695, 'msg.payload = global.get("pms").acknowledgeAlarm(msg.payload && msg.payload.id); return msg;'),
   ...apiPair('tab-tfg-api', 'api-clr-alm', 'post', '/api/pms/alarms/clear', 745, 'msg.payload = global.get("pms").clearEndedAlarms(); return msg;'),
   ...apiPair('tab-tfg-api', 'api-chk', 'post', '/api/pms/checklist', 795, 'msg.payload = global.get("pms").updateChecklist(msg.payload || {}); return msg;'),
-  { id: 'api-resp-json', type: 'http response', z: 'tab-tfg-api', name: 'JSON Response', statusCode: '', headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, x: 770, y: 445, wires: [] },
+  ...apiPair('tab-tfg-api', 'api-hist-q', 'get', '/api/pms/historian/query', 845, 'msg.payload = global.get("pms").queryHistorian(msg.req.query || {}); return msg;'),
+  ...apiPair('tab-tfg-api', 'api-analytics', 'get', '/api/pms/analytics', 895, 'msg.payload = global.get("pms").getAnalytics(); return msg;'),
+  { id: 'api-resp-json', type: 'http response', z: 'tab-tfg-api', name: 'JSON Response', statusCode: '', headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, x: 770, y: 495, wires: [] },
 
-  ...apiPair('tab-tfg-api', 'api-csv-master', 'get', '/api/pms/export/master.csv', 860, 'msg.payload = global.get("pms").exportMasterCsv(); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"TFG_Vietnam_PMS_Master_Mapping.csv\\"" }; return msg;', 'api-resp-csv'),
-  ...apiPair('tab-tfg-api', 'api-csv-sat', 'get', '/api/pms/export/sat.csv', 915, 'msg.payload = global.get("pms").exportSatCsv(); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"TFG_Vietnam_PMS_SAT_Verification.csv\\"" }; return msg;', 'api-resp-csv'),
-  { id: 'api-resp-csv', type: 'http response', z: 'tab-tfg-api', name: 'CSV Response', statusCode: '200', headers: {}, x: 770, y: 885, wires: [] },
+  ...apiPair('tab-tfg-api', 'api-csv-master', 'get', '/api/pms/export/master.csv', 960, 'msg.payload = global.get("pms").exportMasterCsv(); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"TFG_Vietnam_PMS_Master_Mapping.csv\\"" }; return msg;', 'api-resp-csv'),
+  ...apiPair('tab-tfg-api', 'api-csv-sat', 'get', '/api/pms/export/sat.csv', 1015, 'msg.payload = global.get("pms").exportSatCsv(); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"TFG_Vietnam_PMS_SAT_Verification.csv\\"" }; return msg;', 'api-resp-csv'),
+  ...apiPair('tab-tfg-api', 'api-csv-hist', 'get', '/api/pms/historian/export.csv', 1070, 'msg.payload = global.get("pms").exportHistorianCsv(msg.req.query || {}); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"TFG_PMS_Historian_Query.csv\\"" }; return msg;', 'api-resp-csv'),
+  ...apiPair('tab-tfg-api', 'api-csv-dt', 'get', '/api/pms/export/downtime-bm01.csv', 1125, 'msg.payload = global.get("pms").exportDowntimeBm01Csv(msg.req.query || {}); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"BM-TV-DT-01_PMS_Downtime.csv\\"" }; return msg;', 'api-resp-csv'),
+  { id: 'api-resp-csv', type: 'http response', z: 'tab-tfg-api', name: 'CSV Response', statusCode: '200', headers: {}, x: 770, y: 1040, wires: [] },
 
   // TAB 5: Dashboard 2.0 Portal embedding /pms cleanly
   {
@@ -328,11 +332,64 @@ const strippedEngine = engineCode
 const standaloneBootFunc = `
 const BUILD_VER = '${BUILD_VERSION}';
 let pms = global.get('tfgPmsSource');
-if (!pms || pms._ver !== 2) {
+if (!pms || pms._ver !== 3) {
+  const prev = pms;
 ${strippedCatalog}
 ${strippedEngine}
   pms = new TfgPmsSourceEngine({}, { buildVersion: BUILD_VER });
-  pms._ver = 2;
+  if (prev && prev.meters) {
+    // Seamlessly preserve existing operator configs, SAT records, bindings & live state on hot upgrade
+    try {
+      if (prev.config) Object.assign(pms.config, prev.config);
+      if (prev.checklist) pms.checklist = Object.assign({}, prev.checklist);
+      if (prev.shedPlan) pms.shedPlan = Object.assign(pms.shedPlan, prev.shedPlan);
+      if (typeof prev.pfPlanTarget === 'number') pms.pfPlanTarget = prev.pfPlanTarget;
+      if (prev.breakers) pms.breakers = Object.assign(pms.breakers, prev.breakers);
+      if (prev.pfr) pms.pfr = Object.assign(pms.pfr, prev.pfr);
+      if (prev.gen) pms.gen = Object.assign(pms.gen, prev.gen);
+      if (prev.energy) pms.energy = Object.assign(pms.energy, prev.energy);
+      if (prev.demand) pms.demand = Object.assign(pms.demand, prev.demand);
+      if (Array.isArray(prev.gateways)) {
+        for (const og of prev.gateways) {
+          const ng = pms.gwById[og.id];
+          if (ng) Object.assign(ng, og);
+        }
+      }
+      if (prev.sat) {
+        pms.sat = Object.assign({}, prev.sat);
+        for (const [mId, rec] of Object.entries(pms.sat)) {
+          if (pms.meterById[mId] && rec) {
+            pms.meterById[mId].ct = rec.ct;
+            pms.meterById[mId].ratedKw = rec.ratedKw;
+            pms.meterById[mId].integrity = 'A';
+          }
+        }
+      }
+      if (Array.isArray(prev.meters)) {
+        for (const om of prev.meters) {
+          const nm = pms.meterById[om.id];
+          if (nm && om.binding) {
+            nm.binding = Object.assign({}, nm.binding, om.binding);
+            nm.gw = nm.binding.gw || nm.gw;
+            nm.bus = nm.binding.bus || nm.bus;
+            nm.slave = nm.binding.slave || nm.slave;
+          }
+        }
+      }
+      if (prev.tel) {
+        for (const [mId, ot] of Object.entries(prev.tel)) {
+          if (pms.tel[mId] && ot && ot.linked) Object.assign(pms.tel[mId], ot);
+        }
+      }
+      if (Array.isArray(prev.alarms) && prev.alarms.length) {
+        pms.alarms = prev.alarms.slice(0, 200);
+        pms.alarmSeq = Math.max(pms.alarmSeq, prev.alarmSeq || 0);
+        pms.alarmRev = (prev.alarmRev || 0) + 1;
+      }
+      pms.addEvent('AUTO SYNC', 'Đã nâng cấp nóng Engine lên v3 (Gói 2: Truy xuất, Phân tích & 4 Máy tính — ' + BUILD_VER + ').');
+    } catch (_err) {}
+  }
+  pms._ver = 3;
   global.set('tfgPmsSource', pms);
 } else if (pms.buildVersion !== BUILD_VER) {
   pms.buildVersion = BUILD_VER;
@@ -363,7 +420,7 @@ const standaloneFlows = [
     type: 'tab',
     label: 'PMS Automation (Standalone)',
     disabled: false,
-    info: 'TFG Vietnam PMS / SCADA Source (Zero fake meter values). Open /pms after Deploy. Wire real Modbus/MQTT nodes into "Ingest Real Meter Data" or POST /api/pms/ingest.'
+    info: 'TFG Vietnam PMS / SCADA Source (Zero fake meter values, 10 Tabs incl. Historian Query, Analytics & 4 Engineering Calculators). Open /pms after Deploy. Wire real Modbus/MQTT nodes into "Ingest Real Meter Data" or POST /api/pms/ingest.'
   },
   { id: 'st-c1', type: 'comment', z: 'tab-pms-standalone', name: '1. TFG Vietnam PMS Source Engine (35 Master Meters start UNLINKED / null — zero fake values)', info: '', x: 330, y: 40, wires: [] },
   {
@@ -403,7 +460,7 @@ const standaloneFlows = [
     outputs: 1, x: 310, y: 245, wires: [[]]
   },
 
-  { id: 'st-c3', type: 'comment', z: 'tab-pms-standalone', name: '3. TFG Vietnam 8-Tab SCADA HMI -> Mở http://127.0.0.1:1880/pms', info: '', x: 260, y: 315, wires: [] },
+  { id: 'st-c3', type: 'comment', z: 'tab-pms-standalone', name: '3. TFG Vietnam 10-Tab SCADA HMI -> Mở http://127.0.0.1:1880/pms', info: '', x: 260, y: 315, wires: [] },
   { id: 'st-http-ui', type: 'http in', z: 'tab-pms-standalone', name: 'GET /pms (TFG SCADA Source)', url: '/pms', method: 'get', upload: false, x: 175, y: 365, wires: [['st-tpl-ui']] },
   {
     id: 'st-tpl-ui', type: 'template', z: 'tab-pms-standalone', name: 'TFG Vietnam SCADA HTML',
@@ -427,11 +484,15 @@ const standaloneFlows = [
   ...stApi('st-ack', 'post', '/api/pms/alarms/ack', 970, 'msg.payload = pms.acknowledgeAlarm(msg.payload && msg.payload.id); return msg;'),
   ...stApi('st-clr-alm', 'post', '/api/pms/alarms/clear', 1015, 'msg.payload = pms.clearEndedAlarms(); return msg;'),
   ...stApi('st-chk', 'post', '/api/pms/checklist', 1060, 'msg.payload = pms.updateChecklist(msg.payload || {}); return msg;'),
-  { id: 'st-resp-json', type: 'http response', z: 'tab-pms-standalone', name: 'JSON Response', statusCode: '', headers: { 'Content-Type': 'application/json; charset=utf-8' }, x: 760, y: 745, wires: [] },
+  ...stApi('st-hist-q', 'get', '/api/pms/historian/query', 1105, 'msg.payload = pms.queryHistorian(msg.req.query || {}); return msg;'),
+  ...stApi('st-analytics', 'get', '/api/pms/analytics', 1150, 'msg.payload = pms.getAnalytics(); return msg;'),
+  { id: 'st-resp-json', type: 'http response', z: 'tab-pms-standalone', name: 'JSON Response', statusCode: '', headers: { 'Content-Type': 'application/json; charset=utf-8' }, x: 760, y: 790, wires: [] },
 
-  ...stApi('st-csv-master', 'get', '/api/pms/export/master.csv', 1120, 'msg.payload = pms.exportMasterCsv(); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"TFG_Vietnam_PMS_Master_Mapping.csv\\"" }; return msg;', 'st-resp-csv'),
-  ...stApi('st-csv-sat', 'get', '/api/pms/export/sat.csv', 1170, 'msg.payload = pms.exportSatCsv(); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"TFG_Vietnam_PMS_SAT_Verification.csv\\"" }; return msg;', 'st-resp-csv'),
-  { id: 'st-resp-csv', type: 'http response', z: 'tab-pms-standalone', name: 'CSV Response', statusCode: '200', headers: {}, x: 760, y: 1145, wires: [] }
+  ...stApi('st-csv-master', 'get', '/api/pms/export/master.csv', 1210, 'msg.payload = pms.exportMasterCsv(); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"TFG_Vietnam_PMS_Master_Mapping.csv\\"" }; return msg;', 'st-resp-csv'),
+  ...stApi('st-csv-sat', 'get', '/api/pms/export/sat.csv', 1260, 'msg.payload = pms.exportSatCsv(); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"TFG_Vietnam_PMS_SAT_Verification.csv\\"" }; return msg;', 'st-resp-csv'),
+  ...stApi('st-csv-hist', 'get', '/api/pms/historian/export.csv', 1310, 'msg.payload = pms.exportHistorianCsv(msg.req.query || {}); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"TFG_PMS_Historian_Query.csv\\"" }; return msg;', 'st-resp-csv'),
+  ...stApi('st-csv-dt', 'get', '/api/pms/export/downtime-bm01.csv', 1360, 'msg.payload = pms.exportDowntimeBm01Csv(msg.req.query || {}); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"BM-TV-DT-01_PMS_Downtime.csv\\"" }; return msg;', 'st-resp-csv'),
+  { id: 'st-resp-csv', type: 'http response', z: 'tab-pms-standalone', name: 'CSV Response', statusCode: '200', headers: {}, x: 760, y: 1285, wires: [] }
 ];
 
 fs.writeFileSync(path.join(ROOT, 'flows_standalone.json'), JSON.stringify(standaloneFlows, null, 2) + '\n', 'utf8');

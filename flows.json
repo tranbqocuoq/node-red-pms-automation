@@ -990,6 +990,68 @@
     ]
   },
   {
+    "id": "api-hist-q-in",
+    "type": "http in",
+    "z": "tab-tfg-api",
+    "name": "GET /api/pms/historian/query",
+    "url": "/api/pms/historian/query",
+    "method": "get",
+    "upload": false,
+    "x": 175,
+    "y": 845,
+    "wires": [
+      [
+        "api-hist-q-fn"
+      ]
+    ]
+  },
+  {
+    "id": "api-hist-q-fn",
+    "type": "function",
+    "z": "tab-tfg-api",
+    "name": "Handle /api/pms/historian/query",
+    "func": "msg.payload = global.get(\"pms\").queryHistorian(msg.req.query || {}); return msg;",
+    "outputs": 1,
+    "x": 460,
+    "y": 845,
+    "wires": [
+      [
+        "api-resp-json"
+      ]
+    ]
+  },
+  {
+    "id": "api-analytics-in",
+    "type": "http in",
+    "z": "tab-tfg-api",
+    "name": "GET /api/pms/analytics",
+    "url": "/api/pms/analytics",
+    "method": "get",
+    "upload": false,
+    "x": 175,
+    "y": 895,
+    "wires": [
+      [
+        "api-analytics-fn"
+      ]
+    ]
+  },
+  {
+    "id": "api-analytics-fn",
+    "type": "function",
+    "z": "tab-tfg-api",
+    "name": "Handle /api/pms/analytics",
+    "func": "msg.payload = global.get(\"pms\").getAnalytics(); return msg;",
+    "outputs": 1,
+    "x": 460,
+    "y": 895,
+    "wires": [
+      [
+        "api-resp-json"
+      ]
+    ]
+  },
+  {
     "id": "api-resp-json",
     "type": "http response",
     "z": "tab-tfg-api",
@@ -1000,7 +1062,7 @@
       "Cache-Control": "no-store"
     },
     "x": 770,
-    "y": 445,
+    "y": 495,
     "wires": []
   },
   {
@@ -1012,7 +1074,7 @@
     "method": "get",
     "upload": false,
     "x": 175,
-    "y": 860,
+    "y": 960,
     "wires": [
       [
         "api-csv-master-fn"
@@ -1027,7 +1089,7 @@
     "func": "msg.payload = global.get(\"pms\").exportMasterCsv(); msg.headers = { \"Content-Type\": \"text/csv; charset=utf-8\", \"Content-Disposition\": \"attachment; filename=\\\"TFG_Vietnam_PMS_Master_Mapping.csv\\\"\" }; return msg;",
     "outputs": 1,
     "x": 460,
-    "y": 860,
+    "y": 960,
     "wires": [
       [
         "api-resp-csv"
@@ -1043,7 +1105,7 @@
     "method": "get",
     "upload": false,
     "x": 175,
-    "y": 915,
+    "y": 1015,
     "wires": [
       [
         "api-csv-sat-fn"
@@ -1058,7 +1120,69 @@
     "func": "msg.payload = global.get(\"pms\").exportSatCsv(); msg.headers = { \"Content-Type\": \"text/csv; charset=utf-8\", \"Content-Disposition\": \"attachment; filename=\\\"TFG_Vietnam_PMS_SAT_Verification.csv\\\"\" }; return msg;",
     "outputs": 1,
     "x": 460,
-    "y": 915,
+    "y": 1015,
+    "wires": [
+      [
+        "api-resp-csv"
+      ]
+    ]
+  },
+  {
+    "id": "api-csv-hist-in",
+    "type": "http in",
+    "z": "tab-tfg-api",
+    "name": "GET /api/pms/historian/export.csv",
+    "url": "/api/pms/historian/export.csv",
+    "method": "get",
+    "upload": false,
+    "x": 175,
+    "y": 1070,
+    "wires": [
+      [
+        "api-csv-hist-fn"
+      ]
+    ]
+  },
+  {
+    "id": "api-csv-hist-fn",
+    "type": "function",
+    "z": "tab-tfg-api",
+    "name": "Handle /api/pms/historian/export.csv",
+    "func": "msg.payload = global.get(\"pms\").exportHistorianCsv(msg.req.query || {}); msg.headers = { \"Content-Type\": \"text/csv; charset=utf-8\", \"Content-Disposition\": \"attachment; filename=\\\"TFG_PMS_Historian_Query.csv\\\"\" }; return msg;",
+    "outputs": 1,
+    "x": 460,
+    "y": 1070,
+    "wires": [
+      [
+        "api-resp-csv"
+      ]
+    ]
+  },
+  {
+    "id": "api-csv-dt-in",
+    "type": "http in",
+    "z": "tab-tfg-api",
+    "name": "GET /api/pms/export/downtime-bm01.csv",
+    "url": "/api/pms/export/downtime-bm01.csv",
+    "method": "get",
+    "upload": false,
+    "x": 175,
+    "y": 1125,
+    "wires": [
+      [
+        "api-csv-dt-fn"
+      ]
+    ]
+  },
+  {
+    "id": "api-csv-dt-fn",
+    "type": "function",
+    "z": "tab-tfg-api",
+    "name": "Handle /api/pms/export/downtime-bm01.csv",
+    "func": "msg.payload = global.get(\"pms\").exportDowntimeBm01Csv(msg.req.query || {}); msg.headers = { \"Content-Type\": \"text/csv; charset=utf-8\", \"Content-Disposition\": \"attachment; filename=\\\"BM-TV-DT-01_PMS_Downtime.csv\\\"\" }; return msg;",
+    "outputs": 1,
+    "x": 460,
+    "y": 1125,
     "wires": [
       [
         "api-resp-csv"
@@ -1073,7 +1197,7 @@
     "statusCode": "200",
     "headers": {},
     "x": 770,
-    "y": 885,
+    "y": 1040,
     "wires": []
   },
   {

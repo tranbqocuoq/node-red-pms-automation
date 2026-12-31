@@ -119,3 +119,65 @@ test('SAT field verification, meter binding, gateway config, SBO breaker and cle
   const satCsv = engine.exportSatCsv();
   assert.ok(satCsv.startsWith('\uFEFF"PMS_Asset_ID"'));
 });
+
+test('Historian query, BM-TV-DT-01 export, and Real-Data Analytics stay empty when unlinked and compute accurately on real data', () => {
+  const engine = new TfgPmsSourceEngine({});
+
+  // Unlinked baseline must be completely empty/null
+  const emptyQ = engine.queryHistorian({});
+  assert.equal(emptyQ.stats.matchCount, 0);
+  assert.equal(emptyQ.stats.kwAvg, null);
+  const emptyAn = engine.getAnalytics();
+  assert.equal(emptyAn.historianSamples, 0);
+  assert.equal(emptyAn.towerComparison.tw1.kw, null);
+  assert.equal(emptyAn.idleMotors.length, 0);
+
+  // Ingest real samples across two timestamps (including 1 idle heavy motor & 1 high TR-5 load)
+  const t1 = new Date('2026-12-31T08:00:00Z').toISOString();
+  const t2 = new Date('2026-12-31T08:20:00Z').toISOString();
+  engine.ingestTelemetry({
+    timestamp: t1,
+    source: 'gw-test',
+    meters: {
+      'PMS-MSB05-M00': { kw: 1650, pf: 0.90, kwh: 1000, thdv: 3.0 },
+      'PMS-TW1-MDB2-F01': { kw: 45, pf: 0.68, kwh: 500 } // 45/315 = 14.3% -> idle motor!
+    }
+  });
+  engine.ingestTelemetry({
+    timestamp: t2,
+    source: 'gw-test',
+    meters: {
+      'PMS-MSB05-M00': { kw: 1850, pf: 0.88, kwh: 1580, thdv: 5.8 }, // >95% TR-5 & THD>5%
+      'PMS-TW1-MDB2-F01': { kw: 48, pf: 0.69, kwh: 515 }
+    }
+  });
+
+  // Query TR-5 overload >= 95%
+  const qOver = engine.queryHistorian({ meterId: 'PMS-MSB05-M00', anomaly: 'TR_OVER_95' });
+  assert.equal(qOver.stats.matchCount, 1);
+  assert.equal(qOver.stats.kwMax, 1850);
+  assert.equal(qOver.stats.thdvMax, 5.8);
+
+  // Query full MSB-05 series -> kWh delta 1580 - 1000 = 580
+  const qAll5 = engine.queryHistorian({ meterId: 'PMS-MSB05-M00' });
+  assert.equal(qAll5.stats.matchCount, 2);
+  assert.equal(qAll5.stats.kwMin, 1650);
+  assert.equal(qAll5.stats.kwMax, 1850);
+  assert.equal(qAll5.stats.estKwh, 580);
+
+  // CSV & BM-TV-DT-01 17-column export
+  const hCsv = engine.exportHistorianCsv({ meterId: 'PMS-MSB05-M00' });
+  assert.ok(hCsv.startsWith('\uFEFF"Timestamp"'));
+  assert.equal(hCsv.trim().split('\n').length, 3);
+
+  const dtCsv = engine.exportDowntimeBm01Csv({});
+  assert.ok(dtCsv.startsWith('\uFEFF"Ma_Phieu"'));
+  assert.equal(dtCsv.split('\n')[0].split(',').length, 17);
+
+  // Analytics: idle heavy motor tracked (20 minutes!) & peak attribution captured
+  const an = engine.getAnalytics();
+  assert.equal(an.idleMotors.length, 1);
+  assert.equal(an.idleMotors[0].tag, 'GH1110');
+  assert.equal(an.idleMotors[0].idleMinutes, 20);
+  assert.ok(an.peakAttribution && an.peakAttribution.totalKw >= 1650);
+});

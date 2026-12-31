@@ -103,7 +103,23 @@ button.line{cursor:pointer}button.line:hover{background:var(--accent-soft)}
 .dot.stale{border:1px dashed var(--warn-fill);border-left-width:5px}.dot.off{border-left-color:var(--dead);color:var(--text-dim)}
 .empty-state{padding:22px 14px;text-align:center;color:var(--text-dim);font-size:12px}
 .gw-form{display:grid;grid-template-columns:1fr 82px 88px;gap:6px;margin:8px 0}
-@media(max-width:1180px){.g3,.g-sld,.g2,.shed{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.stat-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.stat-c{background:var(--bg-base);border:1px solid var(--border);border-radius:5px;padding:8px 10px}
+.stat-c small{display:block;font-size:10px;text-transform:uppercase;color:var(--text-muted)}
+.stat-c b{font:700 16px var(--mono);color:var(--text-main)}
+.calc-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.calc-form label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--text-muted)}
+.calc-form input,.calc-form select{width:100%}
+.res-box{background:var(--bg-base);border:1px solid var(--border);border-left:4px solid var(--cyan);border-radius:6px;padding:9px 11px;display:grid;gap:4px;font-size:12px}
+.res-box.warn{border-left-color:var(--warn-fill);background:var(--warn-soft)}
+.res-box.alarm{border-left-color:var(--alarm);background:var(--alarm-soft)}
+.res-box.ok{border-left-color:var(--ok)}
+.res-box div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.res-box span:first-child{color:var(--text-muted);flex:1;min-width:0}
+.res-box b,.res-box span:last-child{font-family:var(--mono);font-weight:700;text-align:right}
+.res-box b.big{font-size:15.5px}
+#qCanvas{width:100%;height:240px;display:block;background:var(--svg-bg);border:1px solid var(--border);border-radius:6px}
+@media(max-width:1180px){.g3,.g-sld,.g2,.shed{grid-template-columns:minmax(0,1fr)}.kpis,.stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:8px}.sticky-top{position:static}.svg-box.scroll{overflow-x:auto}.svg-box.scroll svg{min-width:760px}}
 #report{display:none}
 @media print{@page{size:A4;margin:12mm}
@@ -150,6 +166,8 @@ button.line{cursor:pointer}button.line:hover{background:var(--accent-soft)}
  <button class="tab-btn" data-tab="pq">📊 Phân tích &amp; Chất lượng điện</button>
  <button class="tab-btn" data-tab="trend">📈 Xu hướng &amp; So sánh</button>
  <button class="tab-btn" data-tab="logs">🔔 Cảnh báo &amp; Checklist <span class="badge" id="tabAlarm">0</span></button>
+ <button class="tab-btn" data-tab="query">🔎 Truy xuất &amp; Báo cáo</button>
+ <button class="tab-btn" data-tab="calc">🧮 Phân tích &amp; Tính toán</button>
 </nav>
 
 <main>
@@ -243,6 +261,127 @@ button.line{cursor:pointer}button.line:hover{background:var(--accent-soft)}
   <div style="max-height:66vh;overflow:auto" id="aList"></div></div>
  <div class="panel"><div class="ph"><span>Checklist Triển khai &amp; FAT/SAT</span><span class="row"><span class="mono c-ok" id="chkText"></span><button class="btn sm" id="chkReset">↺ Đặt lại</button></span></div>
   <div class="pb" style="max-height:66vh;overflow:auto"><div class="bar" style="margin-bottom:10px"><i id="chkBar"></i></div><div id="chkBox"></div></div></div>
+</div></section>
+
+<!-- TAB 9: HISTORIAN QUERY & REPORTS -->
+<section class="tab-pane" id="tab-query"><div class="stack">
+ <div class="panel">
+  <div class="ph"><span>🔎 Truy xuất Lịch sử Đo đạc &amp; Bất thường (Historian Query)</span>
+   <span class="row">
+    <button class="btn sm" data-qrange="1h">1 giờ</button>
+    <button class="btn sm" data-qrange="8h">8 giờ (1 Ca)</button>
+    <button class="btn sm" data-qrange="24h">24 giờ</button>
+    <button class="btn sm" data-qrange="7d">7 ngày</button>
+    <button class="btn sm on" data-qrange="all">Tất cả</button>
+   </span></div>
+  <div class="pb stack" style="gap:10px">
+   <div class="row">
+    <label>Từ <input type="datetime-local" id="qFrom"></label>
+    <label>Đến <input type="datetime-local" id="qTo"></label>
+    <select id="qShift"><option value="ALL">Tất cả Ca</option><option value="CA1">Ca 1 (06–14h)</option><option value="CA2">Ca 2 (14–22h)</option><option value="CA3">Ca 3 (22–06h)</option></select>
+    <select id="qPanel"><option value="ALL">Tất cả Tủ</option><option value="MSB">MSB-01..06</option><option>MDB1</option><option>MDB2</option><option>MDB3</option><option>MDB2-TW2</option><option>MDB3-TW2</option></select>
+    <select id="qMeter"><option value="ALL">Tất cả 35 Đồng hồ</option></select>
+    <select id="qAnom"><option value="NONE">Tất cả mẫu</option><option value="TR_OVER_85">MBA ≥ 85%</option><option value="TR_OVER_95">MBA ≥ 95% (Khẩn)</option><option value="THD_OVER_5">THD_V &gt; 5.0%</option><option value="PF_UNDER_90">PF &lt; 0.90</option><option value="LOAD_OVER_90">Lộ tải ≥ 90%</option></select>
+    <button class="btn on" id="qRunBtn">🔎 Truy xuất</button>
+    <a class="btn ok" id="qCsvBtn" href="/api/pms/historian/export.csv" download="TFG_PMS_Historian_Query.csv">📥 Xuất CSV</a>
+    <a class="btn warn" id="qDtBtn" href="/api/pms/export/downtime-bm01.csv" download="BM-TV-DT-01_PMS_Downtime.csv">📋 Phiếu BM-TV-DT-01</a>
+   </div>
+   <div class="stat-grid">
+    <div class="stat-c"><small>Mẫu khớp / Kho lưu</small><b id="qsCnt">0 / 0</b></div>
+    <div class="stat-c"><small>Min / Avg kW</small><b id="qsAvg">—</b></div>
+    <div class="stat-c"><small>Max / P95 kW</small><b id="qsMax">—</b></div>
+    <div class="stat-c"><small>kVA Max</small><b id="qsKva">—</b></div>
+    <div class="stat-c"><small>PF TB / THD Max</small><b id="qsPq">—</b></div>
+    <div class="stat-c"><small>kWh đoạn / Vượt ngưỡng</small><b id="qsKwh">—</b></div>
+   </div>
+   <canvas id="qCanvas"></canvas>
+  </div>
+ </div>
+ <div class="g2">
+  <div class="panel"><div class="ph"><span>Bảng Dữ liệu Truy xuất (mới nhất trước)</span><span class="badge" id="qRowBadge">0 dòng</span></div>
+   <div class="tw" style="max-height:46vh"><table><thead><tr><th>Thời gian</th><th>Ca</th><th>Đồng hồ</th><th>Tủ</th><th class="num">kW</th><th class="num">kVA</th><th class="num">PF</th><th class="num">THD_V%</th><th class="num">% Tải</th><th>Cờ</th></tr></thead><tbody id="qBody"></tbody></table></div></div>
+  <div class="panel"><div class="ph"><span>Truy vết Sự kiện, Cảnh báo, SBO &amp; SAT trong khoảng lọc</span><span class="badge" id="qEvtBadge">0 sự kiện</span></div>
+   <div class="tw" style="max-height:46vh"><table><thead><tr><th>Giờ</th><th>Mức</th><th>Nguồn</th><th>Nội dung</th><th>XN</th></tr></thead><tbody id="qEvtBody"></tbody></table></div></div>
+ </div>
+</div></section>
+
+<!-- TAB 10: ANALYTICS & ENGINEERING CALCULATORS -->
+<section class="tab-pane" id="tab-calc"><div class="stack">
+ <div class="panel">
+  <div class="ph"><span>📊 A. Phân tích Vận hành Thực tế (Tự tính khi có dữ liệu thực — không gán số giả)</span><button class="btn sm on" id="anRefreshBtn">↻ Làm mới phân tích</button></div>
+  <div class="pb stack" style="gap:10px">
+   <div class="g3">
+    <div class="panel"><div class="ph"><span>So sánh 3 Ca &amp; Load Factor</span></div><div class="tw"><table><thead><tr><th>Ca trực</th><th class="num">Avg kW</th><th class="num">Max kW</th><th class="num">LF %</th></tr></thead><tbody id="anShiftBody"></tbody></table></div></div>
+    <div class="panel"><div class="ph"><span>So sánh Tháp 1 vs Tháp 2</span></div><div class="pb"><div class="spec" id="anTowerSpec" style="margin:0"></div></div></div>
+    <div class="panel"><div class="ph"><span>⚠ Động cơ Chạy Không tải (Idle 3–25%)</span></div><div class="pb" id="anIdleBox"></div></div>
+   </div>
+   <div class="g2">
+    <div class="panel"><div class="ph"><span>🏔 Top Lộ Tải Đóng góp Đỉnh Demand</span><span class="mono c-dim" id="anPeakTime"></span></div><div class="tw"><table><thead><tr><th>Tag / Lộ</th><th>Tủ</th><th class="num">kW</th><th class="num">% Đặt</th><th class="num">PF</th></tr></thead><tbody id="anPeakBody"></tbody></table></div></div>
+    <div class="panel"><div class="ph"><span>⚖️ Đối soát Tổng kWh Thực (MSB vs MDB)</span></div><div class="tw"><table><thead><tr><th>Tuyến</th><th class="num">MSB kWh</th><th class="num">MDB kWh</th><th class="num">ΔkWh (%)</th><th>Đánh giá</th></tr></thead><tbody id="anKwhBody"></tbody></table></div></div>
+   </div>
+  </div>
+ </div>
+
+ <div class="panel">
+  <div class="ph"><span>🧮 B. Bộ 4 Máy tính Kỹ thuật Điện &amp; Chi phí (Độc lập — không ảnh hưởng giá trị đo đồng hồ)</span><span class="badge b-cyan">Chạy ngay trên Bản Source</span></div>
+  <div class="pb g2">
+   <!-- Calculator 1: EVN 3-Band Bill + PF Penalty + Shift-Shifting ROI -->
+   <div class="panel"><div class="ph"><span>1. Hóa đơn EVN 3 Khung giờ, Phạt Cos φ &amp; Dời Ca</span><button class="btn sm" id="c1Pull">📡 Lấy tải thực</button></div><div class="pb">
+    <div class="calc-form">
+     <label>kWh Thấp điểm / tháng <input id="c1Low" type="number" value="450000"></label>
+     <label>kWh Bình thường / tháng <input id="c1Norm" type="number" value="1250000"></label>
+     <label>kWh Cao điểm / tháng <input id="c1High" type="number" value="380000"></label>
+     <label>Cos φ trung bình kỳ <input id="c1Pf" type="number" step="0.01" min="0.5" max="1" value="0.88"></label>
+     <label>VAT (%) <select id="c1Vat"><option value="8">8%</option><option value="10" selected>10%</option></select></label>
+     <label>Dời tải Cao→Thấp (kW) <input id="c1ShiftKw" type="number" value="600"></label>
+     <label>Số giờ dời / ngày <input id="c1ShiftH" type="number" step="0.5" value="4"></label>
+     <label>Số ngày SX / tháng <input id="c1ShiftD" type="number" value="26"></label>
+    </div>
+    <div class="res-box" id="c1Res"></div>
+   </div></div>
+
+   <!-- Calculator 2: Capacitor Bank Sizing & H5/H7 Resonance -->
+   <div class="panel"><div class="ph"><span>2. Tính Tụ bù PFR120 (Qc) &amp; Cộng hưởng Sóng hài H5/H7</span><button class="btn sm" id="c2Pull">📡 Lấy từ MBA</button></div><div class="pb">
+    <div class="calc-form">
+     <label>Chọn MBA tham chiếu <select id="c2Tr"></select></label>
+     <label>Trở kháng ngắn mạch uk (%) <input id="c2Uk" type="number" step="0.1" value="6.0"></label>
+     <label>Công suất tải P (kW) <input id="c2P" type="number" value="1850"></label>
+     <label>Cos φ hiện tại (φ1) <input id="c2Pf1" type="number" step="0.01" min="0.5" max="0.99" value="0.84"></label>
+     <label>Cos φ mục tiêu (φ2) <input id="c2Pf2" type="number" step="0.01" min="0.85" max="0.99" value="0.95"></label>
+     <label>Tụ đang đóng sẵn (kVAr) <input id="c2Qexist" type="number" value="400"></label>
+    </div>
+    <div class="res-box" id="c2Res"></div>
+   </div></div>
+
+   <!-- Calculator 3: 6-MBA Overload & Ku Load Shedding -->
+   <div class="panel"><div class="ph"><span>3. Phân tích Quá tải, Hệ số Ku &amp; Sa thải Tải 6 MBA</span><button class="btn sm" id="c3Pull">📡 Lấy từ MBA</button></div><div class="pb">
+    <div class="calc-form">
+     <label>Chọn MBA (TR.1..TR-6) <select id="c3Tr"></select></label>
+     <label>Tổng công suất đặt (kW) <input id="c3Inst" type="number" value="2330.1"></label>
+     <label>Hệ số đồng thời Ku <input id="c3Ku" type="number" step="0.01" min="0.2" max="1.1" value="0.80"></label>
+     <label>Cos φ vận hành <input id="c3Pf" type="number" step="0.01" min="0.6" max="1.0" value="0.85"></label>
+     <label>Công suất sa thải dự kiến (kW) <input id="c3Shed" type="number" value="350"></label>
+     <label>Ngưỡng tải mục tiêu (%) <input id="c3Target" type="number" value="85"></label>
+    </div>
+    <div class="res-box" id="c3Res"></div>
+   </div></div>
+
+   <!-- Calculator 4: Cable Voltage Drop, Power Loss & CT Ratio Check -->
+   <div class="panel"><div class="ph"><span>4. Tính Sụt áp ΔU%, Tổn thất Cáp ΔP &amp; Kiểm tra Tỷ số CT</span><button class="btn sm" id="c4Pull">📡 Lấy lộ thực</button></div><div class="pb">
+    <div class="calc-form">
+     <label>Chọn lộ đồng hồ mẫu <select id="c4Meter"></select></label>
+     <label>Công suất tải P (kW) <input id="c4P" type="number" value="350"></label>
+     <label>Chiều dài tuyến cáp L (m) <input id="c4Len" type="number" value="85"></label>
+     <label>Tiết diện cáp S (mm²) <select id="c4Sec"><option>6</option><option>10</option><option>16</option><option>25</option><option>35</option><option>50</option><option>70</option><option>95</option><option>120</option><option>150</option><option>185</option><option selected>240</option><option>300</option><option>400</option></select></label>
+     <label>Vật liệu &amp; Số sợi song song <div class="row" style="gap:4px"><select id="c4Mat" style="flex:1"><option value="cu" selected>Đồng (Cu)</option><option value="al">Nhôm (Al)</option></select><input id="c4Par" type="number" min="1" max="8" value="2" style="width:54px"></div></label>
+     <label>Cos φ &amp; Giờ chạy/năm <div class="row" style="gap:4px"><input id="c4Pf" type="number" step="0.01" value="0.88" style="width:68px"><input id="c4Hrs" type="number" value="5500" style="flex:1"></div></label>
+     <label>Tỷ số CT sơ cấp (A / 5A) <select id="c4Ct"><option>100</option><option>200</option><option>300</option><option>400</option><option>600</option><option selected>800</option><option>1000</option><option>1200</option><option>2500</option><option>3000</option><option>4000</option><option>5000</option><option>6000</option></select></label>
+     <label>Đơn giá điện TB (đ/kWh) <input id="c4Price" type="number" value="2050"></label>
+    </div>
+    <div class="res-box" id="c4Res"></div>
+   </div></div>
+  </div>
+ </div>
 </div></section>
 </main>
 </div>
@@ -1196,28 +1335,413 @@ function buildReport() {
     <div style="margin-top:24px;display:flex;justify-content:space-between"><span>Trưởng ca: ____________________</span><span>Kỹ sư điện: ____________________</span></div>`;
 }
 
+// ===== TAB 9: HISTORIAN QUERY & REPORTS =====
+let lastQRev = "", lastQSeries = [];
+function toLocalInput(ms) {
+  const d = new Date(ms - new Date().getTimezoneOffset() * 60000);
+  return d.toISOString().slice(0, 16);
+}
+function buildQueryParams() {
+  const p = new URLSearchParams();
+  const f = $("qFrom").value, t = $("qTo").value;
+  if (f) p.set("from", new Date(f).toISOString());
+  if (t) p.set("to", new Date(t).toISOString());
+  if ($("qShift").value !== "ALL") p.set("shift", $("qShift").value);
+  if ($("qPanel").value !== "ALL") p.set("panel", $("qPanel").value);
+  if ($("qMeter").value !== "ALL") p.set("meterId", $("qMeter").value);
+  if ($("qAnom").value !== "NONE") p.set("anomaly", $("qAnom").value);
+  return p.toString();
+}
+function drawQueryChart(series) {
+  lastQSeries = series || [];
+  const c = $("qCanvas"), W = c.clientWidth, H = c.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (!W) return;
+  if (c.width !== Math.round(W * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const pts = lastQSeries.filter(x => x.kw !== null && x.kw !== undefined);
+  if (pts.length < 2) {
+    g.fillStyle = css("var(--text-dim)"); g.font = "12.5px sans-serif"; g.textAlign = "center";
+    g.fillText("Chưa đủ mẫu dữ liệu thực khớp bộ lọc (cần ≥ 2 mẫu) — biểu đồ sẽ tự vẽ khi đồng hồ gửi dữ liệu vào Historian.", W / 2, H / 2);
+    return;
+  }
+  const vals = pts.map(x => Number(x.kw));
+  const max = Math.max(10, ...vals) * 1.12;
+  const L = 56, R = 14, T = 14, B = 24;
+  const X = i => L + (i / (pts.length - 1)) * (W - L - R);
+  const Y = v => T + (1 - v / max) * (H - T - B);
+  g.font = "10px monospace"; g.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const v = max * i / 4;
+    g.strokeStyle = css("var(--grid)"); g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke();
+    g.fillStyle = css("var(--text-dim)"); g.textAlign = "right"; g.fillText(v.toFixed(max < 20 ? 1 : 0) + " kW", L - 6, Y(v) + 3);
+  }
+  g.fillStyle = css("var(--cyan)"); g.globalAlpha = 0.12;
+  g.beginPath(); g.moveTo(X(0), Y(0));
+  pts.forEach((p, i) => g.lineTo(X(i), Y(p.kw)));
+  g.lineTo(X(pts.length - 1), Y(0)); g.closePath(); g.fill();
+  g.globalAlpha = 1;
+  g.strokeStyle = css("var(--cyan)"); g.lineWidth = 2; g.beginPath();
+  pts.forEach((p, i) => i ? g.lineTo(X(i), Y(p.kw)) : g.moveTo(X(i), Y(p.kw)));
+  g.stroke();
+  // Time axis labels (start, mid, end)
+  g.fillStyle = css("var(--text-dim)"); g.textAlign = "center";
+  [0, Math.floor((pts.length - 1) / 2), pts.length - 1].forEach(idx => {
+    const lbl = new Date(pts[idx].ts).toLocaleTimeString("vi-VN", { hour12: false });
+    g.fillText(lbl, Math.max(L + 20, Math.min(W - R - 20, X(idx))), H - 6);
+  });
+}
+async function runHistorianQuery(force = true) {
+  const rev = `${SNAP.historianCount || 0}:${SNAP.alarmRev || 0}`;
+  if (!force && rev === lastQRev) return;
+  lastQRev = rev;
+  const qs = buildQueryParams();
+  $("qCsvBtn").href = "/api/pms/historian/export.csv" + (qs ? "?" + qs : "");
+  $("qDtBtn").href = "/api/pms/export/downtime-bm01.csv" + (qs ? "?" + qs : "");
+  const res = await api("/api/pms/historian/query" + (qs ? "?" + qs : ""));
+  if (!res.ok || !res.data) return;
+  const { stats, rows, chartSeries, events } = res.data;
+  setText($("qsCnt"), `${fmt(stats.matchCount)} / ${fmt(stats.totalStored)}`);
+  setText($("qsAvg"), stats.kwAvg !== null ? `${fmt(stats.kwMin, 1)} / ${fmt(stats.kwAvg, 1)} kW` : "—");
+  setText($("qsMax"), stats.kwMax !== null ? `${fmt(stats.kwMax, 1)} / ${fmt(stats.kwP95, 1)} kW` : "—");
+  setText($("qsKva"), stats.kvaMax !== null ? `${fmt(stats.kvaMax, 1)} kVA` : "—");
+  setText($("qsPq"), (stats.pfAvg !== null || stats.thdvMax !== null) ? `${fmt(stats.pfAvg, 3)} / ${stats.thdvMax !== null ? stats.thdvMax.toFixed(1) + "%" : "—"}` : "—");
+  setText($("qsKwh"), `${stats.estKwh !== null ? fmt(stats.estKwh, 2) + " kWh" : "—"} / ${fmt(stats.exceedanceMinutes, 1)} p`);
+  drawQueryChart(chartSeries);
+
+  setText($("qRowBadge"), `${rows.length} dòng`);
+  setHTML($("qBody"), rows.length ? rows.map(r => {
+    const tStr = new Date(r.ts).toLocaleString("vi-VN", { hour12: false });
+    const pct = r.trLoadPct !== null ? r.trLoadPct : r.loadPct;
+    return `<tr><td class="mono">${esc(tStr)}</td><td class="mono">${esc(r.shift)}</td><td class="mono"><b>${esc(r.tag)}</b> <span class="c-dim">${esc(r.meterId)}</span></td><td class="mono">${esc(r.panel)}</td>
+      <td class="num">${fmt(r.kw, 1)}</td><td class="num">${fmt(r.kva, 1)}</td>
+      <td class="num ${r.pf !== null && r.pf < 0.9 ? "c-warn" : ""}">${fmt(r.pf, 2)}</td>
+      <td class="num ${r.thdv !== null && r.thdv > 5 ? "c-alarm" : ""}">${r.thdv !== null ? r.thdv.toFixed(1) + "%" : "—"}</td>
+      <td class="num ${cls(pct)}">${pct !== null ? pct.toFixed(1) + "%" : "—"}</td>
+      <td>${r.flag ? `<span class="badge b-warn">${esc(r.flag)}</span>` : '<span class="c-dim">—</span>'}</td></tr>`;
+  }).join("") : `<tr><td colspan="10" class="empty-state">Chưa có bản ghi Historian thực tế phù hợp bộ lọc (0/${stats.totalStored} mẫu).</td></tr>`);
+
+  setText($("qEvtBadge"), `${events.length} sự kiện`);
+  setHTML($("qEvtBody"), events.length ? events.map(a => `<tr><td class="mono">${esc(a.time || "")}</td>
+    <td><span class="badge ${a.sev === "ALARM" ? "b-alarm" : a.sev === "WARN" ? "b-warn" : "b-cyan"}">${esc(a.pri || "EVT")}</span></td>
+    <td class="mono">${esc(a.source)}</td><td>${esc(a.message)}</td>
+    <td>${a.ack ? '<span class="c-ok">Đã XN</span>' : '<span class="c-warn">Chưa</span>'}</td></tr>`).join("")
+    : `<tr><td colspan="5" class="empty-state">Không có sự kiện / cảnh báo trong khoảng lọc.</td></tr>`);
+}
+function mountQuery() {
+  $("qMeter").innerHTML = `<option value="ALL">Tất cả ${SNAP.meters.length} Đồng hồ</option>` +
+    SNAP.meters.map(m => `<option value="${m.id}">${m.tag} — ${m.panel} (${m.id})</option>`).join("");
+  document.querySelectorAll("[data-qrange]").forEach(btn => btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-qrange]").forEach(b => b.classList.toggle("on", b === btn));
+    const r = btn.dataset.qrange, now = Date.now();
+    const span = { "1h": 3600e3, "8h": 8 * 3600e3, "24h": 24 * 3600e3, "7d": 7 * 86400e3 }[r];
+    if (span) { $("qFrom").value = toLocalInput(now - span); $("qTo").value = toLocalInput(now); }
+    else { $("qFrom").value = ""; $("qTo").value = ""; }
+    runHistorianQuery(true);
+  }));
+  ["qShift", "qPanel", "qMeter", "qAnom"].forEach(id => $(id).addEventListener("change", () => runHistorianQuery(true)));
+  $("qRunBtn").addEventListener("click", () => runHistorianQuery(true));
+}
+
+// ===== TAB 10: ANALYTICS & 4 ENGINEERING CALCULATORS =====
+let lastAnRev = "";
+async function patchAnalytics(force = false) {
+  const rev = `${SNAP.historianCount || 0}:${SNAP.totals.onlineMeters}:${SNAP.lastIngestAt || ""}`;
+  if (!force && rev === lastAnRev) return;
+  lastAnRev = rev;
+  const res = await api("/api/pms/analytics");
+  if (!res.ok || !res.data) return;
+  const d = res.data;
+
+  // 1. Shift comparison
+  setHTML($("anShiftBody"), d.shiftComparison.map(s => `<tr>
+    <td><b>${esc(s.label)}</b> <span class="c-dim mono">(${s.samples})</span></td>
+    <td class="num ${s.avgKw === null ? "c-dim" : ""}">${fmt(s.avgKw, 1)}</td>
+    <td class="num ${s.maxKw === null ? "c-dim" : ""}">${fmt(s.maxKw, 1)}</td>
+    <td class="num ${s.loadFactor === null ? "c-dim" : s.loadFactor < 60 ? "c-warn" : "c-ok"}">${s.loadFactor !== null ? s.loadFactor.toFixed(1) + "%" : "—"}</td>
+  </tr>`).join(""));
+
+  // 2. Tower 1 vs Tower 2
+  const fmtTw = (x, wait) => x.linkedCount > 0 ? `${fmt(x.kw, 1)} kW • ${fmt(x.kva, 1)} kVA • PF ${fmt(x.avgPf, 2)}` : wait;
+  const tw1 = d.towerComparison.tw1, tw2 = d.towerComparison.tw2, sk = d.towerComparison.siloAndKiosk;
+  const diffStr = (tw1.kw !== null && tw2.kw !== null)
+    ? `${(tw1.kw - tw2.kw >= 0 ? "+" : "")}${fmt(tw1.kw - tw2.kw, 1)} kW (${tw1.kw > tw2.kw ? "TW1 cao hơn" : tw2.kw > tw1.kw ? "TW2 cao hơn" : "Cân bằng"})`
+    : "— (cần dữ liệu cả 2 tháp)";
+  setHTML($("anTowerSpec"), [
+    ["Tháp 1 (TR.1 + TR.2)", fmtTw(tw1, "Chờ dữ liệu MSB-01/02")],
+    ["Tháp 2 (TR.3 + TR.4)", fmtTw(tw2, "Chờ dữ liệu MSB-03/04")],
+    ["Silo & Kiosk (TR-5 + TR-6)", fmtTw(sk, "Chờ dữ liệu MSB-05/06")],
+    ["Chênh lệch TW1 vs TW2", diffStr],
+    ["Kho mẫu thực (Historian)", `${fmt(d.historianSamples)} mẫu`]
+  ].map(r => `<div><span>${r[0]}</span><span>${esc(r[1])}</span></div>`).join(""));
+
+  // 3. Idle heavy motors
+  setHTML($("anIdleBox"), d.idleMotors.length
+    ? d.idleMotors.map(x => `<div class="line"><span><b class="mono">${esc(x.tag)}</b> <span class="c-dim">${esc(x.panel)}</span><br><small class="c-dim">${esc(x.name)}</small></span><span class="mono c-warn">${fmt(x.kw, 1)} kW (${x.pct}%) • ${x.idleMinutes}p</span></div>`).join("")
+    : `<div class="empty-state" style="padding:14px">Chưa phát hiện động cơ tải nặng chạy non tải (3–25% Pđm hoặc PF &lt; 0.72). Tự động theo dõi khi có dữ liệu thực.</div>`);
+
+  // 4. Peak demand attribution
+  const peak = d.peakAttribution;
+  const peakRows = peak && peak.heavyTop && peak.heavyTop.length ? peak.heavyTop
+    : peak && peak.msbTop && peak.msbTop.length ? peak.msbTop
+    : (d.liveTopHeavy || []);
+  setText($("anPeakTime"), peak ? `Đỉnh ${fmt(peak.totalKw, 1)} kW lúc ${new Date(peak.capturedAt).toLocaleTimeString("vi-VN", { hour12: false })}` : "Chờ đỉnh thực");
+  setHTML($("anPeakBody"), peakRows.length
+    ? peakRows.map(r => `<tr><td class="mono"><b>${esc(r.tag)}</b> <span class="c-dim">${esc(r.name)}</span></td><td class="mono">${esc(r.panel)}</td><td class="num">${fmt(r.kw, 1)}</td><td class="num ${cls(r.pct)}">${fmt(r.pct, 1)}%</td><td class="num">${fmt(r.pf, 2)}</td></tr>`).join("")
+    : `<tr><td colspan="5" class="empty-state">Chờ dữ liệu thực từ đồng hồ MSB/MDB để phân bổ tỷ trọng đỉnh Demand 15'.</td></tr>`);
+
+  // 5. Real kWh reconciliation
+  setHTML($("anKwhBody"), d.kwhReconciliation.map(r => `<tr>
+    <td class="mono">${esc(r.route)}</td>
+    <td class="num ${r.msbKwh === null ? "c-dim" : ""}">${fmt(r.msbKwh, 1)}</td>
+    <td class="num ${r.mdbKwh === null ? "c-dim" : ""}">${fmt(r.mdbKwh, 1)}</td>
+    <td class="num ${r.diffPct === null ? "c-dim" : r.status === "CHECK" ? "c-warn" : "c-ok"}">${r.diffKwh !== null ? `${fmt(r.diffKwh, 1)} (${r.diffPct.toFixed(2)}%)` : "—"}</td>
+    <td><span class="badge ${r.status === "OK" ? "b-ok" : r.status === "CHECK" ? "b-warn" : ""}">${r.status === "OK" ? "OK <3%" : r.status === "CHECK" ? "CHECK >3%" : "CHỜ 2 ĐẦU"}</span></td>
+  </tr>`).join(""));
+}
+
+function calcEvn() {
+  const tf = (SNAP && SNAP.config && SNAP.config.tariff) || { low: 1100, norm: 1685, high: 3076 };
+  const low = Math.max(0, Number($("c1Low").value) || 0);
+  const norm = Math.max(0, Number($("c1Norm").value) || 0);
+  const high = Math.max(0, Number($("c1High").value) || 0);
+  const pf = Math.min(1, Math.max(0.4, Number($("c1Pf").value) || 0.9));
+  const vat = Number($("c1Vat").value) || 10;
+  const shKw = Math.max(0, Number($("c1ShiftKw").value) || 0);
+  const shH = Math.max(0, Number($("c1ShiftH").value) || 0);
+  const shD = Math.max(0, Number($("c1ShiftD").value) || 0);
+
+  const totKwh = low + norm + high;
+  const cLow = low * tf.low, cNorm = norm * tf.norm, cHigh = high * tf.high;
+  const energySub = cLow + cNorm + cHigh;
+  const kPct = pf < 0.90 ? (0.90 / pf - 1) * 100 : 0;
+  const qPen = energySub * (kPct / 100);
+  const sub = energySub + qPen;
+  const vatAmt = sub * (vat / 100);
+  const grand = sub + vatAmt;
+  const unitAvg = totKwh > 0 ? grand / totKwh : 0;
+  const shiftKwh = shKw * shH * shD;
+  const saveMo = shiftKwh * Math.max(0, tf.high - tf.low) * (1 + vat / 100);
+  const saveYr = saveMo * 12;
+
+  setHTML($("c1Res"), `
+    <div class="rl"><span>Biểu giá EVN đang áp dụng (Thấp / BT / Cao)</span><b>${fmt(tf.low)} / ${fmt(tf.norm)} / ${fmt(tf.high)} đ</b></div>
+    <div class="rl"><span>Tổng sản lượng / Tiền điện năng (chưa VAT)</span><b>${fmt(totKwh, 0)} kWh • ${fmt(energySub, 0)} đ</b></div>
+    <div class="rl"><span>Phạt Cos φ (TT 15/2014/BCT, k = ${kPct.toFixed(2)}%)</span><b class="${kPct > 0 ? "c-alarm" : "c-ok"}">${kPct > 0 ? "+" + fmt(qPen, 0) + " đ" : "0 đ (Đạt ≥ 0.90)"}</b></div>
+    <div class="rl"><span>Thuế VAT (${vat}%)</span><b>${fmt(vatAmt, 0)} đ</b></div>
+    <div class="rl"><span>TỔNG HÓA ĐƠN THÁNG (gồm VAT)</span><b class="big c-cyan">${fmt(grand, 0)} đ</b></div>
+    <div class="rl"><span>Đơn giá bình quân thực trả</span><b>${fmt(unitAvg, 0)} đ/kWh</b></div>
+    <div class="rl"><span>Tiết kiệm dời ${fmt(shKw)} kW (${fmt(shiftKwh)} kWh/tháng) Cao→Thấp</span><b class="c-ok">${fmt(saveMo, 0)} đ/tháng (${fmt(saveYr / 1e6, 1)} tr/năm)</b></div>`);
+}
+
+function calcCap() {
+  const tr = SNAP.transformers.find(x => x.id === $("c2Tr").value) || SNAP.transformers[0];
+  const uk = Math.max(1, Number($("c2Uk").value) || 6.0);
+  const P = Math.max(0, Number($("c2P").value) || 0);
+  const pf1 = Math.min(0.999, Math.max(0.35, Number($("c2Pf1").value) || 0.84));
+  const pf2 = Math.min(0.999, Math.max(0.5, Number($("c2Pf2").value) || 0.95));
+  const qExist = Math.max(0, Number($("c2Qexist").value) || 0);
+
+  const tan1 = Math.tan(Math.acos(pf1)), tan2 = Math.tan(Math.acos(pf2));
+  const qc = Math.max(0, P * (tan1 - tan2));
+  const stepSize = tr.kvarMax / tr.stepsTotal;
+  const stepsAdd = Math.ceil(qc / stepSize);
+  const qTotal = qExist + qc;
+  const capPct = (qTotal / tr.kvarMax) * 100;
+
+  const s1 = P / pf1, s2 = P / pf2;
+  const i1 = (s1 * 1000) / (Math.sqrt(3) * 400), i2 = (s2 * 1000) / (Math.sqrt(3) * 400);
+  const pct1 = (s1 / tr.kva) * 100, pct2 = (s2 / tr.kva) * 100;
+
+  const ssc = tr.kva / (uk / 100);
+  const hr = qTotal > 0 ? Math.sqrt(ssc / qTotal) : Infinity;
+  const fr = Number.isFinite(hr) ? hr * 50 : Infinity;
+  let resCls = "c-ok", resMsg = "AN TOÀN — xa bậc hài H5 (250 Hz) & H7 (350 Hz)";
+  if (hr >= 4.5 && hr <= 5.5) { resCls = "c-alarm"; resMsg = "⛔ NGUY HIỂM CỘNG HƯỞNG H5 (250 Hz) — bắt buộc cuộn kháng lọc 7% (189 Hz)!"; }
+  else if (hr >= 6.5 && hr <= 7.5) { resCls = "c-alarm"; resMsg = "⛔ NGUY HIỂM CỘNG HƯỞNG H7 (350 Hz) — dùng kháng 7% hoặc đổi cấp tụ!"; }
+  else if ((hr >= 10.5 && hr <= 11.5) || (hr >= 12.5 && hr <= 13.5)) { resCls = "c-warn"; resMsg = "⚠ Gần bậc hài H11/H13 — kiểm tra THD_V thực trên PFR120."; }
+
+  setHTML($("c2Res"), `
+    <div class="rl"><span>Công suất bù cần thêm Qc</span><b class="big c-cyan">${fmt(qc, 1)} kVAr (${stepsAdd} cấp × ${fmt(stepSize, 1)} kVAr)</b></div>
+    <div class="rl"><span>Tổng tụ đóng (${fmt(qTotal, 0)} / ${fmt(tr.kvarMax, 0)} kVAr PFR120)</span><b class="${capPct > 100 ? "c-alarm" : "c-ok"}">${capPct.toFixed(1)}% ${capPct > 100 ? "(Vượt tủ tụ hiện hữu!)" : "(Đủ dung lượng)"}</b></div>
+    <div class="rl"><span>Dòng tải 400V giảm từ I₁ → I₂</span><b>${fmt(i1, 0)} A → ${fmt(i2, 0)} A <span class="c-ok">(−${fmt(i1 - i2, 0)} A)</span></b></div>
+    <div class="rl"><span>Tải ${tr.id} (${fmt(tr.kva)} kVA) giảm từ</span><b>${pct1.toFixed(1)}% → <span class="${cls(pct2)}">${pct2.toFixed(1)}%</span></b></div>
+    <div class="rl"><span>Công suất ngắn mạch Ssc (uk=${uk}%) &amp; Bậc cộng hưởng hr</span><b>${fmt(ssc, 0)} kVA • hr = ${Number.isFinite(hr) ? hr.toFixed(2) + " (" + fmt(fr, 0) + " Hz)" : "∞"}</b></div>
+    <div class="rl"><span>Đánh giá cộng hưởng sóng hài</span><b class="${resCls}">${resMsg}</b></div>`);
+}
+
+function calcTr() {
+  const tr = SNAP.transformers.find(x => x.id === $("c3Tr").value) || SNAP.transformers[0];
+  const pInst = Math.max(0, Number($("c3Inst").value) || 0);
+  const ku = Math.max(0.05, Number($("c3Ku").value) || 0.8);
+  const pf = Math.min(1, Math.max(0.4, Number($("c3Pf").value) || 0.85));
+  const shed = Math.max(0, Number($("c3Shed").value) || 0);
+  const target = Math.min(100, Math.max(30, Number($("c3Target").value) || 85));
+
+  const p0 = pInst * ku, s0 = p0 / pf, pct0 = (s0 / tr.kva) * 100;
+  const p1 = Math.max(0, p0 - shed), s1 = p1 / pf, pct1 = (s1 / tr.kva) * 100;
+  const iN = (tr.kva * 1000) / (Math.sqrt(3) * 400);
+  const i0 = (s0 * 1000) / (Math.sqrt(3) * 400), i1 = (s1 * 1000) / (Math.sqrt(3) * 400);
+  const pMaxTarget = tr.kva * (target / 100) * pf;
+  const reqShed = Math.max(0, p0 - pMaxTarget);
+  const pfReq = p0 / (tr.kva * (target / 100));
+
+  setHTML($("c3Res"), `
+    <div class="rl"><span>Phụ tải tính toán trước sa thải (P₀ = Pđặt × Ku)</span><b>${fmt(p0, 1)} kW • ${fmt(s0, 1)} kVA • ${fmt(i0, 0)}/${fmt(iN, 0)} A</b></div>
+    <div class="rl"><span>% Mang tải ${tr.id} (${fmt(tr.kva)} kVA) TRƯỚC sa thải</span><b class="big ${cls(pct0)}">${pct0.toFixed(1)}%</b></div>
+    <div class="rl"><span>% Mang tải SAU sa thải ${fmt(shed, 0)} kW (${fmt(p1, 1)} kW, ${fmt(i1, 0)} A)</span><b class="big ${cls(pct1)}">${pct1.toFixed(1)}% ${pct1 <= target ? "✅ ĐẠT" : "⚠ CHƯA ĐẠT"}</b></div>
+    <div class="rl"><span>Cần sa thải tối thiểu để đưa về ≤ ${target}%</span><b class="${reqShed > 0 ? "c-warn" : "c-ok"}">${reqShed > 0 ? fmt(reqShed, 1) + " kW" : "0 kW (Đang trong ngưỡng)"}</b></div>
+    <div class="rl"><span>Phương án chỉ bù Cos φ (không cắt tải)</span><b>${pfReq <= pf ? "Đã đạt" : pfReq <= 0.98 ? `Cần nâng Cos φ lên ≥ ${pfReq.toFixed(2)}` : "⛔ Bắt buộc sa thải tải (bù PF không đủ)"}</b></div>`);
+}
+
+function calcCableCt() {
+  const P = Math.max(0, Number($("c4P").value) || 0);
+  const L = Math.max(1, Number($("c4Len").value) || 50);
+  const S = Math.max(1.5, Number($("c4Sec").value) || 240);
+  const mat = $("c4Mat").value;
+  const par = Math.max(1, Number($("c4Par").value) || 1);
+  const pf = Math.min(1, Math.max(0.4, Number($("c4Pf").value) || 0.88));
+  const hrs = Math.max(0, Number($("c4Hrs").value) || 5500);
+  const ctPri = Math.max(10, Number($("c4Ct").value) || 800);
+  const price = Math.max(0, Number($("c4Price").value) || 2050);
+
+  const U = 400, sinPhi = Math.sqrt(Math.max(0, 1 - pf * pf));
+  const I = (P * 1000) / (Math.sqrt(3) * U * pf);
+  const rho = mat === "cu" ? 0.0225 : 0.036; // Ohm.mm2/m at 75 degC (XLPE)
+  const R = (rho * L) / (S * par);
+  const X = (0.00008 * L) / par;
+  const dU = Math.sqrt(3) * I * (R * pf + X * sinPhi);
+  const dUpct = (dU / U) * 100;
+  const dP = (3 * I * I * R) / 1000;
+  const lossKwh = dP * hrs;
+  const lossVnd = lossKwh * price;
+  const ctPct = (I / ctPri) * 100;
+  const iSec = (I / ctPri) * 5;
+
+  const duCls = dUpct > 5 ? "c-alarm" : dUpct > 3 ? "c-warn" : "c-ok";
+  const duLbl = dUpct > 5 ? "⛔ VƯỢT IEC 60364 (>5%)" : dUpct > 3 ? "⚠ Đạt động lực (3–5%)" : "✅ Tốt (≤3%)";
+  const ctCls = ctPct > 105 ? "c-alarm" : ctPct < 20 ? "c-warn" : "c-ok";
+  const ctLbl = ctPct > 105 ? "⛔ QUÁ TẢI CT (>105%)" : ctPct < 20 ? "⚠ Non tải CT (<20% — giảm chính xác)" : "✅ Tối ưu (20–100%)";
+
+  setHTML($("c4Res"), `
+    <div class="rl"><span>Dòng tải 3 pha I (400V) / Dòng trên mỗi sợi cáp</span><b>${fmt(I, 1)} A • ${fmt(I / par, 1)} A/sợi (${par}×${S}mm² ${mat.toUpperCase()})</b></div>
+    <div class="rl"><span>Sụt áp ΔU / ΔU% (IEC 60364-5-52)</span><b class="big ${duCls}">${dU.toFixed(2)} V (${dUpct.toFixed(2)}%) — ${duLbl}</b></div>
+    <div class="rl"><span>Tổn thất nhiệt trên cáp ΔP (ở 75°C)</span><b>${dP.toFixed(2)} kW (${P > 0 ? (dP / P * 100).toFixed(2) : "0.00"}% tải)</b></div>
+    <div class="rl"><span>Tổn thất điện năng / Chi phí 1 năm (${fmt(hrs)} h)</span><b class="c-warn">${fmt(lossKwh, 0)} kWh/năm • ${fmt(lossVnd / 1e6, 2)} triệu đ/năm</b></div>
+    <div class="rl"><span>Kiểm tra Tỷ số CT ${ctPri}/5A (I₂ = ${iSec.toFixed(2)} A)</span><b class="${ctCls}">${ctPct.toFixed(1)}% Iđm — ${ctLbl}</b></div>`);
+}
+
+function mountCalc() {
+  $("anRefreshBtn").addEventListener("click", () => patchAnalytics(true));
+
+  // Populate TR selects for Calc 2 & Calc 3
+  const trOpts = SNAP.transformers.map(tr => `<option value="${tr.id}">${tr.id} (${tr.msbId}) — ${fmt(tr.kva)} kVA / ${fmt(tr.kvarMax)} kVAr</option>`).join("");
+  $("c2Tr").innerHTML = trOpts;
+  $("c3Tr").innerHTML = trOpts;
+  $("c3Tr").value = "TR-5";
+
+  // Populate Meter select for Calc 4
+  $("c4Meter").innerHTML = SNAP.meters.map(m => `<option value="${m.id}">${m.tag} — ${esc(m.name)} (${m.ratedKw} kW, CT ${m.ct})</option>`).join("");
+  const defM = SNAP.meters.find(m => m.id === "PMS-TW1-MDB3-F01") || SNAP.meters[0];
+  if (defM) $("c4Meter").value = defM.id;
+
+  // Bind reactive recalculations
+  ["c1Low", "c1Norm", "c1High", "c1Pf", "c1Vat", "c1ShiftKw", "c1ShiftH", "c1ShiftD"].forEach(id => $(id).addEventListener("input", calcEvn));
+  ["c2Tr", "c2Uk", "c2P", "c2Pf1", "c2Pf2", "c2Qexist"].forEach(id => $(id).addEventListener("input", calcCap));
+  ["c3Inst", "c3Ku", "c3Pf", "c3Shed", "c3Target"].forEach(id => $(id).addEventListener("input", calcTr));
+  $("c3Tr").addEventListener("change", () => {
+    const tr = SNAP.transformers.find(x => x.id === $("c3Tr").value);
+    if (tr) {
+      const m = meterById(msbMeterId(tr.msbId));
+      $("c3Inst").value = tr.id === "TR-5" ? 2330.1 : (m ? m.ratedKw : Math.round(tr.kva * 0.85));
+    }
+    calcTr();
+  });
+  ["c4P", "c4Len", "c4Sec", "c4Mat", "c4Par", "c4Pf", "c4Hrs", "c4Ct", "c4Price"].forEach(id => $(id).addEventListener("input", calcCableCt));
+  $("c4Meter").addEventListener("change", () => {
+    const m = meterById($("c4Meter").value);
+    if (m) {
+      $("c4P").value = m.ratedKw;
+      const pri = parseInt(String(m.ct || "").split("/")[0], 10);
+      if (pri > 0) {
+        if (![...$("c4Ct").options].some(o => Number(o.value) === pri)) {
+          const opt = document.createElement("option"); opt.value = String(pri); opt.textContent = String(pri); $("c4Ct").appendChild(opt);
+        }
+        $("c4Ct").value = String(pri);
+      }
+    }
+    calcCableCt();
+  });
+
+  // Live pull buttons (strictly read real linked telemetry on demand — never overwrite meter state)
+  $("c1Pull").addEventListener("click", () => {
+    const kw = SNAP.totals.kw;
+    if (kw === null) return toast("Chưa có dữ liệu kW thực từ các đồng hồ MSB — hãy giữ thông số ước tính để mô phỏng.", "warn");
+    // Extrapolate monthly 30-day consumption using real live total kW (6h low, 13h norm, 5h high)
+    $("c1Low").value = Math.round(kw * 6 * 30);
+    $("c1Norm").value = Math.round(kw * 13 * 30);
+    $("c1High").value = Math.round(kw * 5 * 30);
+    if (SNAP.totals.pf !== null) $("c1Pf").value = SNAP.totals.pf.toFixed(2);
+    calcEvn();
+    toast(`Đã quy đổi từ tải thực ${fmt(kw, 1)} kW (ước tính 30 ngày).`, "ok");
+  });
+  $("c2Pull").addEventListener("click", () => {
+    const trId = $("c2Tr").value, s = SNAP.trStates[trId];
+    if (!s || !s.comm || s.kw === null) return toast(`${trId} chưa có dữ liệu thực (CHỜ LIÊN KẾT).`, "warn");
+    $("c2P").value = s.kw.toFixed(1);
+    if (s.pf !== null) $("c2Pf1").value = s.pf.toFixed(2);
+    if (s.kvarOn !== null) $("c2Qexist").value = Math.round(s.kvarOn);
+    calcCap();
+    toast(`Đã lấy số liệu thực của ${trId}: ${fmt(s.kw, 1)} kW, PF ${fmt(s.pf, 2)}.`, "ok");
+  });
+  $("c3Pull").addEventListener("click", () => {
+    const trId = $("c3Tr").value, s = SNAP.trStates[trId];
+    if (!s || !s.comm || s.kw === null) return toast(`${trId} chưa có dữ liệu thực (CHỜ LIÊN KẾT).`, "warn");
+    $("c3Inst").value = s.kw.toFixed(1);
+    $("c3Ku").value = "1.00";
+    if (s.pf !== null) $("c3Pf").value = s.pf.toFixed(2);
+    calcTr();
+    toast(`Đã lấy tải thực của ${trId}: ${fmt(s.kw, 1)} kW (Ku = 1.00).`, "ok");
+  });
+  $("c4Pull").addEventListener("click", () => {
+    const m = meterById($("c4Meter").value), t = m && SNAP.tel[m.id];
+    if (!t || !t.comm || t.kw === null) return toast(`${m ? m.tag : "Lộ này"} chưa có dữ liệu thực (CHỜ LIÊN KẾT).`, "warn");
+    $("c4P").value = t.kw.toFixed(1);
+    if (t.pf !== null) $("c4Pf").value = t.pf.toFixed(2);
+    calcCableCt();
+    toast(`Đã lấy số đo thực từ ${m.tag}: ${fmt(t.kw, 1)} kW, PF ${fmt(t.pf, 2)}.`, "ok");
+  });
+
+  // Initial calculation render
+  calcEvn(); calcCap(); calcTr(); calcCableCt();
+}
+
 const PATCHERS = {
   ovw: patchOverview,
   sld: () => { patchSLD(); patchInspector(); patchShed(); patchFeeders(); },
   net: patchNet, master: patchMaster, demand: patchDemand, pq: patchPQ, trend: patchTrend,
-  logs: () => { patchAlarms(); patchChecklist(); }
+  logs: () => { patchAlarms(); patchChecklist(); },
+  query: () => { runHistorianQuery(false); },
+  calc: () => { patchAnalytics(false); calcEvn(); }
 };
 function patch() { if (!SNAP || !mounted) return; patchHeader(); PATCHERS[ui.tab](); }
 function goTab(tab) {
   ui.tab = tab;
   document.querySelectorAll(".tab-btn").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
   document.querySelectorAll(".tab-pane").forEach(x => x.classList.toggle("active", x.id === "tab-" + tab));
-  window.scrollTo(0, 0); patch();
+  window.scrollTo(0, 0);
+  if (tab === "query") runHistorianQuery(true);
+  if (tab === "calc") patchAnalytics(true);
+  patch();
 }
 
 function mountAll() {
-  mountSLD(); mountOverview(); mountInspector(); mountFeeders(); mountShed(); mountPQ(); mountNet(); mountMaster(); mountDemand(); mountTrend(); mountAlarms(); mountChecklist(); selectInspector();
+  mountSLD(); mountOverview(); mountInspector(); mountFeeders(); mountShed(); mountPQ(); mountNet(); mountMaster(); mountDemand(); mountTrend(); mountAlarms(); mountChecklist(); mountQuery(); mountCalc(); selectInspector();
   $("tabs").addEventListener("click", e => { const b = e.target.closest(".tab-btn"); if (b) goTab(b.dataset.tab); });
   $("role").addEventListener("change", e => { ui.role = e.target.value; closeModal(); toast(ui.role === "guest" ? "🔒 Khách xem (Read-Only)" : "🔓 Kỹ sư / Admin"); });
   $("linkGuideBtn").addEventListener("click", openLinkGuide);
   const applyTheme = t => { document.documentElement.dataset.theme = t; store.set("tfg_pms_theme", t); setText($("themeBtn"), t === "dark" ? "☀ Giao diện sáng" : "☾ Giao diện tối"); };
   applyTheme(store.get("tfg_pms_theme", "light"));
-  $("themeBtn").addEventListener("click", () => { applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"); patch(); });
+  $("themeBtn").addEventListener("click", () => { applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"); patch(); if (ui.tab === "query") drawQueryChart(lastQSeries); });
   $("printBtn").addEventListener("click", () => { buildReport(); window.print(); });
   $("bannerAck").addEventListener("click", e => ackAlarm(Number(e.target.dataset.id)));
   let audioCtx = null;
@@ -1245,7 +1769,7 @@ function mountAll() {
   $("heatBtn").addEventListener("click", e => { e.target.classList.toggle("on", $("sldBox").classList.toggle("heatmap")); });
   $("modalRoot").addEventListener("click", e => { if (e.target.classList.contains("modal-bg") || e.target.closest("[data-close]")) closeModal(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
-  window.addEventListener("resize", () => { if (ui.tab === "trend") patchTrend(); });
+  window.addEventListener("resize", () => { if (ui.tab === "trend") patchTrend(); if (ui.tab === "query") drawQueryChart(lastQSeries); });
   mounted = true;
 }
 
