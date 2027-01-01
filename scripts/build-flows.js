@@ -358,13 +358,13 @@ const strippedCatalog = catalogCode
 
 const strippedEngine = engineCode
   .replace(/'use strict';/g, '')
-  .replace(/const catalog = require\('\.\/tfg-catalog'\);/, 'const catalog = { PLANT_META, TRANSFORMERS, METERS, GATEWAYS, SHEDS, TARIFFS, PM2230_REGISTERS, SOP, CHECKLIST_DATA };')
+  .replace(/const catalog = require\('\.\/tfg-catalog'\);/, 'const catalog = { PLANT_META, TRANSFORMERS, SLD_DEFECTS, METERS, CONTROL_DEVICES, GATEWAYS, SHEDS, TARIFFS, PM2230_REGISTERS, SOP, CHECKLIST_DATA, kvarFromSteps };')
   .replace(/module\.exports\s*=\s*\{[\s\S]*?\};?\s*$/, '');
 
 const standaloneBootFunc = `
 const BUILD_VER = '${BUILD_VERSION}';
 let pms = global.get('tfgPmsSource');
-if (!pms || pms._ver !== 4) {
+if (!pms || pms._ver !== 5) {
   const prev = pms;
 ${strippedCatalog}
 ${strippedEngine}
@@ -384,7 +384,12 @@ ${strippedEngine}
       if (Array.isArray(prev.gateways)) {
         for (const og of prev.gateways) {
           const ng = pms.gwById[og.id];
-          if (ng) Object.assign(ng, og);
+          if (ng) {
+            ng.ip = og.ip || ng.ip;
+            ng.port = og.port || ng.port;
+            ng.pollMs = og.pollMs || ng.pollMs;
+            ng.enabled = Boolean(og.enabled);
+          }
         }
       }
       if (prev.sat) {
@@ -418,10 +423,10 @@ ${strippedEngine}
         pms.alarmSeq = Math.max(pms.alarmSeq, prev.alarmSeq || 0);
         pms.alarmRev = (prev.alarmRev || 0) + 1;
       }
-      pms.addEvent('AUTO SYNC', 'Đã nâng cấp nóng Engine lên v4 (Schneider EcoStruxure UI + Built-in Modbus TCP — ' + BUILD_VER + ').');
+      pms.addEvent('AUTO SYNC', 'Đã nâng cấp nóng Engine lên v5 (71 Đồng hồ / 90 Nút Modbus • 74 Cấp tụ • 8 Tab EcoStruxure — ' + BUILD_VER + ').');
     } catch (_err) {}
   }
-  pms._ver = 4;
+  pms._ver = 5;
   global.set('tfgPmsSource', pms);
 } else if (pms.buildVersion !== BUILD_VER) {
   pms.buildVersion = BUILD_VER;
@@ -434,7 +439,7 @@ const act = snap.alarms.filter((a) => a.active).length;
 node.status({
   fill: act > 0 ? 'red' : (on > 0 ? 'green' : 'blue'),
   shape: 'dot',
-  text: 'SE PMS | ' + on + '/' + snap.totals.totalMeters + ' online | Alarms: ' + act
+  text: 'SE PMS | ' + on + '/' + snap.totals.totalMeters + ' ĐH (90 nút) | Alarms: ' + act
 });
 return { topic: 'tfg/pms/state', payload: snap };
 `.trim();
@@ -577,16 +582,16 @@ const standaloneFlows = [
     type: 'tab',
     label: 'PMS Automation (Standalone)',
     disabled: false,
-    info: 'TFG Vietnam EcoStruxure™ PMS / SCADA Source (Schneider theme, 6 Workspaces, 2D/3D Live SLD, Zero-Plugin Built-in Schneider PM2230 Modbus TCP Poller). Open /pms after Deploy.'
+    info: 'TFG Vietnam EcoStruxure™ PMS / SCADA (71 Energy Meters + 19 Control/Protection = 90 Modbus Nodes, 74 Cap Steps, 8 Tabs, Dual-Mode LIVE + 4 Scenarios, Zero-Plugin PM2230 Modbus TCP Poller). Open /pms after Deploy.'
   },
-  { id: 'st-c1', type: 'comment', z: 'tab-pms-standalone', name: '1. EcoStruxure™ PMS Engine (35 Master Meters start UNLINKED / null — zero fake values)', info: '', x: 315, y: 40, wires: [] },
+  { id: 'st-c1', type: 'comment', z: 'tab-pms-standalone', name: '1. EcoStruxure™ PMS Engine (71 Master Meters / 90 Modbus Nodes start UNLINKED / null — zero fake values)', info: '', x: 350, y: 40, wires: [] },
   {
     id: 'st-tick', type: 'inject', z: 'tab-pms-standalone', name: 'Source Health Tick (2s)',
     props: [{ p: 'payload' }], repeat: '2', crontab: '', once: true, onceDelay: '0.2',
     topic: 'tfg/pms/health', payload: '', payloadType: 'date', x: 155, y: 95, wires: [['st-engine']]
   },
   {
-    id: 'st-engine', type: 'function', z: 'tab-pms-standalone', name: 'TFG PMS Source Engine (6 MBA / 35 PM / 5 GW)',
+    id: 'st-engine', type: 'function', z: 'tab-pms-standalone', name: 'TFG PMS Source Engine (6 MBA / 71 PM / 90 Nút)',
     func: standaloneBootFunc, outputs: 1, x: 455, y: 95, wires: [['st-mon-mba', 'st-mon-gw']]
   },
   {
@@ -596,11 +601,11 @@ const standaloneFlows = [
   },
   {
     id: 'st-mon-gw', type: 'function', z: 'tab-pms-standalone', name: '5 Gateways Status Monitor',
-    func: 'const s=msg.payload; const on=s.totals.onlineMeters; node.status({fill:on>0?"green":"grey",shape:"dot",text:`Online: ${on}/${s.totals.totalMeters} đồng hồ Master`}); return null;',
+    func: 'const s=msg.payload; const on=s.totals.onlineMeters; node.status({fill:on>0?"green":"grey",shape:"dot",text:`Online: ${on}/${s.totals.totalMeters} ĐH (90 nút)`}); return null;',
     outputs: 0, x: 770, y: 120, wires: []
   },
 
-  { id: 'st-c-mb', type: 'comment', z: 'tab-pms-standalone', name: '2. Built-in Zero-Plugin Schneider PM2230 Modbus TCP Poller (bật Gateway ở tab Đấu nối Phần cứng trên /pms)', info: '', x: 380, y: 175, wires: [] },
+  { id: 'st-c-mb', type: 'comment', z: 'tab-pms-standalone', name: '2. Built-in Zero-Plugin Schneider PM2230 Modbus TCP Poller (bật Gateway ở Tab 3 Mạng & RS-485 trên /pms)', info: '', x: 380, y: 175, wires: [] },
   {
     id: 'st-mb-tick', type: 'inject', z: 'tab-pms-standalone', name: 'Modbus TCP Poll (2s)',
     props: [{ p: 'payload' }], repeat: '2', crontab: '', once: false,
@@ -645,7 +650,7 @@ const standaloneFlows = [
     outputs: 1, x: 310, y: 385, wires: [[]]
   },
 
-  { id: 'st-c3', type: 'comment', z: 'tab-pms-standalone', name: '4. EcoStruxure™ PMS SCADA HMI (6 Workspaces • 2D/3D SLD) -> Mở http://127.0.0.1:1880/pms', info: '', x: 335, y: 445, wires: [] },
+  { id: 'st-c3', type: 'comment', z: 'tab-pms-standalone', name: '4. EcoStruxure™ PMS SCADA HMI (8 Tabs • 71 PM / 90 Nút • 2D/3D SLD) -> Mở http://127.0.0.1:1880/pms', info: '', x: 350, y: 445, wires: [] },
   { id: 'st-http-ui', type: 'http in', z: 'tab-pms-standalone', name: 'GET /pms (EcoStruxure SCADA)', url: '/pms', method: 'get', upload: false, x: 175, y: 495, wires: [['st-tpl-ui']] },
   {
     id: 'st-tpl-ui', type: 'template', z: 'tab-pms-standalone', name: 'TFG Vietnam EcoStruxure HTML',
