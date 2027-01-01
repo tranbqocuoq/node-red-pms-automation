@@ -78,8 +78,8 @@ const fullFlows = [
   {
     id: 'pms-ui-theme',
     type: 'ui-theme',
-    name: 'TFG ABB Clean',
-    colors: { surface: '#ffffff', primary: '#004c97', bgPage: '#ebebeb', groupBg: '#ffffff', groupOutline: '#dbdbdb' },
+    name: 'Schneider EcoStruxure Clean',
+    colors: { surface: '#ffffff', primary: '#009530', bgPage: '#f2f5f7', groupBg: '#ffffff', groupOutline: '#d9e2e8' },
     sizes: { density: 'compact', pagePadding: '0px', groupGap: '0px', groupBorderRadius: '0px', widgetGap: '0px' }
   },
   {
@@ -267,10 +267,41 @@ const fullFlows = [
   ...apiPair('tab-tfg-api', 'api-ingest', 'post', '/api/pms/ingest', 245, 'msg.payload = global.get("pms").ingestTelemetry(msg.payload || {}); return msg;'),
   ...apiPair('tab-tfg-api', 'api-clear', 'delete', '/api/pms/telemetry', 295, 'msg.payload = global.get("pms").clearTelemetry(); return msg;'),
   ...apiPair('tab-tfg-api', 'api-gw', 'post', '/api/pms/gateways/:id/config', 345, 'const res = global.get("pms").updateGatewayConfig(msg.req.params.id, msg.payload || {}); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
-  ...apiPair('tab-tfg-api', 'api-bind', 'post', '/api/pms/meters/:id/binding', 395, 'const res = global.get("pms").updateMeterBinding(msg.req.params.id, msg.payload || {}); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
-  ...apiPair('tab-tfg-api', 'api-sat-set', 'post', '/api/pms/meters/:id/sat', 445, 'const res = global.get("pms").setSatVerification(msg.req.params.id, msg.payload || {}); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
-  ...apiPair('tab-tfg-api', 'api-sat-del', 'delete', '/api/pms/meters/:id/sat', 495, 'const res = global.get("pms").setSatVerification(msg.req.params.id, null); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
-  ...apiPair('tab-tfg-api', 'api-brk', 'post', '/api/pms/breakers/:msbId', 545, 'const b = msg.payload || {}; const res = global.get("pms").operateBreakerSbo(msg.req.params.msbId, b.state, b.reason); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
+  ...apiPair('tab-tfg-api', 'api-gw-all', 'post', '/api/pms/gateways/:id/enable-all', 370, 'const res = global.get("pms").bulkGatewayBinding(msg.req.params.id, msg.payload && msg.payload.enabled); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
+  ...apiPair('tab-tfg-api', 'api-gw-test', 'post', '/api/pms/gateways/:id/test', 395, [
+    'const pms = global.get("pms"), mb = global.get("modbusTcp");',
+    'const g = pms.gwById[msg.req.params.id];',
+    'if (!g) { msg.statusCode = 400; msg.payload = { ok: false, error: "Unknown gateway" }; return msg; }',
+    'const host = (msg.payload && msg.payload.ip) ? String(msg.payload.ip).trim() : g.ip;',
+    'const port = Number((msg.payload && msg.payload.port) || g.port || 502);',
+    'mb.testTcpConnection({ host, port, timeoutMs: 1500 }).then((r) => {',
+    '  pms.recordGatewayPollResult(g.id, r.ok, r.error);',
+    '  msg.statusCode = 200; msg.payload = r; node.send(msg); node.done();',
+    '}).catch((err) => {',
+    '  msg.statusCode = 200; msg.payload = { ok: false, host, port, error: err.message }; node.send(msg); node.done();',
+    '});',
+    'return null;'
+  ].join('\n')),
+  ...apiPair('tab-tfg-api', 'api-bind', 'post', '/api/pms/meters/:id/binding', 420, 'const res = global.get("pms").updateMeterBinding(msg.req.params.id, msg.payload || {}); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
+  ...apiPair('tab-tfg-api', 'api-m-test', 'post', '/api/pms/meters/:id/test-read', 445, [
+    'const pms = global.get("pms"), mb = global.get("modbusTcp");',
+    'const m = pms.meterById[msg.req.params.id];',
+    'if (!m) { msg.statusCode = 400; msg.payload = { ok: false, error: "Unknown meter" }; return msg; }',
+    'const g = pms.gwById[m.binding.gw || m.gw];',
+    'if (!g) { msg.statusCode = 400; msg.payload = { ok: false, error: "Unknown gateway" }; return msg; }',
+    'mb.readSchneiderPm2230({ host: g.ip, port: g.port || 502, unitId: m.binding.slave || m.slave, registerOffset: (m.binding.registerOffset || 0) - 1, scaleKw: m.binding.scaleKw || 1, timeoutMs: 1800 })',
+    '  .then((data) => {',
+    '    pms.ingestTelemetry({ source: g.id + "-test", meterId: m.id, data });',
+    '    pms.recordGatewayPollResult(g.id, true, null);',
+    '    msg.statusCode = 200; msg.payload = { ok: true, meterId: m.id, host: g.ip, port: g.port || 502, unitId: m.binding.slave || m.slave, data }; node.send(msg); node.done();',
+    '  }).catch((err) => {',
+    '    msg.statusCode = 200; msg.payload = { ok: false, meterId: m.id, host: g.ip, port: g.port || 502, error: err.message }; node.send(msg); node.done();',
+    '  });',
+    'return null;'
+  ].join('\n')),
+  ...apiPair('tab-tfg-api', 'api-sat-set', 'post', '/api/pms/meters/:id/sat', 475, 'const res = global.get("pms").setSatVerification(msg.req.params.id, msg.payload || {}); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
+  ...apiPair('tab-tfg-api', 'api-sat-del', 'delete', '/api/pms/meters/:id/sat', 515, 'const res = global.get("pms").setSatVerification(msg.req.params.id, null); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
+  ...apiPair('tab-tfg-api', 'api-brk', 'post', '/api/pms/breakers/:msbId', 555, 'const b = msg.payload || {}; const res = global.get("pms").operateBreakerSbo(msg.req.params.msbId, b.state, b.reason); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
   ...apiPair('tab-tfg-api', 'api-shed', 'post', '/api/pms/shed', 595, 'msg.payload = global.get("pms").updateShedPlan(msg.payload || {}); return msg;'),
   ...apiPair('tab-tfg-api', 'api-cfg', 'post', '/api/pms/config', 645, 'msg.payload = global.get("pms").updateConfig(msg.payload || {}); return msg;'),
   ...apiPair('tab-tfg-api', 'api-ack', 'post', '/api/pms/alarms/ack', 695, 'msg.payload = global.get("pms").acknowledgeAlarm(msg.payload && msg.payload.id); return msg;'),
@@ -316,6 +347,7 @@ console.log(`Built flows.json (${fullFlows.length} nodes).`);
 
 // ============================================================================
 // 2. Build Zero-Dependency flows_standalone.json (Core Nodes Only)
+//    Includes built-in Schneider PM2230 Modbus TCP Poller via core `tcp request`!
 //    Keeps exact tab label "PMS Automation (Standalone)" so PMS_WATCH="1"
 //    updates the user's running local Node-RED tab cleanly in-place!
 // ============================================================================
@@ -332,7 +364,7 @@ const strippedEngine = engineCode
 const standaloneBootFunc = `
 const BUILD_VER = '${BUILD_VERSION}';
 let pms = global.get('tfgPmsSource');
-if (!pms || pms._ver !== 3) {
+if (!pms || pms._ver !== 4) {
   const prev = pms;
 ${strippedCatalog}
 ${strippedEngine}
@@ -386,10 +418,10 @@ ${strippedEngine}
         pms.alarmSeq = Math.max(pms.alarmSeq, prev.alarmSeq || 0);
         pms.alarmRev = (prev.alarmRev || 0) + 1;
       }
-      pms.addEvent('AUTO SYNC', 'Đã nâng cấp nóng Engine lên v3 (Gói 2: Truy xuất, Phân tích & 4 Máy tính — ' + BUILD_VER + ').');
+      pms.addEvent('AUTO SYNC', 'Đã nâng cấp nóng Engine lên v4 (Schneider EcoStruxure UI + Built-in Modbus TCP — ' + BUILD_VER + ').');
     } catch (_err) {}
   }
-  pms._ver = 3;
+  pms._ver = 4;
   global.set('tfgPmsSource', pms);
 } else if (pms.buildVersion !== BUILD_VER) {
   pms.buildVersion = BUILD_VER;
@@ -402,15 +434,140 @@ const act = snap.alarms.filter((a) => a.active).length;
 node.status({
   fill: act > 0 ? 'red' : (on > 0 ? 'green' : 'blue'),
   shape: 'dot',
-  text: 'TFG SOURCE | ' + on + '/' + snap.totals.totalMeters + ' linked | Alarms: ' + act
+  text: 'SE PMS | ' + on + '/' + snap.totals.totalMeters + ' online | Alarms: ' + act
 });
 return { topic: 'tfg/pms/state', payload: snap };
 `.trim();
 
-function stApi(idPrefix, method, url, y, funcBody, outRespId = 'st-resp-json') {
+const stModbusDispatchFunc = `
+const pms = global.get('tfgPmsSource');
+if (!pms) return null;
+const activeGws = pms.gateways.filter((g) => g.enabled);
+if (activeGws.length === 0) {
+  node.status({ fill: 'grey', shape: 'ring', text: 'Standby — 0/5 Gateway bật' });
+  return null;
+}
+function mbFrame(txId, unitId, startAddr, qty) {
+  const b = Buffer.alloc(12);
+  b.writeUInt16BE(txId & 0xffff, 0);
+  b.writeUInt16BE(0, 2);
+  b.writeUInt16BE(6, 4);
+  b.writeUInt8(unitId & 0xff, 6);
+  b.writeUInt8(3, 7);
+  b.writeUInt16BE(startAddr & 0xffff, 8);
+  b.writeUInt16BE(qty & 0xffff, 10);
+  return b;
+}
+const cycle = ((context.get('cycle') || 0) + 1) % 6;
+context.set('cycle', cycle);
+let tx = context.get('tx') || 1;
+const out = [];
+for (const gw of activeGws) {
+  const meters = pms.meters.filter((m) => m.gw === gw.id && m.binding.enabled && m.binding.protocol === 'modbus-tcp');
+  for (const m of meters) {
+    const off = (m.binding.registerOffset || 0) - 1;
+    const unitId = m.binding.slave || m.slave || 1;
+    const scaleKw = m.binding.scaleKw || 1;
+    // Every cycle read Block A (3000..3111: I, V, P, Q, S, PF, Hz)
+    tx = (tx % 65000) + 1;
+    out.push({
+      host: gw.ip, port: gw.port || 502,
+      payload: mbFrame(tx, unitId, 3000 + off, 112),
+      _pms: { gwId: gw.id, meterId: m.id, block: 'A', scaleKw }
+    });
+    // Periodically read Block B (2700 kWh) & Block C (21300 THD_I/V)
+    if (cycle === 2) {
+      tx = (tx % 65000) + 1;
+      out.push({
+        host: gw.ip, port: gw.port || 502,
+        payload: mbFrame(tx, unitId, 2700 + off, 2),
+        _pms: { gwId: gw.id, meterId: m.id, block: 'B', scaleKw }
+      });
+    } else if (cycle === 4) {
+      tx = (tx % 65000) + 1;
+      out.push({
+        host: gw.ip, port: gw.port || 502,
+        payload: mbFrame(tx, unitId, 21300 + off, 24),
+        _pms: { gwId: gw.id, meterId: m.id, block: 'C', scaleKw }
+      });
+    }
+  }
+}
+context.set('tx', tx);
+node.status({ fill: out.length ? 'green' : 'grey', shape: 'dot', text: 'Polling ' + activeGws.length + ' GW • ' + out.length + ' frame(s)' });
+return out.length ? [out] : null;
+`.trim();
+
+const stModbusDecodeFunc = `
+const pms = global.get('tfgPmsSource');
+const meta = msg._pms;
+if (!pms || !meta || !Buffer.isBuffer(msg.payload)) return null;
+const buf = msg.payload;
+if (buf.length < 9) return null;
+const fc = buf.readUInt8(7);
+if (fc & 0x80) {
+  const code = buf.readUInt8(8);
+  if (meta.block === 'A') {
+    pms.ingestTelemetry({ source: meta.gwId, meterId: meta.meterId, data: { error: 'Modbus exception 0x' + code.toString(16) } });
+  }
+  return null;
+}
+const byteCount = buf.readUInt8(8);
+if (buf.length < 9 + byteCount) return null;
+const rf = (regOff) => {
+  const pos = 9 + regOff * 2;
+  if (pos + 4 > buf.length) return null;
+  const v = buf.readFloatBE(pos);
+  return Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null;
+};
+let data = {};
+if (meta.block === 'A') {
+  data = {
+    ia: rf(0), ib: rf(2), ic: rf(4), iavg: rf(10),
+    vab: rf(20), vbc: rf(22), vca: rf(24),
+    kw: rf(60), kvar: rf(68), kva: rf(76), pf: rf(84), hz: rf(110)
+  };
+  if (data.kw !== null && meta.scaleKw && meta.scaleKw !== 1) {
+    data.kw = Math.round(data.kw * meta.scaleKw * 1000) / 1000;
+  }
+} else if (meta.block === 'B') {
+  const kwh = rf(0);
+  if (kwh !== null) data = { kwh };
+} else if (meta.block === 'C') {
+  const thdi = rf(0), thdv = rf(22);
+  if (thdi !== null) data.thdi = thdi;
+  if (thdv !== null) data.thdv = thdv;
+} else if (meta.block === 'PING') {
+  pms.recordGatewayPollResult(meta.gwId, true, null);
+  node.status({ fill: 'green', shape: 'dot', text: meta.gwId + ' TCP OK' });
+  return null;
+}
+if (Object.keys(data).length > 0 && meta.meterId) {
+  pms.ingestTelemetry({ source: meta.gwId + '-modbus', meterId: meta.meterId, data });
+  pms.recordGatewayPollResult(meta.gwId, true, null);
+  node.status({ fill: 'green', shape: 'dot', text: meta.meterId + ' [' + meta.block + '] OK' });
+}
+return null;
+`.trim();
+
+const stModbusErrFunc = `
+const pms = global.get('tfgPmsSource');
+const meta = msg._pms;
+if (!pms || !meta) return null;
+const errText = (msg.error && msg.error.message) ? String(msg.error.message) : 'Modbus TCP connect error';
+if (meta.gwId) pms.recordGatewayPollResult(meta.gwId, false, errText);
+if (meta.meterId && meta.block === 'A') {
+  pms.ingestTelemetry({ source: meta.gwId || 'modbus', meterId: meta.meterId, data: { error: errText } });
+}
+node.status({ fill: 'red', shape: 'ring', text: (meta.gwId || '') + ': ' + errText.slice(0, 36) });
+return null;
+`.trim();
+
+function stApi(idPrefix, method, url, y, funcBody, outRespId = 'st-resp-json', extraWire = null) {
+  const wires = extraWire ? [[outRespId], [extraWire]] : [[outRespId]];
   return [
     { id: `${idPrefix}-in`, type: 'http in', z: 'tab-pms-standalone', name: `${method.toUpperCase()} ${url}`, url, method, upload: false, x: 175, y, wires: [[`${idPrefix}-fn`]] },
-    { id: `${idPrefix}-fn`, type: 'function', z: 'tab-pms-standalone', name: `Handle ${url}`, func: `const pms = global.get("tfgPmsSource"); if (!pms) { msg.statusCode = 503; msg.payload = { error: "Initializing" }; return msg; }\n${funcBody}`, outputs: 1, x: 465, y, wires: [[outRespId]] }
+    { id: `${idPrefix}-fn`, type: 'function', z: 'tab-pms-standalone', name: `Handle ${url}`, func: `const pms = global.get("tfgPmsSource"); if (!pms) { msg.statusCode = 503; msg.payload = { error: "Initializing" }; return msg; }\n${funcBody}`, outputs: extraWire ? 2 : 1, x: 465, y, wires }
   ];
 }
 
@@ -420,9 +577,9 @@ const standaloneFlows = [
     type: 'tab',
     label: 'PMS Automation (Standalone)',
     disabled: false,
-    info: 'TFG Vietnam PMS / SCADA Source (Zero fake meter values, 10 Tabs incl. Historian Query, Analytics & 4 Engineering Calculators). Open /pms after Deploy. Wire real Modbus/MQTT nodes into "Ingest Real Meter Data" or POST /api/pms/ingest.'
+    info: 'TFG Vietnam EcoStruxure™ PMS / SCADA Source (Schneider theme, 6 Workspaces, 2D/3D Live SLD, Zero-Plugin Built-in Schneider PM2230 Modbus TCP Poller). Open /pms after Deploy.'
   },
-  { id: 'st-c1', type: 'comment', z: 'tab-pms-standalone', name: '1. TFG Vietnam PMS Source Engine (35 Master Meters start UNLINKED / null — zero fake values)', info: '', x: 330, y: 40, wires: [] },
+  { id: 'st-c1', type: 'comment', z: 'tab-pms-standalone', name: '1. EcoStruxure™ PMS Engine (35 Master Meters start UNLINKED / null — zero fake values)', info: '', x: 315, y: 40, wires: [] },
   {
     id: 'st-tick', type: 'inject', z: 'tab-pms-standalone', name: 'Source Health Tick (2s)',
     props: [{ p: 'payload' }], repeat: '2', crontab: '', once: true, onceDelay: '0.2',
@@ -434,7 +591,7 @@ const standaloneFlows = [
   },
   {
     id: 'st-mon-mba', type: 'function', z: 'tab-pms-standalone', name: '6 MBA Status Monitor',
-    func: 'const s=msg.payload; const kw=s.totals.kw; node.status({fill:kw===null?"grey":(s.totals.peakTr.pct>=90?"red":"green"),shape:"dot",text:kw===null?"Chờ liên kết MSB-01..06":`${kw.toFixed(1)} kW | Peak ${s.totals.peakTr.id||"-"}`}); return null;',
+    func: 'const s=msg.payload; const kw=s.totals.kw; node.status({fill:kw===null?"grey":(s.totals.peakTr.pct>=90?"red":"green"),shape:"dot",text:kw===null?"Chờ đấu nối MSB-01..06":`${kw.toFixed(1)} kW | Peak ${s.totals.peakTr.id||"-"}`}); return null;',
     outputs: 0, x: 760, y: 70, wires: []
   },
   {
@@ -443,9 +600,37 @@ const standaloneFlows = [
     outputs: 0, x: 770, y: 120, wires: []
   },
 
-  { id: 'st-c2', type: 'comment', z: 'tab-pms-standalone', name: '2. Field Hook: Nối trực tiếp node Modbus-Read / MQTT-In / S7-In thực tế vào node này', info: '', x: 315, y: 190, wires: [] },
+  { id: 'st-c-mb', type: 'comment', z: 'tab-pms-standalone', name: '2. Built-in Zero-Plugin Schneider PM2230 Modbus TCP Poller (bật Gateway ở tab Đấu nối Phần cứng trên /pms)', info: '', x: 380, y: 175, wires: [] },
   {
-    id: 'st-field-hook', type: 'function', z: 'tab-pms-standalone', name: 'Ingest Real Meter Data (Modbus / MQTT / PLC)',
+    id: 'st-mb-tick', type: 'inject', z: 'tab-pms-standalone', name: 'Modbus TCP Poll (2s)',
+    props: [{ p: 'payload' }], repeat: '2', crontab: '', once: false,
+    topic: 'tfg/pms/modbus', payload: '', payloadType: 'date', x: 150, y: 225, wires: [['st-mb-dispatch']]
+  },
+  {
+    id: 'st-mb-dispatch', type: 'function', z: 'tab-pms-standalone', name: 'Build PM2230 FC03 Frames',
+    func: stModbusDispatchFunc, outputs: 1, x: 405, y: 225, wires: [['st-mb-tcp']]
+  },
+  {
+    id: 'st-mb-tcp', type: 'tcp request', z: 'tab-pms-standalone', name: 'Modbus TCP (Core)',
+    server: '', port: '', out: 'time', ret: 'buffer', splitc: '120', newline: '', trim: false, tls: '',
+    x: 645, y: 225, wires: [['st-mb-decode']]
+  },
+  {
+    id: 'st-mb-decode', type: 'function', z: 'tab-pms-standalone', name: 'Decode PM2230 Float32 BE',
+    func: stModbusDecodeFunc, outputs: 0, x: 895, y: 225, wires: []
+  },
+  {
+    id: 'st-mb-catch', type: 'catch', z: 'tab-pms-standalone', name: 'Catch Modbus TCP Error',
+    scope: ['st-mb-tcp'], uncaught: false, x: 410, y: 275, wires: [['st-mb-err']]
+  },
+  {
+    id: 'st-mb-err', type: 'function', z: 'tab-pms-standalone', name: 'Record Gateway/Meter Error',
+    func: stModbusErrFunc, outputs: 0, x: 675, y: 275, wires: []
+  },
+
+  { id: 'st-c2', type: 'comment', z: 'tab-pms-standalone', name: '3. Field Hook (MQTT / PLC): Nối trực tiếp node MQTT-In / S7-In thực tế vào node này nếu dùng MQTT/PLC', info: '', x: 375, y: 335, wires: [] },
+  {
+    id: 'st-field-hook', type: 'function', z: 'tab-pms-standalone', name: 'Ingest Real Meter Data (MQTT / PLC / Custom)',
     func: [
       '// Input format:',
       '//   msg.payload = { source: "GW-PMS-02", meters: { "PMS-TW1-MDB3-F01": { kw: 285.4, pf: 0.94, ia: 436, vab: 400.2, thdv: 2.3, kwh: 42150 } } }',
@@ -457,42 +642,65 @@ const standaloneFlows = [
       'node.status({ fill: res.updatedCount > 0 ? "green" : "yellow", shape: "dot", text: "Ingested: " + res.updatedCount + " meter(s)" });',
       'return { payload: res };'
     ].join('\n'),
-    outputs: 1, x: 310, y: 245, wires: [[]]
+    outputs: 1, x: 310, y: 385, wires: [[]]
   },
 
-  { id: 'st-c3', type: 'comment', z: 'tab-pms-standalone', name: '3. TFG Vietnam 10-Tab SCADA HMI -> Mở http://127.0.0.1:1880/pms', info: '', x: 260, y: 315, wires: [] },
-  { id: 'st-http-ui', type: 'http in', z: 'tab-pms-standalone', name: 'GET /pms (TFG SCADA Source)', url: '/pms', method: 'get', upload: false, x: 175, y: 365, wires: [['st-tpl-ui']] },
+  { id: 'st-c3', type: 'comment', z: 'tab-pms-standalone', name: '4. EcoStruxure™ PMS SCADA HMI (6 Workspaces • 2D/3D SLD) -> Mở http://127.0.0.1:1880/pms', info: '', x: 335, y: 445, wires: [] },
+  { id: 'st-http-ui', type: 'http in', z: 'tab-pms-standalone', name: 'GET /pms (EcoStruxure SCADA)', url: '/pms', method: 'get', upload: false, x: 175, y: 495, wires: [['st-tpl-ui']] },
   {
-    id: 'st-tpl-ui', type: 'template', z: 'tab-pms-standalone', name: 'TFG Vietnam SCADA HTML',
+    id: 'st-tpl-ui', type: 'template', z: 'tab-pms-standalone', name: 'TFG Vietnam EcoStruxure HTML',
     field: 'payload', fieldType: 'msg', format: 'html', syntax: 'plain', template: scadaHtml, output: 'str',
-    x: 455, y: 365, wires: [['st-resp-ui']]
+    x: 455, y: 495, wires: [['st-resp-ui']]
   },
-  { id: 'st-resp-ui', type: 'http response', z: 'tab-pms-standalone', name: 'HTML Response', statusCode: '200', headers: { 'Content-Type': 'text/html; charset=utf-8' }, x: 740, y: 365, wires: [] },
+  { id: 'st-resp-ui', type: 'http response', z: 'tab-pms-standalone', name: 'HTML Response', statusCode: '200', headers: { 'Content-Type': 'text/html; charset=utf-8' }, x: 740, y: 495, wires: [] },
 
-  { id: 'st-c4', type: 'comment', z: 'tab-pms-standalone', name: '4. TFG Source REST APIs (/api/pms/*)', info: '', x: 175, y: 430, wires: [] },
-  ...stApi('st-state', 'get', '/api/pms/state', 475, 'msg.payload = pms.getSnapshot(); return msg;'),
-  ...stApi('st-status', 'get', '/api/pms/status', 520, 'const s = pms.getSnapshot(); msg.payload = Object.assign({ summary: { totalKw: s.totals.kw } }, s); return msg;'),
-  ...stApi('st-ingest', 'post', '/api/pms/ingest', 565, 'msg.payload = pms.ingestTelemetry(msg.payload || {}); return msg;'),
-  ...stApi('st-clear', 'delete', '/api/pms/telemetry', 610, 'msg.payload = pms.clearTelemetry(); return msg;'),
-  ...stApi('st-gw', 'post', '/api/pms/gateways/:id/config', 655, 'const res = pms.updateGatewayConfig(msg.req.params.id, msg.payload || {}); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
-  ...stApi('st-bind', 'post', '/api/pms/meters/:id/binding', 700, 'const res = pms.updateMeterBinding(msg.req.params.id, msg.payload || {}); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
-  ...stApi('st-sat-set', 'post', '/api/pms/meters/:id/sat', 745, 'const res = pms.setSatVerification(msg.req.params.id, msg.payload || {}); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
-  ...stApi('st-sat-del', 'delete', '/api/pms/meters/:id/sat', 790, 'const res = pms.setSatVerification(msg.req.params.id, null); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
-  ...stApi('st-brk', 'post', '/api/pms/breakers/:msbId', 835, 'const b = msg.payload || {}; const res = pms.operateBreakerSbo(msg.req.params.msbId, b.state, b.reason); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
-  ...stApi('st-shed', 'post', '/api/pms/shed', 880, 'msg.payload = pms.updateShedPlan(msg.payload || {}); return msg;'),
-  ...stApi('st-cfg', 'post', '/api/pms/config', 925, 'msg.payload = pms.updateConfig(msg.payload || {}); return msg;'),
-  ...stApi('st-ack', 'post', '/api/pms/alarms/ack', 970, 'msg.payload = pms.acknowledgeAlarm(msg.payload && msg.payload.id); return msg;'),
-  ...stApi('st-clr-alm', 'post', '/api/pms/alarms/clear', 1015, 'msg.payload = pms.clearEndedAlarms(); return msg;'),
-  ...stApi('st-chk', 'post', '/api/pms/checklist', 1060, 'msg.payload = pms.updateChecklist(msg.payload || {}); return msg;'),
-  ...stApi('st-hist-q', 'get', '/api/pms/historian/query', 1105, 'msg.payload = pms.queryHistorian(msg.req.query || {}); return msg;'),
-  ...stApi('st-analytics', 'get', '/api/pms/analytics', 1150, 'msg.payload = pms.getAnalytics(); return msg;'),
-  { id: 'st-resp-json', type: 'http response', z: 'tab-pms-standalone', name: 'JSON Response', statusCode: '', headers: { 'Content-Type': 'application/json; charset=utf-8' }, x: 760, y: 790, wires: [] },
+  { id: 'st-c4', type: 'comment', z: 'tab-pms-standalone', name: '5. TFG Source REST APIs (/api/pms/*)', info: '', x: 175, y: 555, wires: [] },
+  ...stApi('st-state', 'get', '/api/pms/state', 600, 'msg.payload = pms.getSnapshot(); return msg;'),
+  ...stApi('st-status', 'get', '/api/pms/status', 645, 'const s = pms.getSnapshot(); msg.payload = Object.assign({ summary: { totalKw: s.totals.kw } }, s); return msg;'),
+  ...stApi('st-ingest', 'post', '/api/pms/ingest', 690, 'msg.payload = pms.ingestTelemetry(msg.payload || {}); return msg;'),
+  ...stApi('st-clear', 'delete', '/api/pms/telemetry', 735, 'msg.payload = pms.clearTelemetry(); return msg;'),
+  ...stApi('st-gw', 'post', '/api/pms/gateways/:id/config', 780, 'const res = pms.updateGatewayConfig(msg.req.params.id, msg.payload || {}); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
+  ...stApi('st-gw-all', 'post', '/api/pms/gateways/:id/enable-all', 825, 'const res = pms.bulkGatewayBinding(msg.req.params.id, msg.payload && msg.payload.enabled); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
+  ...stApi('st-gw-test', 'post', '/api/pms/gateways/:id/test', 870, [
+    'const g = pms.gwById[msg.req.params.id];',
+    'if (!g) { msg.statusCode = 400; msg.payload = { ok: false, error: "Unknown gateway" }; return [msg, null]; }',
+    'const host = (msg.payload && msg.payload.ip) ? String(msg.payload.ip).trim() : g.ip;',
+    'const port = Number((msg.payload && msg.payload.port) || g.port || 502);',
+    'const sample = pms.meterById[g.sampleMeter] || pms.meters.find((x) => x.gw === g.id);',
+    'const unitId = sample ? (sample.binding.slave || sample.slave || 1) : 1;',
+    'const f = Buffer.alloc(12); f.writeUInt16BE(1,0); f.writeUInt16BE(0,2); f.writeUInt16BE(6,4); f.writeUInt8(unitId,6); f.writeUInt8(3,7); f.writeUInt16BE(2999,8); f.writeUInt16BE(2,10);',
+    'msg.payload = { ok: true, queued: true, host, port, message: "Đã gửi gói kiểm tra Modbus TCP tới " + host + ":" + port + " (Slave #" + unitId + ") — theo dõi trạng thái ONLINE/OFFLINE sau 1 giây." };',
+    'return [msg, { host, port, payload: f, _pms: { gwId: g.id, meterId: null, block: "PING" } }];'
+  ].join('\n'), 'st-resp-json', 'st-mb-tcp'),
+  ...stApi('st-bind', 'post', '/api/pms/meters/:id/binding', 915, 'const res = pms.updateMeterBinding(msg.req.params.id, msg.payload || {}); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
+  ...stApi('st-m-test', 'post', '/api/pms/meters/:id/test-read', 960, [
+    'const m = pms.meterById[msg.req.params.id];',
+    'if (!m) { msg.statusCode = 400; msg.payload = { ok: false, error: "Unknown meter" }; return [msg, null]; }',
+    'const g = pms.gwById[m.binding.gw || m.gw];',
+    'if (!g) { msg.statusCode = 400; msg.payload = { ok: false, error: "Unknown gateway" }; return [msg, null]; }',
+    'const unitId = m.binding.slave || m.slave || 1;',
+    'const off = (m.binding.registerOffset || 0) - 1;',
+    'const f = Buffer.alloc(12); f.writeUInt16BE(2,0); f.writeUInt16BE(0,2); f.writeUInt16BE(6,4); f.writeUInt8(unitId,6); f.writeUInt8(3,7); f.writeUInt16BE((3000 + off) & 0xffff,8); f.writeUInt16BE(112,10);',
+    'msg.payload = { ok: true, queued: true, meterId: m.id, host: g.ip, port: g.port || 502, message: "Đã gửi lệnh đọc PM2230 #" + unitId + " qua " + g.ip + ":" + (g.port || 502) + " — giá trị thực sẽ cập nhật ngay khi thiết bị phản hồi." };',
+    'return [msg, { host: g.ip, port: g.port || 502, payload: f, _pms: { gwId: g.id, meterId: m.id, block: "A", scaleKw: m.binding.scaleKw || 1 } }];'
+  ].join('\n'), 'st-resp-json', 'st-mb-tcp'),
+  ...stApi('st-sat-set', 'post', '/api/pms/meters/:id/sat', 1005, 'const res = pms.setSatVerification(msg.req.params.id, msg.payload || {}); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
+  ...stApi('st-sat-del', 'delete', '/api/pms/meters/:id/sat', 1050, 'const res = pms.setSatVerification(msg.req.params.id, null); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
+  ...stApi('st-brk', 'post', '/api/pms/breakers/:msbId', 1095, 'const b = msg.payload || {}; const res = pms.operateBreakerSbo(msg.req.params.msbId, b.state, b.reason); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;'),
+  ...stApi('st-shed', 'post', '/api/pms/shed', 1140, 'msg.payload = pms.updateShedPlan(msg.payload || {}); return msg;'),
+  ...stApi('st-cfg', 'post', '/api/pms/config', 1185, 'msg.payload = pms.updateConfig(msg.payload || {}); return msg;'),
+  ...stApi('st-ack', 'post', '/api/pms/alarms/ack', 1230, 'msg.payload = pms.acknowledgeAlarm(msg.payload && msg.payload.id); return msg;'),
+  ...stApi('st-clr-alm', 'post', '/api/pms/alarms/clear', 1275, 'msg.payload = pms.clearEndedAlarms(); return msg;'),
+  ...stApi('st-chk', 'post', '/api/pms/checklist', 1320, 'msg.payload = pms.updateChecklist(msg.payload || {}); return msg;'),
+  ...stApi('st-hist-q', 'get', '/api/pms/historian/query', 1365, 'msg.payload = pms.queryHistorian(msg.req.query || {}); return msg;'),
+  ...stApi('st-analytics', 'get', '/api/pms/analytics', 1410, 'msg.payload = pms.getAnalytics(); return msg;'),
+  { id: 'st-resp-json', type: 'http response', z: 'tab-pms-standalone', name: 'JSON Response', statusCode: '', headers: { 'Content-Type': 'application/json; charset=utf-8' }, x: 760, y: 960, wires: [] },
 
-  ...stApi('st-csv-master', 'get', '/api/pms/export/master.csv', 1210, 'msg.payload = pms.exportMasterCsv(); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"TFG_Vietnam_PMS_Master_Mapping.csv\\"" }; return msg;', 'st-resp-csv'),
-  ...stApi('st-csv-sat', 'get', '/api/pms/export/sat.csv', 1260, 'msg.payload = pms.exportSatCsv(); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"TFG_Vietnam_PMS_SAT_Verification.csv\\"" }; return msg;', 'st-resp-csv'),
-  ...stApi('st-csv-hist', 'get', '/api/pms/historian/export.csv', 1310, 'msg.payload = pms.exportHistorianCsv(msg.req.query || {}); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"TFG_PMS_Historian_Query.csv\\"" }; return msg;', 'st-resp-csv'),
-  ...stApi('st-csv-dt', 'get', '/api/pms/export/downtime-bm01.csv', 1360, 'msg.payload = pms.exportDowntimeBm01Csv(msg.req.query || {}); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"BM-TV-DT-01_PMS_Downtime.csv\\"" }; return msg;', 'st-resp-csv'),
-  { id: 'st-resp-csv', type: 'http response', z: 'tab-pms-standalone', name: 'CSV Response', statusCode: '200', headers: {}, x: 760, y: 1285, wires: [] }
+  ...stApi('st-csv-master', 'get', '/api/pms/export/master.csv', 1470, 'msg.payload = pms.exportMasterCsv(); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"TFG_Vietnam_PMS_Master_Mapping.csv\\"" }; return msg;', 'st-resp-csv'),
+  ...stApi('st-csv-sat', 'get', '/api/pms/export/sat.csv', 1520, 'msg.payload = pms.exportSatCsv(); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"TFG_Vietnam_PMS_SAT_Verification.csv\\"" }; return msg;', 'st-resp-csv'),
+  ...stApi('st-csv-hist', 'get', '/api/pms/historian/export.csv', 1570, 'msg.payload = pms.exportHistorianCsv(msg.req.query || {}); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"TFG_PMS_Historian_Query.csv\\"" }; return msg;', 'st-resp-csv'),
+  ...stApi('st-csv-dt', 'get', '/api/pms/export/downtime-bm01.csv', 1620, 'msg.payload = pms.exportDowntimeBm01Csv(msg.req.query || {}); msg.headers = { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\\"BM-TV-DT-01_PMS_Downtime.csv\\"" }; return msg;', 'st-resp-csv'),
+  { id: 'st-resp-csv', type: 'http response', z: 'tab-pms-standalone', name: 'CSV Response', statusCode: '200', headers: {}, x: 760, y: 1545, wires: [] }
 ];
 
 fs.writeFileSync(path.join(ROOT, 'flows_standalone.json'), JSON.stringify(standaloneFlows, null, 2) + '\n', 'utf8');

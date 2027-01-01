@@ -72,13 +72,13 @@
   {
     "id": "pms-ui-theme",
     "type": "ui-theme",
-    "name": "TFG ABB Clean",
+    "name": "Schneider EcoStruxure Clean",
     "colors": {
       "surface": "#ffffff",
-      "primary": "#004c97",
-      "bgPage": "#ebebeb",
+      "primary": "#009530",
+      "bgPage": "#f2f5f7",
       "groupBg": "#ffffff",
-      "groupOutline": "#dbdbdb"
+      "groupOutline": "#d9e2e8"
     },
     "sizes": {
       "density": "compact",
@@ -711,6 +711,68 @@
     ]
   },
   {
+    "id": "api-gw-all-in",
+    "type": "http in",
+    "z": "tab-tfg-api",
+    "name": "POST /api/pms/gateways/:id/enable-all",
+    "url": "/api/pms/gateways/:id/enable-all",
+    "method": "post",
+    "upload": false,
+    "x": 175,
+    "y": 370,
+    "wires": [
+      [
+        "api-gw-all-fn"
+      ]
+    ]
+  },
+  {
+    "id": "api-gw-all-fn",
+    "type": "function",
+    "z": "tab-tfg-api",
+    "name": "Handle /api/pms/gateways/:id/enable-all",
+    "func": "const res = global.get(\"pms\").bulkGatewayBinding(msg.req.params.id, msg.payload && msg.payload.enabled); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;",
+    "outputs": 1,
+    "x": 460,
+    "y": 370,
+    "wires": [
+      [
+        "api-resp-json"
+      ]
+    ]
+  },
+  {
+    "id": "api-gw-test-in",
+    "type": "http in",
+    "z": "tab-tfg-api",
+    "name": "POST /api/pms/gateways/:id/test",
+    "url": "/api/pms/gateways/:id/test",
+    "method": "post",
+    "upload": false,
+    "x": 175,
+    "y": 395,
+    "wires": [
+      [
+        "api-gw-test-fn"
+      ]
+    ]
+  },
+  {
+    "id": "api-gw-test-fn",
+    "type": "function",
+    "z": "tab-tfg-api",
+    "name": "Handle /api/pms/gateways/:id/test",
+    "func": "const pms = global.get(\"pms\"), mb = global.get(\"modbusTcp\");\nconst g = pms.gwById[msg.req.params.id];\nif (!g) { msg.statusCode = 400; msg.payload = { ok: false, error: \"Unknown gateway\" }; return msg; }\nconst host = (msg.payload && msg.payload.ip) ? String(msg.payload.ip).trim() : g.ip;\nconst port = Number((msg.payload && msg.payload.port) || g.port || 502);\nmb.testTcpConnection({ host, port, timeoutMs: 1500 }).then((r) => {\n  pms.recordGatewayPollResult(g.id, r.ok, r.error);\n  msg.statusCode = 200; msg.payload = r; node.send(msg); node.done();\n}).catch((err) => {\n  msg.statusCode = 200; msg.payload = { ok: false, host, port, error: err.message }; node.send(msg); node.done();\n});\nreturn null;",
+    "outputs": 1,
+    "x": 460,
+    "y": 395,
+    "wires": [
+      [
+        "api-resp-json"
+      ]
+    ]
+  },
+  {
     "id": "api-bind-in",
     "type": "http in",
     "z": "tab-tfg-api",
@@ -719,7 +781,7 @@
     "method": "post",
     "upload": false,
     "x": 175,
-    "y": 395,
+    "y": 420,
     "wires": [
       [
         "api-bind-fn"
@@ -734,7 +796,38 @@
     "func": "const res = global.get(\"pms\").updateMeterBinding(msg.req.params.id, msg.payload || {}); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;",
     "outputs": 1,
     "x": 460,
-    "y": 395,
+    "y": 420,
+    "wires": [
+      [
+        "api-resp-json"
+      ]
+    ]
+  },
+  {
+    "id": "api-m-test-in",
+    "type": "http in",
+    "z": "tab-tfg-api",
+    "name": "POST /api/pms/meters/:id/test-read",
+    "url": "/api/pms/meters/:id/test-read",
+    "method": "post",
+    "upload": false,
+    "x": 175,
+    "y": 445,
+    "wires": [
+      [
+        "api-m-test-fn"
+      ]
+    ]
+  },
+  {
+    "id": "api-m-test-fn",
+    "type": "function",
+    "z": "tab-tfg-api",
+    "name": "Handle /api/pms/meters/:id/test-read",
+    "func": "const pms = global.get(\"pms\"), mb = global.get(\"modbusTcp\");\nconst m = pms.meterById[msg.req.params.id];\nif (!m) { msg.statusCode = 400; msg.payload = { ok: false, error: \"Unknown meter\" }; return msg; }\nconst g = pms.gwById[m.binding.gw || m.gw];\nif (!g) { msg.statusCode = 400; msg.payload = { ok: false, error: \"Unknown gateway\" }; return msg; }\nmb.readSchneiderPm2230({ host: g.ip, port: g.port || 502, unitId: m.binding.slave || m.slave, registerOffset: (m.binding.registerOffset || 0) - 1, scaleKw: m.binding.scaleKw || 1, timeoutMs: 1800 })\n  .then((data) => {\n    pms.ingestTelemetry({ source: g.id + \"-test\", meterId: m.id, data });\n    pms.recordGatewayPollResult(g.id, true, null);\n    msg.statusCode = 200; msg.payload = { ok: true, meterId: m.id, host: g.ip, port: g.port || 502, unitId: m.binding.slave || m.slave, data }; node.send(msg); node.done();\n  }).catch((err) => {\n    msg.statusCode = 200; msg.payload = { ok: false, meterId: m.id, host: g.ip, port: g.port || 502, error: err.message }; node.send(msg); node.done();\n  });\nreturn null;",
+    "outputs": 1,
+    "x": 460,
+    "y": 445,
     "wires": [
       [
         "api-resp-json"
@@ -750,7 +843,7 @@
     "method": "post",
     "upload": false,
     "x": 175,
-    "y": 445,
+    "y": 475,
     "wires": [
       [
         "api-sat-set-fn"
@@ -765,7 +858,7 @@
     "func": "const res = global.get(\"pms\").setSatVerification(msg.req.params.id, msg.payload || {}); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;",
     "outputs": 1,
     "x": 460,
-    "y": 445,
+    "y": 475,
     "wires": [
       [
         "api-resp-json"
@@ -781,7 +874,7 @@
     "method": "delete",
     "upload": false,
     "x": 175,
-    "y": 495,
+    "y": 515,
     "wires": [
       [
         "api-sat-del-fn"
@@ -796,7 +889,7 @@
     "func": "const res = global.get(\"pms\").setSatVerification(msg.req.params.id, null); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;",
     "outputs": 1,
     "x": 460,
-    "y": 495,
+    "y": 515,
     "wires": [
       [
         "api-resp-json"
@@ -812,7 +905,7 @@
     "method": "post",
     "upload": false,
     "x": 175,
-    "y": 545,
+    "y": 555,
     "wires": [
       [
         "api-brk-fn"
@@ -827,7 +920,7 @@
     "func": "const b = msg.payload || {}; const res = global.get(\"pms\").operateBreakerSbo(msg.req.params.msbId, b.state, b.reason); msg.statusCode = res.ok ? 200 : 400; msg.payload = res; return msg;",
     "outputs": 1,
     "x": 460,
-    "y": 545,
+    "y": 555,
     "wires": [
       [
         "api-resp-json"

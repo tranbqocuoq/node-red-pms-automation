@@ -181,3 +181,21 @@ test('Historian query, BM-TV-DT-01 export, and Real-Data Analytics stay empty wh
   assert.equal(an.idleMotors[0].idleMinutes, 20);
   assert.ok(an.peakAttribution && an.peakAttribution.totalKw >= 1650);
 });
+
+test('1-click bulkGatewayBinding toggles gateway & meters cleanly with zero fabricated values', () => {
+  const engine = new TfgPmsSourceEngine({});
+  const res = engine.bulkGatewayBinding('GW-PMS-02', true);
+  assert.equal(res.ok, true);
+  assert.equal(res.gatewayCount, 1);
+  assert.ok(res.meterCount >= 10);
+  assert.equal(engine.gwById['GW-PMS-02'].enabled, true);
+  for (const m of engine.meters.filter((x) => x.gw === 'GW-PMS-02')) {
+    assert.equal(m.binding.enabled, true);
+    assert.equal(engine.tel[m.id].kw, null); // Still strictly null until real Modbus reply!
+  }
+  const offAll = engine.bulkGatewayBinding('ALL', false);
+  assert.equal(offAll.ok, true);
+  assert.equal(offAll.gatewayCount, 5);
+  assert.equal(offAll.meterCount, 35);
+  assert.ok(engine.gateways.every((g) => !g.enabled && g.status === 'UNLINKED'));
+});

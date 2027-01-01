@@ -3,50 +3,101 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TFG Vietnam — PMS / SCADA Source</title>
+<title>TFG Vietnam — EcoStruxure™ PMS / SCADA</title>
 <style>
-:root{--abb-red:#ff000f;--bg-base:#ebebeb;--bg-panel:#ffffff;--bg-panel-2:#f5f5f5;--bg-hover:#e6eef7;--border:#dbdbdb;--border-light:#b8b8b8;--text-main:#1f1f1f;--text-muted:#505050;--text-dim:#6b6b6b;--ok:#2e7d32;--run:#474747;--warn:#9a5700;--warn-fill:#e58a00;--alarm:#c4000c;--cyan:#004c97;--purple:#6b3fa0;--svg-bg:#f7f7f7;--box:#ffffff;--grid:#dedede;--dead:#c2c2c2;--flow:#ffffff;--neutral:#a8a8a8;--led-off:#e3e3e3;--led-on-text:#ffffff;--accent-soft:rgba(0,76,151,.10);--warn-soft:rgba(229,138,0,.14);--alarm-soft:rgba(196,0,12,.09);--banner:#fde8e9;--overlay:rgba(60,60,60,.55);--ph-a:#c62828;--ph-b:#946200;--ph-c:#1565c0;--s1:#004c97;--s2:#00857c;--s3:#6b3fa0;--s4:#85603f;--f1:#004c97;--f2:#3d7cc9;--f3:#7fabdc;--f4:#00857c;--f5:#8c8c8c;--f6:#bdbdbd;--f7:#85603f;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:"ABBvoice","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
-:root[data-theme=dark]{--bg-base:#1f1f1f;--bg-panel:#292929;--bg-panel-2:#333333;--bg-hover:#3b4450;--border:#414141;--border-light:#5c5c5c;--text-main:#f0f0f0;--text-muted:#c2c2c2;--text-dim:#999999;--ok:#4ade80;--run:#a8a8a8;--warn:#ffb340;--warn-fill:#f59e0b;--alarm:#ff5a5f;--cyan:#6cb0f5;--purple:#c4a0ee;--svg-bg:#242424;--box:#2f2f2f;--grid:#3a3a3a;--dead:#555555;--flow:#262626;--neutral:#6e6e6e;--led-off:#404040;--led-on-text:#1f1f1f;--accent-soft:rgba(108,176,245,.16);--warn-soft:rgba(255,179,64,.14);--alarm-soft:rgba(255,90,95,.14);--banner:#47282a;--overlay:rgba(10,10,10,.7);--ph-a:#ff6b6b;--ph-b:#ffc94d;--ph-c:#6cb0f5;--s1:#6cb0f5;--s2:#3fc4b8;--s3:#c4a0ee;--s4:#c9a27c;--f1:#6cb0f5;--f2:#4a86c9;--f3:#a9cdf5;--f4:#3fc4b8;--f5:#9a9a9a;--f6:#6e6e6e;--f7:#c9a27c}
+:root{
+  --se-green:#3dcd58;--se-green-dark:#009530;--se-blue:#0072ce;--topbar-bg:#1b242b;
+  --bg-base:#f2f5f7;--bg-panel:#ffffff;--bg-panel-2:#f7f9fb;--bg-hover:#eaf7ee;
+  --border:#d9e2e8;--border-light:#b8c7d1;--text-main:#1e2933;--text-muted:#52606d;--text-dim:#7b8794;
+  --ok:#009530;--run:#4b5563;--warn:#b45309;--warn-fill:#e47f00;--alarm:#d92b2b;
+  --cyan:#009530;--purple:#0072ce;--svg-bg:#f8fafb;--box:#ffffff;--grid:#e1e8ed;
+  --dead:#9aa5b1;--flow:#ffffff;--neutral:#9aa5b1;--led-off:#e2e8ec;--led-on-text:#ffffff;
+  --accent-soft:rgba(0,149,48,.10);--warn-soft:rgba(228,127,0,.13);--alarm-soft:rgba(217,43,43,.09);
+  --banner:#fdecec;--overlay:rgba(20,30,38,.58);
+  --ph-a:#d92b2b;--ph-b:#d97706;--ph-c:#0072ce;
+  --s1:#009530;--s2:#0072ce;--s3:#e47f00;--s4:#7c3aed;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:"Segoe UI","Nunito Sans",system-ui,-apple-system,Roboto,Arial,sans-serif
+}
+:root[data-theme=dark]{
+  --se-green:#3dcd58;--se-green-dark:#3dcd58;--se-blue:#42b4e6;--topbar-bg:#0d1318;
+  --bg-base:#11171d;--bg-panel:#19222b;--bg-panel-2:#222e3a;--bg-hover:#22382c;
+  --border:#2d3b49;--border-light:#415466;--text-main:#eef3f7;--text-muted:#b0becb;--text-dim:#7e90a0;
+  --ok:#3dcd58;--run:#9aa5b1;--warn:#fbbf24;--warn-fill:#f59e0b;--alarm:#f04438;
+  --cyan:#3dcd58;--purple:#42b4e6;--svg-bg:#141c24;--box:#1e2934;--grid:#2a3745;
+  --dead:#52606d;--flow:#11171d;--neutral:#64748b;--led-off:#2c3a47;--led-on-text:#0e1b12;
+  --accent-soft:rgba(61,205,88,.15);--warn-soft:rgba(245,158,11,.15);--alarm-soft:rgba(240,68,56,.16);
+  --banner:#3a1d20;--overlay:rgba(5,10,15,.72);
+  --ph-a:#ff6b6b;--ph-b:#ffc94d;--ph-c:#42b4e6;
+  --s1:#3dcd58;--s2:#42b4e6;--s3:#fbbf24;--s4:#c084fc
+}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:var(--bg-base);color:var(--text-main);font:13px/1.45 var(--sans);font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:4px}
-.sticky-top{position:sticky;top:0;z-index:60}
-.topbar{background:var(--bg-panel);border-top:4px solid var(--abb-red);border-bottom:1px solid var(--border);padding:8px 16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
-.brand{display:flex;gap:10px;align-items:center}.brand-icon{width:34px;height:34px;border-radius:4px;background:var(--abb-red);color:#fff;display:grid;place-items:center;font-size:17px}
-.brand-title{font-weight:700;font-size:14px}.brand-sub{font:11px var(--mono);color:var(--text-muted)}
+.sticky-top{position:sticky;top:0;z-index:60;box-shadow:0 2px 10px rgba(15,25,35,.12)}
+.topbar{background:var(--topbar-bg);color:#f3f7fa;border-top:4px solid var(--se-green);padding:9px 18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.brand{display:flex;gap:11px;align-items:center}
+.brand-icon{width:36px;height:36px;border-radius:6px;background:var(--se-green);color:#0b1f10;display:grid;place-items:center;font:800 15px var(--sans);letter-spacing:-.5px;box-shadow:0 0 12px rgba(61,205,88,.35)}
+.brand-title{font-weight:700;font-size:14.5px;color:#ffffff;display:flex;align-items:center;gap:7px}
+.brand-tag{font:700 10px var(--mono);background:rgba(61,205,88,.18);color:var(--se-green);border:1px solid rgba(61,205,88,.45);border-radius:4px;padding:1px 6px}
+.brand-sub{font:11px var(--mono);color:#9fb0bf}
+.topbar .btn,.topbar select{background:rgba(255,255,255,.08);color:#edf3f7;border-color:rgba(255,255,255,.18)}
+.topbar .btn:hover:not(:disabled){background:rgba(61,205,88,.2);border-color:var(--se-green);color:#fff}
+.topbar .btn.se-cta{background:var(--se-green);color:#0b1f10;border-color:var(--se-green);font-weight:700}
+.topbar .btn.se-cta:hover{background:#52db6b;border-color:#52db6b;color:#08170c}
+.topbar select option{background:#1b242b;color:#fff}
+.topbar .clock{color:var(--se-green);border-color:rgba(61,205,88,.35);background:rgba(0,0,0,.22)}
+.topbar .badge.b-cyan{color:var(--se-green);border-color:rgba(61,205,88,.5);background:rgba(61,205,88,.14)}
+.topbar .badge.b-ok{color:#0b1f10;background:var(--se-green);border-color:var(--se-green)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-select,input,textarea{background:var(--bg-panel-2);color:var(--text-main);border:1px solid var(--border-light);border-radius:5px;padding:4px 8px;font:12px var(--sans);outline:none}
-select:focus,input:focus,textarea:focus{border-color:var(--cyan)}
+select,input,textarea{background:var(--bg-panel-2);color:var(--text-main);border:1px solid var(--border-light);border-radius:6px;padding:5px 8px;font:12px var(--sans);outline:none}
+select:focus,input:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 2px var(--accent-soft)}
 input[type=checkbox],input[type=radio]{accent-color:var(--cyan)}input[type=range]{padding:0}
-.btn{background:var(--bg-panel-2);color:var(--text-main);border:1px solid var(--border-light);border-radius:6px;padding:5px 10px;font:600 12px var(--sans);cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.btn{background:var(--bg-panel-2);color:var(--text-main);border:1px solid var(--border-light);border-radius:6px;padding:5px 11px;font:600 12px var(--sans);cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:5px;transition:background .15s,border-color .15s}
 .btn:hover:not(:disabled){border-color:var(--cyan);background:var(--bg-hover)}.btn:disabled{opacity:.45;cursor:not-allowed}
-.btn.on{border-color:var(--cyan);color:var(--cyan);background:var(--accent-soft)}.btn.ok{border-color:var(--ok);color:var(--ok)}.btn.danger{border-color:var(--alarm);color:var(--alarm)}.btn.warn{border-color:var(--warn);color:var(--warn)}.btn.sm{padding:2px 8px;font-size:11px}
+.btn.on{border-color:var(--cyan);color:var(--cyan);background:var(--accent-soft)}
+.btn.se-primary{background:var(--se-green-dark);border-color:var(--se-green-dark);color:#fff}
+:root[data-theme=dark] .btn.se-primary{color:#0b1f10}
+.btn.se-primary:hover:not(:disabled){filter:brightness(1.08)}
+.btn.ok{border-color:var(--ok);color:var(--ok);background:var(--accent-soft)}.btn.danger{border-color:var(--alarm);color:var(--alarm)}.btn.warn{border-color:var(--warn);color:var(--warn)}.btn.sm{padding:3px 9px;font-size:11px}
 .clock{font:12px var(--mono);color:var(--cyan);border:1px solid var(--border);border-radius:6px;padding:5px 10px}
-.banner{display:flex;gap:10px;align-items:center;padding:5px 16px;background:var(--banner);border-bottom:1px solid var(--alarm);font-size:12px;color:var(--alarm)}
+.banner{display:flex;gap:10px;align-items:center;padding:5px 18px;background:var(--banner);border-bottom:1px solid var(--alarm);font-size:12px;color:var(--alarm)}
 .banner.calm{background:var(--bg-panel);border-color:var(--border);color:var(--text-dim)}
 .banner .msg{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:10px 16px}
-.kpi{background:var(--bg-panel);border:1px solid var(--border);border-left:3px solid var(--border-light);border-radius:4px;padding:9px 12px}
-.kpi.warn{border-left-color:var(--warn-fill)}.kpi.alarm{border-left-color:var(--alarm)}.kpi.live{border-left-color:var(--cyan)}
-.kpi-t{font-size:11px;color:var(--text-muted);text-transform:uppercase}.kpi-v{font:700 20px var(--mono)}.kpi-s{font:11px var(--mono);color:var(--text-dim)}
-.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:0 16px;border-bottom:1px solid var(--border)}
-.tab-btn{background:none;border:1px solid transparent;border-bottom:none;border-radius:7px 7px 0 0;color:var(--text-muted);padding:8px 13px;font:600 12.5px var(--sans);cursor:pointer}
-.tab-btn.active{background:var(--bg-panel);border-color:var(--border);color:var(--cyan)}
-main{padding:12px 16px 24px}.tab-pane{display:none}.tab-pane.active{display:block}
-.panel{background:var(--bg-panel);border:1px solid var(--border);border-radius:4px;overflow:hidden;min-width:0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.ph{padding:8px 12px;background:var(--bg-panel-2);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;font-weight:700;font-size:12.5px}
-.pb{padding:12px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:12px 18px 8px}
+.kpi{background:var(--bg-panel);border:1px solid var(--border);border-top:3px solid var(--border-light);border-radius:7px;padding:10px 13px;box-shadow:0 1px 2px rgba(20,35,50,.05)}
+.kpi.warn{border-top-color:var(--warn-fill)}.kpi.alarm{border-top-color:var(--alarm)}.kpi.live{border-top-color:var(--se-green)}
+.kpi-t{font-size:10.5px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.2px}.kpi-v{font:700 21px var(--mono);margin:2px 0}.kpi-s{font:11px var(--mono);color:var(--text-dim)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:0 18px;background:var(--bg-panel);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.tab-btn{background:none;border:0;border-bottom:3px solid transparent;color:var(--text-muted);padding:10px 14px;font:600 13px var(--sans);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:color .15s,border-color .15s,background .15s}
+.tab-btn:hover{color:var(--text-main);background:var(--bg-hover)}
+.tab-btn.active{color:var(--cyan);border-bottom-color:var(--se-green);background:var(--accent-soft)}
+.tab-btn.hw-tab{margin-left:auto;color:var(--cyan)}
+.tab-btn.hw-tab.active{background:var(--se-green-dark);color:#fff;border-bottom-color:var(--se-green)}
+.tab-btn.hw-tab.active .badge{background:rgba(255,255,255,.22);color:#fff;border-color:rgba(255,255,255,.45)}
+:root[data-theme=dark] .tab-btn.hw-tab.active{color:#0b1f10}
+:root[data-theme=dark] .tab-btn.hw-tab.active .badge{background:rgba(0,0,0,.22);color:#0b1f10;border-color:rgba(0,0,0,.35)}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;background:var(--bg-panel);border:1px solid var(--border);border-radius:8px;padding:6px 8px}
+.sub-btn{background:transparent;border:1px solid transparent;border-radius:6px;color:var(--text-muted);padding:6px 13px;font:600 12.5px var(--sans);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.sub-btn:hover{background:var(--bg-hover);color:var(--text-main)}
+.sub-btn.active{background:var(--se-green-dark);color:#fff;border-color:var(--se-green-dark)}
+:root[data-theme=dark] .sub-btn.active{color:#0b1f10}
+.sub-pane{display:none}.sub-pane.active{display:block}
+main{padding:12px 18px 26px}.tab-pane{display:none}.tab-pane.active{display:block}
+.panel{background:var(--bg-panel);border:1px solid var(--border);border-radius:7px;overflow:hidden;min-width:0;box-shadow:0 1px 3px rgba(20,35,50,.06)}
+.ph{padding:9px 13px;background:var(--bg-panel-2);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;font-weight:700;font-size:12.5px}
+.pb{padding:13px}
 .stack{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 .g-sld{display:grid;grid-template-columns:minmax(0,7fr) minmax(300px,3fr);gap:12px;align-items:start}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
 .full{grid-column:1/-1}
-.badge{display:inline-block;padding:1px 6px;border-radius:3px;font:700 10.5px var(--mono);border:1px solid var(--border-light);color:var(--text-muted);white-space:nowrap}
-.b-ok{color:var(--ok);border-color:var(--ok)}.b-warn{color:var(--warn);border-color:var(--warn-fill);background:var(--warn-soft)}.b-alarm{color:var(--alarm);border-color:var(--alarm);background:var(--alarm-soft)}.b-cyan{color:var(--cyan);border-color:var(--cyan);background:var(--accent-soft)}.b-purple{color:var(--purple);border-color:var(--purple)}
+.badge{display:inline-block;padding:1px 7px;border-radius:4px;font:700 10.5px var(--mono);border:1px solid var(--border-light);color:var(--text-muted);white-space:nowrap}
+.b-ok{color:var(--ok);border-color:var(--ok);background:var(--accent-soft)}.b-warn{color:var(--warn);border-color:var(--warn-fill);background:var(--warn-soft)}.b-alarm{color:var(--alarm);border-color:var(--alarm);background:var(--alarm-soft)}.b-cyan{color:var(--cyan);border-color:var(--cyan);background:var(--accent-soft)}.b-purple{color:var(--purple);border-color:var(--purple)}
 .c-ok{color:var(--ok)!important}.c-warn{color:var(--warn)!important}.c-alarm{color:var(--alarm)!important}.c-dim{color:var(--text-dim)!important}.c-cyan{color:var(--cyan)!important}
-.mono{font-family:var(--mono)}.num{font-family:var(--mono);text-align:right}.note{font-size:11px;color:var(--text-dim);margin-top:6px}
+.mono{font-family:var(--mono)}.num{font-family:var(--mono);text-align:right}.note{font-size:11.5px;color:var(--text-dim);margin-top:6px}
 .tw{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:6px 9px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
-th{background:var(--bg-panel-2);color:var(--text-muted);font-size:11px;text-transform:uppercase;position:sticky;top:0;z-index:1}th.num{text-align:right}
+th{background:var(--bg-panel-2);color:var(--text-muted);font-size:10.5px;text-transform:uppercase;position:sticky;top:0;z-index:1}th.num{text-align:right}
 tr:hover td{background:var(--accent-soft)}
 .svg-box{background:var(--svg-bg);border:1px solid var(--border);border-radius:6px;overflow:hidden}
 .svg-box svg{display:block;width:100%;height:auto}
@@ -59,69 +110,70 @@ tr:hover td{background:var(--accent-soft)}
 .heat{opacity:0;pointer-events:none}.heatmap .heat{opacity:.34}
 .seg{display:inline-flex;border:1px solid var(--border-light);border-radius:6px;overflow:hidden;background:var(--bg-base)}
 .seg .btn{border:0;border-radius:0;padding:3px 10px;background:transparent}
-.seg .btn.on{background:var(--cyan);color:#fff}
+.seg .btn.on{background:var(--se-green-dark);color:#fff}
+:root[data-theme=dark] .seg .btn.on{color:#0b1f10}
 .sld3d-wrap{position:relative;background:var(--svg-bg);border:1px solid var(--border);border-radius:6px;overflow:hidden;height:540px}
 #sld3dCanvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
 #sld3dCanvas.drag{cursor:grabbing}
 .sld3d-hud{position:absolute;top:10px;left:10px;display:flex;flex-wrap:wrap;gap:6px;z-index:4;pointer-events:auto}
 .sld3d-hud .btn{background:var(--bg-panel);box-shadow:0 1px 4px rgba(0,0,0,.18);opacity:.94}
 .sld3d-stat{position:absolute;bottom:10px;left:10px;background:var(--bg-panel);border:1px solid var(--border);border-radius:5px;padding:4px 9px;font:11px var(--mono);color:var(--text-muted);opacity:.92;pointer-events:none;z-index:4}
-.sld3d-tip{position:absolute;pointer-events:none;background:var(--bg-panel);border:1px solid var(--cyan);border-radius:6px;padding:7px 10px;font:11.5px var(--sans);box-shadow:0 4px 14px rgba(0,0,0,.22);z-index:6;max-width:260px}
+.sld3d-tip{position:absolute;pointer-events:none;background:var(--bg-panel);border:1px solid var(--se-green);border-radius:6px;padding:7px 10px;font:11.5px var(--sans);box-shadow:0 4px 14px rgba(0,0,0,.22);z-index:6;max-width:260px}
 .sld3d-tip b{font-family:var(--mono);color:var(--cyan)}
 .feeders{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .fc{background:var(--bg-base);border:1px solid var(--border);border-radius:6px;padding:7px;cursor:pointer;text-align:left;color:inherit;font:inherit}
 .fc:hover,.fc.sel{border-color:var(--cyan)}.fc .n{font-size:10.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fc .m{display:flex;justify-content:space-between;font:11px var(--mono);margin-top:4px}
 .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
-.kvb{background:var(--bg-base);border:1px solid var(--border);border-radius:5px;padding:5px 7px}.kvb small{display:block;font-size:10px;color:var(--text-muted)}.kvb b{font:700 12.5px var(--mono)}
-.spec{display:grid;gap:4px;margin-top:8px;font-size:11.5px}.spec div{display:flex;justify-content:space-between;gap:8px}.spec span:first-child{color:var(--text-muted)}.spec span:last-child{font-family:var(--mono);text-align:right}
-.conflict{margin-top:8px;padding:7px 10px;border-radius:6px;background:var(--warn-soft);border:1px solid var(--warn-fill);color:var(--warn);font-size:11.5px}
-.info-box{margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--accent-soft);border:1px solid var(--cyan);color:var(--text-main);font-size:11.5px}
+.kvb{background:var(--bg-base);border:1px solid var(--border);border-radius:6px;padding:6px 8px}.kvb small{display:block;font-size:10px;color:var(--text-muted)}.kvb b{font:700 12.5px var(--mono)}
+.spec{display:grid;gap:5px;margin-top:8px;font-size:11.5px}.spec div{display:flex;justify-content:space-between;gap:8px}.spec span:first-child{color:var(--text-muted)}.spec span:last-child{font-family:var(--mono);text-align:right}
+.conflict{margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--warn-soft);border:1px solid var(--warn-fill);color:var(--warn);font-size:11.5px}
+.info-box{margin-top:8px;padding:9px 11px;border-radius:6px;background:var(--accent-soft);border:1px solid var(--cyan);color:var(--text-main);font-size:12px}
 .bar{height:10px;background:var(--bg-base);border:1px solid var(--border);border-radius:99px;overflow:hidden;position:relative}
-.bar>i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+.bar>i{display:block;height:100%;width:0;background:var(--se-green);transition:width .4s}
 .shed{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
 .pfr{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.pfr>div{background:var(--bg-base);border:1px solid var(--border);border-radius:6px;padding:9px}
-.leds{display:flex;flex-wrap:wrap;gap:3px;margin:7px 0}.leds i{width:15px;height:15px;border-radius:3px;background:var(--led-off);font:normal 8px/15px var(--mono);text-align:center;color:var(--text-dim)}.leds i.on{background:var(--ok);color:#fff}
-.alarm-row{border-bottom:1px solid var(--border);padding:7px 10px}
+.leds{display:flex;flex-wrap:wrap;gap:3px;margin:7px 0}.leds i{width:15px;height:15px;border-radius:3px;background:var(--led-off);font:normal 8px/15px var(--mono);text-align:center;color:var(--text-dim)}.leds i.on{background:var(--se-green);color:#0b1f10;font-weight:700}
+.alarm-row{border-bottom:1px solid var(--border);padding:8px 12px}
 .alarm-row.unack{background:var(--alarm-soft)}
 .alarm-top{display:flex;gap:8px;align-items:flex-start}.alarm-main{flex:1;cursor:pointer;min-width:0;text-align:left;background:none;border:0;color:inherit;font:inherit}
 .sop{margin:6px 0 2px;padding:7px 10px 7px 26px;background:var(--bg-base);border:1px solid var(--border);border-radius:5px;font-size:11.5px}
 .chk{display:flex;gap:8px;padding:6px 10px;border-top:1px solid var(--border);cursor:pointer}.chk.done span{text-decoration:line-through;color:var(--text-dim)}
-.phase{border:1px solid var(--border);border-radius:6px;margin-bottom:10px;overflow:hidden}.phase h4{background:var(--bg-panel-2);padding:6px 10px;font-size:12px;color:var(--cyan)}
+.phase{border:1px solid var(--border);border-radius:6px;margin-bottom:10px;overflow:hidden}.phase h4{background:var(--bg-panel-2);padding:7px 10px;font-size:12px;color:var(--cyan)}
 .modal-bg{position:fixed;inset:0;background:var(--overlay);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
-.modal{background:var(--bg-panel);border:1px solid var(--border-light);border-radius:10px;width:620px;max-width:100%;max-height:90vh;overflow:auto}
+.modal{background:var(--bg-panel);border:1px solid var(--border-light);border-top:4px solid var(--se-green);border-radius:9px;width:620px;max-width:100%;max-height:90vh;overflow:auto}
 .modal ul{margin:4px 0 8px 18px;font-size:12px}.modal label.f{display:block;font-size:11.5px;color:var(--text-muted);margin:8px 0 3px}.modal .wide{width:100%}
 .modal pre{background:var(--bg-base);border:1px solid var(--border);border-radius:6px;padding:8px;font:11px var(--mono);overflow:auto;margin-top:6px;white-space:pre-wrap;word-break:break-all}
 .states{display:flex;gap:10px;align-items:center;justify-content:center;margin:8px 0;font:700 14px var(--mono)}
-.toasts{position:fixed;right:16px;bottom:16px;z-index:200;display:grid;gap:8px;max-width:360px}.toast{background:var(--bg-panel-2);border:1px solid var(--border-light);border-left:4px solid var(--cyan);border-radius:6px;padding:9px 13px;font-size:12px}
-.toast.warn{border-left-color:var(--warn-fill)}.toast.alarm{border-left-color:var(--alarm)}.toast.ok{border-left-color:var(--ok)}
-.trend-wrap{position:relative}#trendCanvas{width:100%;height:360px;display:block;background:var(--svg-bg);border:1px solid var(--border);border-radius:6px}
-.tip{position:absolute;pointer-events:none;background:var(--bg-panel);border:1px solid var(--border-light);border-radius:6px;padding:6px 9px;font:11px var(--mono);white-space:nowrap;z-index:5}
+.toasts{position:fixed;right:16px;bottom:16px;z-index:200;display:grid;gap:8px;max-width:380px}.toast{background:var(--bg-panel);border:1px solid var(--border-light);border-left:4px solid var(--se-green);border-radius:6px;padding:10px 13px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.toast.warn{border-left-color:var(--warn-fill)}.toast.alarm{border-left-color:var(--alarm)}.toast.ok{border-left-color:var(--se-green)}
+.trend-wrap{position:relative}#trendCanvas{width:100%;height:340px;display:block;background:var(--svg-bg);border:1px solid var(--border);border-radius:6px}
+.tip{position:absolute;pointer-events:none;background:var(--bg-panel);border:1px solid var(--se-green);border-radius:6px;padding:6px 9px;font:11px var(--mono);white-space:nowrap;z-index:5}
 .big{font:700 22px var(--mono)}
-.health{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px 16px;border:1px solid var(--border);border-left:8px solid var(--cyan);border-radius:4px;background:var(--bg-panel)}
-.health b{font-size:17px}.health.ok{border-left-color:var(--ok)}.health.warn{border-left-color:var(--warn-fill);background:var(--warn-soft)}.health.alarm{border-left-color:var(--alarm);background:var(--alarm-soft)}
+.health{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:13px 16px;border:1px solid var(--border);border-left:6px solid var(--se-green);border-radius:7px;background:var(--bg-panel);box-shadow:0 1px 3px rgba(20,35,50,.06)}
+.health b{font-size:16px}.health.ok{border-left-color:var(--se-green)}.health.warn{border-left-color:var(--warn-fill);background:var(--warn-soft)}.health.alarm{border-left-color:var(--alarm);background:var(--alarm-soft)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
-.tile{display:grid;gap:5px;text-align:left;font:inherit;color:inherit;background:var(--bg-panel);border:1px solid var(--border);border-top:4px solid var(--border-light);border-radius:4px;padding:10px;cursor:pointer}
-.tile:hover{border-color:var(--cyan)}.tile.ok{border-top-color:var(--ok)}.tile.warn,.tile.stale{border-top-color:var(--warn-fill)}.tile.alarm{border-top-color:var(--alarm);background:var(--alarm-soft)}.tile.unlinked{border-top-style:dashed;border-top-color:var(--cyan)}
+.tile{display:grid;gap:5px;text-align:left;font:inherit;color:inherit;background:var(--bg-panel);border:1px solid var(--border);border-top:4px solid var(--border-light);border-radius:7px;padding:11px;cursor:pointer;transition:border-color .15s,transform .12s}
+.tile:hover{border-color:var(--se-green);transform:translateY(-1px)}.tile.ok{border-top-color:var(--se-green)}.tile.warn,.tile.stale{border-top-color:var(--warn-fill)}.tile.alarm{border-top-color:var(--alarm);background:var(--alarm-soft)}.tile.unlinked{border-top-style:dashed;border-top-color:var(--se-green)}
 .tile .bar,.tile svg{display:block;width:100%}.tile svg{height:30px}.tile .mono{font-size:11px}
-.g3{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
 .line{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;width:100%;padding:6px 0;border:0;border-bottom:1px solid var(--border);background:none;color:inherit;font:inherit;font-size:12px;text-align:left}
 button.line{cursor:pointer}button.line:hover{background:var(--accent-soft)}
 .dots{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
-.dot{font:600 11px var(--mono);color:var(--text-main);background:var(--bg-panel-2);border:1px solid var(--border);border-left:5px solid var(--ok);border-radius:3px;padding:6px;cursor:pointer;text-align:left}
+.dot{font:600 11px var(--mono);color:var(--text-main);background:var(--bg-panel-2);border:1px solid var(--border);border-left:5px solid var(--se-green);border-radius:4px;padding:6px;cursor:pointer;text-align:left}
 .dot.unlinked{border:1px dashed var(--border-light);border-left:5px solid var(--dead);color:var(--text-dim)}
 .dot.warn{border-left-color:var(--warn-fill);background:var(--warn-soft)}.dot.alarm{border-left-color:var(--alarm);background:var(--alarm-soft)}
 .dot.stale{border:1px dashed var(--warn-fill);border-left-width:5px}.dot.off{border-left-color:var(--dead);color:var(--text-dim)}
 .empty-state{padding:22px 14px;text-align:center;color:var(--text-dim);font-size:12px}
-.gw-form{display:grid;grid-template-columns:1fr 82px 88px;gap:6px;margin:8px 0}
+.gw-form{display:grid;grid-template-columns:1fr 78px 82px;gap:6px;margin:8px 0}
 .stat-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-.stat-c{background:var(--bg-base);border:1px solid var(--border);border-radius:5px;padding:8px 10px}
+.stat-c{background:var(--bg-base);border:1px solid var(--border);border-radius:6px;padding:8px 10px}
 .stat-c small{display:block;font-size:10px;text-transform:uppercase;color:var(--text-muted)}
-.stat-c b{font:700 16px var(--mono);color:var(--text-main)}
+.stat-c b{font:700 15.5px var(--mono);color:var(--text-main)}
 .calc-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .calc-form label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--text-muted)}
 .calc-form input,.calc-form select{width:100%}
-.res-box{background:var(--bg-base);border:1px solid var(--border);border-left:4px solid var(--cyan);border-radius:6px;padding:9px 11px;display:grid;gap:4px;font-size:12px}
+.res-box{background:var(--bg-base);border:1px solid var(--border);border-left:4px solid var(--se-green);border-radius:6px;padding:9px 11px;display:grid;gap:4px;font-size:12px}
 .res-box.warn{border-left-color:var(--warn-fill);background:var(--warn-soft)}
 .res-box.alarm{border-left-color:var(--alarm);background:var(--alarm-soft)}
 .res-box.ok{border-left-color:var(--ok)}
@@ -130,7 +182,20 @@ button.line{cursor:pointer}button.line:hover{background:var(--accent-soft)}
 .res-box b,.res-box span:last-child{font-family:var(--mono);font-weight:700;text-align:right}
 .res-box b.big{font-size:15.5px}
 #qCanvas{width:100%;height:240px;display:block;background:var(--svg-bg);border:1px solid var(--border);border-radius:6px}
-@media(max-width:1180px){.g3,.g-sld,.g2,.shed{grid-template-columns:minmax(0,1fr)}.kpis,.stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.hw-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hw-step{background:var(--bg-panel);border:1px solid var(--border);border-left:4px solid var(--se-green);border-radius:7px;padding:11px 13px;cursor:pointer;text-align:left;color:inherit;font:inherit;transition:border-color .15s,background .15s}
+.hw-step:hover,.hw-step.active{background:var(--bg-hover);border-color:var(--se-green)}
+.hw-step small{display:block;font:700 10.5px var(--mono);color:var(--cyan);text-transform:uppercase}
+.hw-step b{display:block;font-size:13.5px;margin:2px 0}
+.hw-step span{font-size:11.5px;color:var(--text-muted)}
+.sw{position:relative;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.sw input{width:34px;height:18px;appearance:none;background:var(--dead);border-radius:99px;position:relative;cursor:pointer;border:0;padding:0;transition:background .15s}
+.sw input::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw input:checked{background:var(--se-green-dark)}
+.sw input:checked::after{transform:translateX(16px)}
+.wire-card{background:var(--bg-base);border:1px solid var(--border);border-radius:6px;padding:10px 12px;font-size:12px}
+.wire-card pre{background:var(--bg-panel);border:1px solid var(--border);border-radius:5px;padding:8px;font:11px var(--mono);overflow:auto;margin-top:6px}
+@media(max-width:1180px){.g3,.g-sld,.g2,.shed,.hw-steps{grid-template-columns:minmax(0,1fr)}.kpis,.stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:8px}.sticky-top{position:static}.svg-box.scroll{overflow-x:auto}.svg-box.scroll svg{min-width:760px}}
 #report{display:none}
 @media print{@page{size:A4;margin:12mm}
@@ -143,56 +208,63 @@ button.line{cursor:pointer}button.line:hover{background:var(--accent-soft)}
 <div class="app">
 <div class="sticky-top">
  <header class="topbar">
-  <div class="brand"><div class="brand-icon">⚡</div><div>
-   <div class="brand-title">Nhà máy Thức ăn Chăn nuôi TFG Vietnam — PMS / SCADA Source</div>
-   <div class="brand-sub">14,831.4 kW Đặt • 6 MBA 16,060 kVA • 7,410 kVAr Tụ bù • GEN 110 kVA • 76 Nút Modbus</div></div></div>
+  <div class="brand"><div class="brand-icon">SE</div><div>
+   <div class="brand-title">TFG Vietnam — EcoStruxure™ PMS <span class="brand-tag">Life Is On • Schneider Style</span></div>
+   <div class="brand-sub">14,831.4 kW Đặt • 6 MBA 16,060 kVA • 7,410 kVAr PFR120 • 35 Master PM2230 • 5 Gateways</div></div></div>
   <div class="row">
-   <span class="badge b-cyan" id="sourcePill">⏳ CHỜ LIÊN KẾT (0/35)</span>
+   <span class="badge b-cyan" id="sourcePill">⏳ CHỜ ĐẤU NỐI (0/35)</span>
    <select id="role" aria-label="Quyền (P70)"><option value="admin">Kỹ sư / Admin</option><option value="guest">Khách xem (Read-Only)</option></select>
-   <button class="btn on" id="linkGuideBtn">🔗 Liên kết thực tế</button>
+   <button class="btn se-cta" id="hwQuickBtn">🔌 Đấu nối Phần cứng</button>
    <button class="btn" id="themeBtn"></button>
    <button class="btn" id="printBtn">🖨️ Báo cáo Ca</button>
    <a class="btn" href="/" target="_blank">Node-RED ↗</a>
    <span class="clock" id="clock">--:--:--</span>
   </div>
  </header>
- <div class="banner calm" id="banner"><b id="bannerTag">P1</b><span class="msg" id="bannerMsg">Bản Source sẵn sàng — chưa có cảnh báo P1 (tất cả đồng hồ đang chờ dữ liệu thực tế)</span>
+ <div class="banner calm" id="banner"><b id="bannerTag">P1</b><span class="msg" id="bannerMsg">Hệ thống sẵn sàng — chưa có cảnh báo P1 (toàn bộ 35 đồng hồ chờ đấu nối tín hiệu thực)</span>
   <button class="btn sm danger" id="bannerAck" hidden>ACK nhanh</button><button class="btn sm" id="sirenBtn">🔇 Còi P1: Tắt</button></div>
+ <nav class="tabs" id="tabs">
+  <button class="tab-btn active" data-tab="ovw">🏠 Tổng quan</button>
+  <button class="tab-btn" data-tab="sld">⚡ Sơ đồ SLD (2D/3D)</button>
+  <button class="tab-btn" data-tab="analytics">📊 Phân tích &amp; Điện năng</button>
+  <button class="tab-btn" data-tab="tools">🔎 Truy xuất &amp; Tính toán</button>
+  <button class="tab-btn" data-tab="alarms">🔔 Cảnh báo <span class="badge" id="tabAlarm">0</span></button>
+  <button class="tab-btn hw-tab" data-tab="hw">🔌 Đấu nối Phần cứng <span class="badge" id="tabHwBadge">0/35</span></button>
+ </nav>
 </div>
 
 <section class="kpis">
  <div class="kpi" id="kP"><div class="kpi-t">Tổng Công suất Tức thời</div><div class="kpi-v" id="kPv">—</div><div class="kpi-s" id="kPs">Chờ dữ liệu thực từ MSB-01..06</div></div>
  <div class="kpi" id="kL"><div class="kpi-t">Tổng Tải 6 MBA (16,060 kVA)</div><div class="kpi-v" id="kLv">—</div><div class="kpi-s" id="kLs">Đỉnh: —</div></div>
  <div class="kpi" id="kF"><div class="kpi-t">Cos φ Tổng &amp; Tụ bù PFR120</div><div class="kpi-v" id="kFv">—</div><div class="kpi-s" id="kFs">Tụ bù: — / 7,410 kVAr</div></div>
- <div class="kpi" id="kM"><div class="kpi-t">Đồng hồ Đã Liên kết (Master)</div><div class="kpi-v" id="kMv">0 / 35</div><div class="kpi-s">29 PM2230 • 28 MFM • 6 PFR • 12 Rly • 1 ATS</div></div>
- <div class="kpi" id="kA"><div class="kpi-t">Cảnh báo Đang kích hoạt</div><div class="kpi-v" id="kAv">0</div><div class="kpi-s" id="kAs">0 chưa xác nhận</div></div>
+ <div class="kpi" id="kM"><div class="kpi-t">Đồng hồ Online (Master)</div><div class="kpi-v" id="kMv">0 / 35</div><div class="kpi-s">29 PM2230 • 6 MSB Tổng • 5 Gateways</div></div>
+ <div class="kpi" id="kA"><div class="kpi-t">Cảnh báo ISA-18.2</div><div class="kpi-v" id="kAv">0</div><div class="kpi-s" id="kAs">0 chưa xác nhận</div></div>
 </section>
 
-<nav class="tabs" id="tabs">
- <button class="tab-btn active" data-tab="ovw">🖥 Tổng quan giám sát</button>
- <button class="tab-btn" data-tab="sld">⚡ Live SLD</button>
- <button class="tab-btn" data-tab="net">🌐 Mạng &amp; RS-485</button>
- <button class="tab-btn" data-tab="master">📋 Master PM (35)</button>
- <button class="tab-btn" data-tab="demand">💰 Demand &amp; Tiền điện</button>
- <button class="tab-btn" data-tab="pq">📊 Phân tích &amp; Chất lượng điện</button>
- <button class="tab-btn" data-tab="trend">📈 Xu hướng &amp; So sánh</button>
- <button class="tab-btn" data-tab="logs">🔔 Cảnh báo &amp; Checklist <span class="badge" id="tabAlarm">0</span></button>
- <button class="tab-btn" data-tab="query">🔎 Truy xuất &amp; Báo cáo</button>
- <button class="tab-btn" data-tab="calc">🧮 Phân tích &amp; Tính toán</button>
-</nav>
-
 <main>
+<!-- 1. OVERVIEW -->
 <section class="tab-pane active" id="tab-ovw"><div class="stack">
- <div class="health" id="ovHealth"><div><b id="ovLevel">⏳ BẢN SOURCE SẴN SÀNG — CHỜ LIÊN KẾT NGUỒN THỰC TẾ</b><div id="ovWhy">Không tự ý gán số giả. Dữ liệu từng đồng hồ sẽ hiện ngay khi kết nối Modbus TCP / MQTT / REST API.</div></div><span class="row"><span class="mono c-dim" id="ovFresh"></span><button class="btn sm" id="fsBtn">⛶ Toàn màn hình</button></span></div>
+ <div class="health" id="ovHealth">
+  <div>
+   <b id="ovLevel">⏳ HỆ THỐNG SẴN SÀNG — CHỈ CẦN ĐẤU NỐI PHẦN CỨNG &amp; LINK TÍN HIỆU</b>
+   <div id="ovWhy">Không gán số giả. Mọi biểu đồ, SLD 2D/3D, phân tích &amp; cảnh báo tự động vận hành ngay khi bật Gateway Modbus TCP / MQTT / REST API.</div>
+  </div>
+  <span class="row">
+   <span class="mono c-dim" id="ovFresh"></span>
+   <button class="btn se-primary sm" data-tabgo="hw">🔌 Đấu nối Phần cứng →</button>
+   <button class="btn sm" id="fsBtn">⛶ Toàn màn hình</button>
+  </span>
+ </div>
  <div class="tiles" id="ovTr"></div>
  <div class="g3">
-  <div class="panel"><div class="ph"><span>Cảnh báo cần xử lý</span><button class="btn sm" data-tabgo="logs">Xem tất cả</button></div><div class="pb" id="ovAlarms"></div></div>
-  <div class="panel"><div class="ph"><span>Truyền thông 5 Gateway</span><button class="btn sm" data-tabgo="net">Cấu hình</button></div><div class="pb" id="ovGw"></div></div>
-  <div class="panel"><div class="ph"><span>Nguồn &amp; Phụ tải đỉnh</span><button class="btn sm" data-tabgo="demand">Chi tiết</button></div><div class="pb"><div class="spec" id="ovPower" style="margin:0"></div></div></div>
+  <div class="panel"><div class="ph"><span>🔔 Cảnh báo cần xử lý</span><button class="btn sm" data-tabgo="alarms">Xem tất cả</button></div><div class="pb" id="ovAlarms"></div></div>
+  <div class="panel"><div class="ph"><span>📡 Trạng thái 5 Gateway RS-485</span><button class="btn sm" data-tabgo="hw">Đấu nối</button></div><div class="pb" id="ovGw"></div></div>
+  <div class="panel"><div class="ph"><span>⚡ Nguồn &amp; Phụ tải đỉnh</span><button class="btn sm" data-tabgo="analytics">Phân tích</button></div><div class="pb"><div class="spec" id="ovPower" style="margin:0"></div></div></div>
  </div>
- <div class="panel"><div class="ph"><span>35 đồng hồ Master — bấm để xem / cấu hình liên kết thực tế</span><span class="mono c-dim" id="ovCount"></span></div><div class="pb"><div class="dots" id="ovMeters"></div></div></div>
+ <div class="panel"><div class="ph"><span>35 đồng hồ Master — bấm để xem chi tiết trên Live SLD hoặc cấu hình liên kết</span><span class="mono c-dim" id="ovCount"></span></div><div class="pb"><div class="dots" id="ovMeters"></div></div></div>
 </div></section>
 
+<!-- 2. LIVE SLD (2D WIRE + 3D DIGITAL TWIN) -->
 <section class="tab-pane" id="tab-sld"><div class="stack">
  <div class="g-sld">
   <div class="panel"><div class="ph"><span>Live SLD — 6 MBA • 6 MSB (Antaco) • 5 MDB (Avatar Electric)</span>
@@ -235,183 +307,244 @@ button.line{cursor:pointer}button.line:hover{background:var(--accent-soft)}
  <div class="panel"><div class="ph"><span id="feederTitle"></span><span class="badge b-cyan">RS-485 22+, 23-, 24 SHLD • 19200 8E1</span></div><div class="pb"><div class="feeders" id="feeders"></div></div></div>
 </div></section>
 
-<section class="tab-pane" id="tab-net"><div class="g-sld">
- <div class="panel"><div class="ph"><span>Kiến trúc Mạng 4 Tầng (VLAN PMS độc lập)</span><span class="badge b-cyan">Nhấp Gateway để cấu hình Modbus TCP</span></div><div class="pb"><div class="svg-box scroll" id="netBox"></div></div></div>
- <div class="panel"><div class="ph"><span>📡 Cấu hình Gateway &amp; Thanh ghi Modbus</span><span class="badge b-cyan" id="gwBadge">GW-PMS-02</span></div><div class="pb" id="gwBody"></div></div>
-</div></section>
+<!-- 3. ANALYTICS & ENERGY (3 CLEAN SUB-VIEWS) -->
+<section class="tab-pane" id="tab-analytics"><div class="stack">
+ <div class="subtabs" data-subgrp="analytics">
+  <button class="sub-btn active" data-sub="an-demand">💰 Demand 15' &amp; Tiền điện EVN</button>
+  <button class="sub-btn" data-sub="an-pq">📈 Xu hướng &amp; Chất lượng điện (PQ)</button>
+  <button class="sub-btn" data-sub="an-kpi">🎯 Hiệu suất Ca, Tháp &amp; Đỉnh tải</button>
+ </div>
 
-<section class="tab-pane" id="tab-master"><div class="panel">
- <div class="ph"><span>Master Danh mục 35 Đồng hồ (PM2230 &amp; MSB Tổng) — Giá trị thực từ nguồn trường</span><span class="row">
-  <input type="text" id="mSearch" placeholder="Tìm mã PMS, thiết bị, cầu đấu…">
-  <select id="mPanel"><option value="ALL">Tất cả Tủ</option><option value="MSB">MSB-01..06</option><option>MDB1</option><option>MDB2</option><option>MDB3</option><option>MDB2-TW2</option><option>MDB3-TW2</option></select>
-  <select id="mGw"><option value="ALL">Tất cả Gateway</option><option>GW-PMS-01</option><option>GW-PMS-02</option><option>GW-PMS-03</option><option>GW-PMS-04</option><option>GW-PMS-05</option></select>
-  <select id="mInt"><option value="ALL">Tất cả Mức dữ liệu</option><option value="A">[A] Xác minh</option><option value="B">[B] Suy diễn TW2</option><option value="D">[D] Cần chốt</option></select>
-  <a class="btn ok" href="/api/pms/export/master.csv" download="TFG_Vietnam_PMS_Master_Mapping.csv">📥 CSV Mapping</a>
-  <a class="btn" href="/api/pms/export/sat.csv" download="TFG_Vietnam_PMS_SAT_Verification.csv">📥 CSV SAT</a></span></div>
- <div class="tw" style="max-height:66vh"><table><thead><tr><th>PMS Asset ID</th><th>Tủ / Lộ</th><th>Thiết bị / Tải</th><th>Model</th><th>Mức</th><th>Xác minh SAT</th><th class="num">kW đặt</th><th class="num">kW Thực</th><th class="num">Dòng (A)</th><th class="num">PF</th><th class="num">THD_V %</th><th>CT</th><th>Cầu đấu</th><th>GW / Bus / ID</th><th>Trạng thái</th><th>Liên kết</th></tr></thead><tbody id="mBody"></tbody></table></div>
-</div></section>
+ <!-- 3.1 Demand & EVN -->
+ <div class="sub-pane active" id="sub-an-demand"><div class="g2">
+  <div class="panel"><div class="ph"><span>Maximum Demand — chu kỳ 15 phút (Dữ liệu thực)</span><span class="badge b-cyan" id="simClock"></span></div><div class="pb">
+   <div class="svg-box" id="gaugeBox" style="max-width:420px;margin:auto"></div>
+   <div class="kv"><div class="kvb"><small>Trượt 15 phút</small><b id="dSlide">—</b></div><div class="kvb"><small>Dự báo cuối chu kỳ</small><b id="dPred">—</b></div><div class="kvb"><small>Đỉnh đã ghi (MD)</small><b id="dPeak">—</b></div></div>
+   <div class="row" style="margin-top:8px">Target Demand Limit <input type="number" id="dLimit" step="100" style="width:100px"> kW <span class="badge" id="dBadge">CHỜ DỮ LIỆU</span></div>
+   <div class="bar" style="margin-top:8px"><i id="dProg"></i></div>
+   <div class="note">Tự động tính chu kỳ trượt 15 phút thực ngay khi đồng hồ tổng MSB-01..06 gửi dữ liệu kW.</div></div></div>
+  <div class="panel"><div class="ph"><span>Biểu giá sản xuất 3 khung giờ (đ/kWh, chưa VAT)</span><select id="tariffPreset"><option value="qd2892">QĐ 2892/QĐ-BCT — trung áp</option><option value="spec">Theo yêu cầu dự án</option><option value="custom">Tự chỉnh</option></select></div><div class="pb">
+   <div class="row"><label>Thấp điểm <input type="number" id="pLow" style="width:80px"></label><label>Bình thường <input type="number" id="pNorm" style="width:80px"></label><label>Cao điểm <input type="number" id="pHigh" style="width:80px"></label></div>
+   <div class="row" style="margin-top:8px"><label>Sản lượng cám thực (SCALE 1–7) <input type="number" id="tph" placeholder="chưa gắn" style="width:90px"> tấn/giờ</label></div>
+   <div class="note">Khung giờ (QĐ 963/QĐ-BCT): thấp điểm 00:00–06:00; cao điểm 17:30–22:30 thứ Hai–Bảy; còn lại bình thường.</div>
+   <div class="spec" id="costSpec"></div></div></div>
+  <div class="panel full"><div class="ph"><span>Điện năng tích lũy từ dữ liệu thực &amp; Công suất phản kháng</span><span class="badge" id="qBadge">CHỜ DỮ LIỆU</span></div><div class="pb">
+   <div class="tw"><table><thead><tr><th>Khung giờ</th><th class="num">kWh thực</th><th class="num">Thành tiền (đ)</th></tr></thead><tbody id="bandBody"></tbody></table></div>
+   <div class="info-box" id="qNote">Chưa có điện năng tích lũy. Dữ liệu sẽ tự cộng dồn khi liên kết đồng hồ tổng MSB.</div></div></div>
+ </div></div>
 
-<section class="tab-pane" id="tab-demand"><div class="g2">
- <div class="panel"><div class="ph"><span>Maximum Demand — chu kỳ 15 phút (Dữ liệu thực)</span><span class="badge b-cyan" id="simClock"></span></div><div class="pb">
-  <div class="svg-box" id="gaugeBox" style="max-width:420px;margin:auto"></div>
-  <div class="kv"><div class="kvb"><small>Trượt 15 phút</small><b id="dSlide">—</b></div><div class="kvb"><small>Dự báo cuối chu kỳ</small><b id="dPred">—</b></div><div class="kvb"><small>Đỉnh đã ghi (MD)</small><b id="dPeak">—</b></div></div>
-  <div class="row" style="margin-top:8px">Target Demand Limit <input type="number" id="dLimit" step="100" style="width:100px"> kW <span class="badge" id="dBadge">CHỜ DỮ LIỆU</span></div>
-  <div class="bar" style="margin-top:8px"><i id="dProg"></i></div>
-  <div class="note">Tự động tính chu kỳ trượt 15 phút thực ngay khi đồng hồ tổng MSB-01..06 gửi dữ liệu kW.</div></div></div>
- <div class="panel"><div class="ph"><span>Biểu giá sản xuất 3 khung giờ (đ/kWh, chưa VAT)</span><select id="tariffPreset"><option value="qd2892">QĐ 2892/QĐ-BCT — trung áp</option><option value="spec">Theo yêu cầu dự án</option><option value="custom">Tự chỉnh</option></select></div><div class="pb">
-  <div class="row"><label>Thấp điểm <input type="number" id="pLow" style="width:80px"></label><label>Bình thường <input type="number" id="pNorm" style="width:80px"></label><label>Cao điểm <input type="number" id="pHigh" style="width:80px"></label></div>
-  <div class="row" style="margin-top:8px"><label>Sản lượng cám thực (SCALE 1–7) <input type="number" id="tph" placeholder="chưa gắn" style="width:90px"> tấn/giờ</label></div>
-  <div class="note">Khung giờ (QĐ 963/QĐ-BCT): thấp điểm 00:00–06:00; cao điểm 17:30–22:30 thứ Hai–Bảy; còn lại bình thường.</div>
-  <div class="spec" id="costSpec"></div></div></div>
- <div class="panel full"><div class="ph"><span>Điện năng tích lũy từ dữ liệu thực &amp; Công suất phản kháng</span><span class="badge" id="qBadge">CHỜ DỮ LIỆU</span></div><div class="pb">
-  <div class="tw"><table><thead><tr><th>Khung giờ</th><th class="num">kWh thực</th><th class="num">Thành tiền (đ)</th></tr></thead><tbody id="bandBody"></tbody></table></div>
-  <div class="info-box" id="qNote">Chưa có điện năng tích lũy. Dữ liệu sẽ tự cộng dồn khi liên kết đồng hồ tổng MSB.</div></div></div>
-</div></section>
-
-<section class="tab-pane" id="tab-pq"><div class="g2">
- <div class="panel full"><div class="ph"><span>Thiết bị phân tích sóng hài &amp; vector</span><select id="pqSel"></select></div><div class="pb g2">
-  <div><b>Phổ sóng hài điện áp H1–H13</b><div class="svg-box" id="specBox"></div><div class="note">Đường đỏ: giới hạn IEEE 519 cho lưới ≤1 kV — từng bậc 5.0%, THD_V 8.0%. Chỉ vẽ khi đồng hồ gửi dữ liệu THD_V thực.</div></div>
-  <div><b>Giản đồ Vector 3 pha</b><div class="svg-box" id="phasorBox" style="max-width:340px;margin:auto"></div><div class="spec" id="phasorSpec"></div></div></div></div>
- <div class="panel full"><div class="ph"><span>Sankey Dòng Năng lượng (kW): 22 kV → 6 MBA → Công đoạn</span><span class="badge b-cyan">Dữ liệu thực đo</span></div><div class="pb"><div class="svg-box scroll" id="sankeyBox"></div></div></div>
- <div class="panel"><div class="ph"><span>⚖️ Cân bằng Tổng–Nhánh (MSB F-1 vs MDB Main)</span><span class="badge b-cyan">|ΔP| &lt; 3.0%</span></div><div class="tw"><table><thead><tr><th>Tuyến</th><th class="num">MSB Tổng</th><th class="num">MDB Main</th><th class="num">ΔP kW</th><th class="num">ΔP %</th><th>Đánh giá</th></tr></thead><tbody id="recBody"></tbody></table></div></div>
- <div class="panel"><div class="ph"><span>SEC theo công đoạn (kWh/tấn)</span><span class="badge b-purple">Cân SCALE 1–7 / PCCB1</span></div><div class="pb" id="secBox"></div></div>
- <div class="panel full"><div class="ph"><span>🔋 6 Dàn Tụ Bù Lọc Sóng Hài Mikro PFR120 (7,410 kVAr)</span><span class="badge b-warn">Cộng hưởng VSD khi THD_V &gt; 5.0%</span></div><div class="pb"><div class="pfr" id="pfrBox"></div></div></div>
-</div></section>
-
-<section class="tab-pane" id="tab-trend"><div class="panel"><div class="ph"><span>Multi-Channel Historian Trend (Dữ liệu thực)</span><span class="row">
-  <select id="trQty"><option value="kw">kW</option><option value="kva">kVA</option><option value="iavg">I_avg</option><option value="pf">PF</option><option value="thdv">THD_V</option></select>
-  <label><input type="checkbox" id="trPct"> % định mức (ngưỡng 85/95%)</label></span></div>
- <div class="pb"><div class="row" id="trSels" style="margin-bottom:8px"></div><div class="trend-wrap"><canvas id="trendCanvas"></canvas><div class="tip" id="trTip" hidden></div></div>
- <div class="note">Hiển thị tối đa 120 mẫu lịch sử gần nhất nhận từ nguồn thực tế (Modbus TCP / MQTT / REST API).</div></div></div></section>
-
-<section class="tab-pane" id="tab-logs"><div class="g2">
- <div class="panel"><div class="ph"><span>Cảnh báo ISA-18.2 &amp; Nhật ký sự kiện</span><span class="row">
-   <select id="aFilter"><option value="ALL">Tất cả</option><option value="ACTIVE">Đang tồn tại</option><option value="ALARM">Alarm</option><option value="WARN">Warning</option><option value="INTERLOCK">Liên động / Thao tác</option></select>
-   <button class="btn sm" id="ackAll">✓ ACK tất cả</button><button class="btn sm" id="clearLog">🗑 Xóa đã kết thúc</button></span></div>
-  <div style="max-height:66vh;overflow:auto" id="aList"></div></div>
- <div class="panel"><div class="ph"><span>Checklist Triển khai &amp; FAT/SAT</span><span class="row"><span class="mono c-ok" id="chkText"></span><button class="btn sm" id="chkReset">↺ Đặt lại</button></span></div>
-  <div class="pb" style="max-height:66vh;overflow:auto"><div class="bar" style="margin-bottom:10px"><i id="chkBar"></i></div><div id="chkBox"></div></div></div>
-</div></section>
-
-<!-- TAB 9: HISTORIAN QUERY & REPORTS -->
-<section class="tab-pane" id="tab-query"><div class="stack">
- <div class="panel">
-  <div class="ph"><span>🔎 Truy xuất Lịch sử Đo đạc &amp; Bất thường (Historian Query)</span>
-   <span class="row">
-    <button class="btn sm" data-qrange="1h">1 giờ</button>
-    <button class="btn sm" data-qrange="8h">8 giờ (1 Ca)</button>
-    <button class="btn sm" data-qrange="24h">24 giờ</button>
-    <button class="btn sm" data-qrange="7d">7 ngày</button>
-    <button class="btn sm on" data-qrange="all">Tất cả</button>
-   </span></div>
-  <div class="pb stack" style="gap:10px">
-   <div class="row">
-    <label>Từ <input type="datetime-local" id="qFrom"></label>
-    <label>Đến <input type="datetime-local" id="qTo"></label>
-    <select id="qShift"><option value="ALL">Tất cả Ca</option><option value="CA1">Ca 1 (06–14h)</option><option value="CA2">Ca 2 (14–22h)</option><option value="CA3">Ca 3 (22–06h)</option></select>
-    <select id="qPanel"><option value="ALL">Tất cả Tủ</option><option value="MSB">MSB-01..06</option><option>MDB1</option><option>MDB2</option><option>MDB3</option><option>MDB2-TW2</option><option>MDB3-TW2</option></select>
-    <select id="qMeter"><option value="ALL">Tất cả 35 Đồng hồ</option></select>
-    <select id="qAnom"><option value="NONE">Tất cả mẫu</option><option value="TR_OVER_85">MBA ≥ 85%</option><option value="TR_OVER_95">MBA ≥ 95% (Khẩn)</option><option value="THD_OVER_5">THD_V &gt; 5.0%</option><option value="PF_UNDER_90">PF &lt; 0.90</option><option value="LOAD_OVER_90">Lộ tải ≥ 90%</option></select>
-    <button class="btn on" id="qRunBtn">🔎 Truy xuất</button>
-    <a class="btn ok" id="qCsvBtn" href="/api/pms/historian/export.csv" download="TFG_PMS_Historian_Query.csv">📥 Xuất CSV</a>
-    <a class="btn warn" id="qDtBtn" href="/api/pms/export/downtime-bm01.csv" download="BM-TV-DT-01_PMS_Downtime.csv">📋 Phiếu BM-TV-DT-01</a>
-   </div>
-   <div class="stat-grid">
-    <div class="stat-c"><small>Mẫu khớp / Kho lưu</small><b id="qsCnt">0 / 0</b></div>
-    <div class="stat-c"><small>Min / Avg kW</small><b id="qsAvg">—</b></div>
-    <div class="stat-c"><small>Max / P95 kW</small><b id="qsMax">—</b></div>
-    <div class="stat-c"><small>kVA Max</small><b id="qsKva">—</b></div>
-    <div class="stat-c"><small>PF TB / THD Max</small><b id="qsPq">—</b></div>
-    <div class="stat-c"><small>kWh đoạn / Vượt ngưỡng</small><b id="qsKwh">—</b></div>
-   </div>
-   <canvas id="qCanvas"></canvas>
+ <!-- 3.2 Trend + Power Quality -->
+ <div class="sub-pane" id="sub-an-pq"><div class="stack">
+  <div class="panel"><div class="ph"><span>📈 Biểu đồ Xu hướng Đa kênh (Multi-Channel Real-Time Trend)</span><span class="row">
+    <select id="trQty"><option value="kw">kW</option><option value="kva">kVA</option><option value="iavg">I_avg</option><option value="pf">PF</option><option value="thdv">THD_V</option></select>
+    <label><input type="checkbox" id="trPct"> % định mức (ngưỡng 85/95%)</label></span></div>
+   <div class="pb"><div class="row" id="trSels" style="margin-bottom:8px"></div><div class="trend-wrap"><canvas id="trendCanvas"></canvas><div class="tip" id="trTip" hidden></div></div></div></div>
+  <div class="g2">
+   <div class="panel full"><div class="ph"><span>Phân tích Sóng hài H1–H13 &amp; Giản đồ Vector 3 pha</span><select id="pqSel"></select></div><div class="pb g2">
+    <div><b>Phổ sóng hài điện áp H1–H13</b><div class="svg-box" id="specBox"></div><div class="note">Đường đỏ: giới hạn IEEE 519 cho lưới ≤1 kV — từng bậc 5.0%, THD_V 8.0%. Chỉ vẽ khi đồng hồ gửi dữ liệu THD_V thực.</div></div>
+    <div><b>Giản đồ Vector 3 pha</b><div class="svg-box" id="phasorBox" style="max-width:340px;margin:auto"></div><div class="spec" id="phasorSpec"></div></div></div></div>
+   <div class="panel full"><div class="ph"><span>Sankey Dòng Năng lượng (kW): 22 kV → 6 MBA → Công đoạn</span><span class="badge b-cyan">Dữ liệu thực đo</span></div><div class="pb"><div class="svg-box scroll" id="sankeyBox"></div></div></div>
+   <div class="panel"><div class="ph"><span>⚖️ Cân bằng Tổng–Nhánh (MSB vs MDB Main)</span><span class="badge b-cyan">|ΔP| &lt; 3.0%</span></div><div class="tw"><table><thead><tr><th>Tuyến</th><th class="num">MSB Tổng</th><th class="num">MDB Main</th><th class="num">ΔP kW</th><th class="num">ΔP %</th><th>Đánh giá</th></tr></thead><tbody id="recBody"></tbody></table></div></div>
+   <div class="panel"><div class="ph"><span>SEC theo công đoạn (kWh/tấn)</span><span class="badge b-purple">Cân SCALE 1–7 / PCCB1</span></div><div class="pb" id="secBox"></div></div>
+   <div class="panel full"><div class="ph"><span>🔋 6 Dàn Tụ Bù Lọc Sóng Hài Mikro PFR120 (7,410 kVAr)</span><span class="badge b-warn">Cộng hưởng VSD khi THD_V &gt; 5.0%</span></div><div class="pb"><div class="pfr" id="pfrBox"></div></div></div>
   </div>
- </div>
- <div class="g2">
-  <div class="panel"><div class="ph"><span>Bảng Dữ liệu Truy xuất (mới nhất trước)</span><span class="badge" id="qRowBadge">0 dòng</span></div>
-   <div class="tw" style="max-height:46vh"><table><thead><tr><th>Thời gian</th><th>Ca</th><th>Đồng hồ</th><th>Tủ</th><th class="num">kW</th><th class="num">kVA</th><th class="num">PF</th><th class="num">THD_V%</th><th class="num">% Tải</th><th>Cờ</th></tr></thead><tbody id="qBody"></tbody></table></div></div>
-  <div class="panel"><div class="ph"><span>Truy vết Sự kiện, Cảnh báo, SBO &amp; SAT trong khoảng lọc</span><span class="badge" id="qEvtBadge">0 sự kiện</span></div>
-   <div class="tw" style="max-height:46vh"><table><thead><tr><th>Giờ</th><th>Mức</th><th>Nguồn</th><th>Nội dung</th><th>XN</th></tr></thead><tbody id="qEvtBody"></tbody></table></div></div>
- </div>
-</div></section>
+ </div></div>
 
-<!-- TAB 10: ANALYTICS & ENGINEERING CALCULATORS -->
-<section class="tab-pane" id="tab-calc"><div class="stack">
- <div class="panel">
-  <div class="ph"><span>📊 A. Phân tích Vận hành Thực tế (Tự tính khi có dữ liệu thực — không gán số giả)</span><button class="btn sm on" id="anRefreshBtn">↻ Làm mới phân tích</button></div>
-  <div class="pb stack" style="gap:10px">
-   <div class="g3">
-    <div class="panel"><div class="ph"><span>So sánh 3 Ca &amp; Load Factor</span></div><div class="tw"><table><thead><tr><th>Ca trực</th><th class="num">Avg kW</th><th class="num">Max kW</th><th class="num">LF %</th></tr></thead><tbody id="anShiftBody"></tbody></table></div></div>
-    <div class="panel"><div class="ph"><span>So sánh Tháp 1 vs Tháp 2</span></div><div class="pb"><div class="spec" id="anTowerSpec" style="margin:0"></div></div></div>
-    <div class="panel"><div class="ph"><span>⚠ Động cơ Chạy Không tải (Idle 3–25%)</span></div><div class="pb" id="anIdleBox"></div></div>
-   </div>
-   <div class="g2">
-    <div class="panel"><div class="ph"><span>🏔 Top Lộ Tải Đóng góp Đỉnh Demand</span><span class="mono c-dim" id="anPeakTime"></span></div><div class="tw"><table><thead><tr><th>Tag / Lộ</th><th>Tủ</th><th class="num">kW</th><th class="num">% Đặt</th><th class="num">PF</th></tr></thead><tbody id="anPeakBody"></tbody></table></div></div>
-    <div class="panel"><div class="ph"><span>⚖️ Đối soát Tổng kWh Thực (MSB vs MDB)</span></div><div class="tw"><table><thead><tr><th>Tuyến</th><th class="num">MSB kWh</th><th class="num">MDB kWh</th><th class="num">ΔkWh (%)</th><th>Đánh giá</th></tr></thead><tbody id="anKwhBody"></tbody></table></div></div>
+ <!-- 3.3 Shift, Tower, Idle, Peak & kWh Analytics -->
+ <div class="sub-pane" id="sub-an-kpi"><div class="stack">
+  <div class="panel">
+   <div class="ph"><span>🎯 Phân tích Vận hành Thực tế (Tự tính khi có dữ liệu thực — không gán số giả)</span><button class="btn sm on" id="anRefreshBtn">↻ Làm mới phân tích</button></div>
+   <div class="pb stack" style="gap:10px">
+    <div class="g3">
+     <div class="panel"><div class="ph"><span>So sánh 3 Ca &amp; Load Factor</span></div><div class="tw"><table><thead><tr><th>Ca trực</th><th class="num">Avg kW</th><th class="num">Max kW</th><th class="num">LF %</th></tr></thead><tbody id="anShiftBody"></tbody></table></div></div>
+     <div class="panel"><div class="ph"><span>So sánh Tháp 1 vs Tháp 2</span></div><div class="pb"><div class="spec" id="anTowerSpec" style="margin:0"></div></div></div>
+     <div class="panel"><div class="ph"><span>⚠ Động cơ Chạy Không tải (Idle 3–25%)</span></div><div class="pb" id="anIdleBox"></div></div>
+    </div>
+    <div class="g2">
+     <div class="panel"><div class="ph"><span>🏔 Top Lộ Tải Đóng góp Đỉnh Demand</span><span class="mono c-dim" id="anPeakTime"></span></div><div class="tw"><table><thead><tr><th>Tag / Lộ</th><th>Tủ</th><th class="num">kW</th><th class="num">% Đặt</th><th class="num">PF</th></tr></thead><tbody id="anPeakBody"></tbody></table></div></div>
+     <div class="panel"><div class="ph"><span>⚖️ Đối soát Tổng kWh Thực (MSB vs MDB)</span></div><div class="tw"><table><thead><tr><th>Tuyến</th><th class="num">MSB kWh</th><th class="num">MDB kWh</th><th class="num">ΔkWh (%)</th><th>Đánh giá</th></tr></thead><tbody id="anKwhBody"></tbody></table></div></div>
+    </div>
    </div>
   </div>
+ </div></div>
+</div></section>
+
+<!-- 4. QUERY & ENGINEERING CALCULATORS (2 CLEAN SUB-VIEWS) -->
+<section class="tab-pane" id="tab-tools"><div class="stack">
+ <div class="subtabs" data-subgrp="tools">
+  <button class="sub-btn active" data-sub="tl-query">🔎 Truy xuất Lịch sử &amp; Xuất Báo cáo CSV</button>
+  <button class="sub-btn" data-sub="tl-calc">🧮 Bộ 4 Máy tính Kỹ thuật Điện &amp; Chi phí</button>
  </div>
 
- <div class="panel">
-  <div class="ph"><span>🧮 B. Bộ 4 Máy tính Kỹ thuật Điện &amp; Chi phí (Độc lập — không ảnh hưởng giá trị đo đồng hồ)</span><span class="badge b-cyan">Chạy ngay trên Bản Source</span></div>
-  <div class="pb g2">
-   <!-- Calculator 1: EVN 3-Band Bill + PF Penalty + Shift-Shifting ROI -->
-   <div class="panel"><div class="ph"><span>1. Hóa đơn EVN 3 Khung giờ, Phạt Cos φ &amp; Dời Ca</span><button class="btn sm" id="c1Pull">📡 Lấy tải thực</button></div><div class="pb">
-    <div class="calc-form">
-     <label>kWh Thấp điểm / tháng <input id="c1Low" type="number" value="450000"></label>
-     <label>kWh Bình thường / tháng <input id="c1Norm" type="number" value="1250000"></label>
-     <label>kWh Cao điểm / tháng <input id="c1High" type="number" value="380000"></label>
-     <label>Cos φ trung bình kỳ <input id="c1Pf" type="number" step="0.01" min="0.5" max="1" value="0.88"></label>
-     <label>VAT (%) <select id="c1Vat"><option value="8">8%</option><option value="10" selected>10%</option></select></label>
-     <label>Dời tải Cao→Thấp (kW) <input id="c1ShiftKw" type="number" value="600"></label>
-     <label>Số giờ dời / ngày <input id="c1ShiftH" type="number" step="0.5" value="4"></label>
-     <label>Số ngày SX / tháng <input id="c1ShiftD" type="number" value="26"></label>
+ <!-- 4.1 Historian Query -->
+ <div class="sub-pane active" id="sub-tl-query"><div class="stack">
+  <div class="panel">
+   <div class="ph"><span>🔎 Truy xuất Lịch sử Đo đạc &amp; Bất thường (Historian Query)</span>
+    <span class="row">
+     <button class="btn sm" data-qrange="1h">1 giờ</button>
+     <button class="btn sm" data-qrange="8h">8 giờ (1 Ca)</button>
+     <button class="btn sm" data-qrange="24h">24 giờ</button>
+     <button class="btn sm" data-qrange="7d">7 ngày</button>
+     <button class="btn sm on" data-qrange="all">Tất cả</button>
+    </span></div>
+   <div class="pb stack" style="gap:10px">
+    <div class="row">
+     <label>Từ <input type="datetime-local" id="qFrom"></label>
+     <label>Đến <input type="datetime-local" id="qTo"></label>
+     <select id="qShift"><option value="ALL">Tất cả Ca</option><option value="CA1">Ca 1 (06–14h)</option><option value="CA2">Ca 2 (14–22h)</option><option value="CA3">Ca 3 (22–06h)</option></select>
+     <select id="qPanel"><option value="ALL">Tất cả Tủ</option><option value="MSB">MSB-01..06</option><option>MDB1</option><option>MDB2</option><option>MDB3</option><option>MDB2-TW2</option><option>MDB3-TW2</option></select>
+     <select id="qMeter"><option value="ALL">Tất cả 35 Đồng hồ</option></select>
+     <select id="qAnom"><option value="NONE">Tất cả mẫu</option><option value="TR_OVER_85">MBA ≥ 85%</option><option value="TR_OVER_95">MBA ≥ 95% (Khẩn)</option><option value="THD_OVER_5">THD_V &gt; 5.0%</option><option value="PF_UNDER_90">PF &lt; 0.90</option><option value="LOAD_OVER_90">Lộ tải ≥ 90%</option></select>
+     <button class="btn se-primary" id="qRunBtn">🔎 Truy xuất</button>
+     <a class="btn ok" id="qCsvBtn" href="/api/pms/historian/export.csv" download="TFG_PMS_Historian_Query.csv">📥 Xuất CSV</a>
+     <a class="btn warn" id="qDtBtn" href="/api/pms/export/downtime-bm01.csv" download="BM-TV-DT-01_PMS_Downtime.csv">📋 Phiếu BM-TV-DT-01</a>
     </div>
-    <div class="res-box" id="c1Res"></div>
-   </div></div>
+    <div class="stat-grid">
+     <div class="stat-c"><small>Mẫu khớp / Kho lưu</small><b id="qsCnt">0 / 0</b></div>
+     <div class="stat-c"><small>Min / Avg kW</small><b id="qsAvg">—</b></div>
+     <div class="stat-c"><small>Max / P95 kW</small><b id="qsMax">—</b></div>
+     <div class="stat-c"><small>kVA Max</small><b id="qsKva">—</b></div>
+     <div class="stat-c"><small>PF TB / THD Max</small><b id="qsPq">—</b></div>
+     <div class="stat-c"><small>kWh đoạn / Vượt ngưỡng</small><b id="qsKwh">—</b></div>
+    </div>
+    <canvas id="qCanvas"></canvas>
+   </div>
+  </div>
+  <div class="g2">
+   <div class="panel"><div class="ph"><span>Bảng Dữ liệu Truy xuất (mới nhất trước)</span><span class="badge" id="qRowBadge">0 dòng</span></div>
+    <div class="tw" style="max-height:46vh"><table><thead><tr><th>Thời gian</th><th>Ca</th><th>Đồng hồ</th><th>Tủ</th><th class="num">kW</th><th class="num">kVA</th><th class="num">PF</th><th class="num">THD_V%</th><th class="num">% Tải</th><th>Cờ</th></tr></thead><tbody id="qBody"></tbody></table></div></div>
+   <div class="panel"><div class="ph"><span>Truy vết Sự kiện, Cảnh báo, SBO &amp; SAT trong khoảng lọc</span><span class="badge" id="qEvtBadge">0 sự kiện</span></div>
+    <div class="tw" style="max-height:46vh"><table><thead><tr><th>Giờ</th><th>Mức</th><th>Nguồn</th><th>Nội dung</th><th>XN</th></tr></thead><tbody id="qEvtBody"></tbody></table></div></div>
+  </div>
+ </div></div>
 
-   <!-- Calculator 2: Capacitor Bank Sizing & H5/H7 Resonance -->
-   <div class="panel"><div class="ph"><span>2. Tính Tụ bù PFR120 (Qc) &amp; Cộng hưởng Sóng hài H5/H7</span><button class="btn sm" id="c2Pull">📡 Lấy từ MBA</button></div><div class="pb">
-    <div class="calc-form">
-     <label>Chọn MBA tham chiếu <select id="c2Tr"></select></label>
-     <label>Trở kháng ngắn mạch uk (%) <input id="c2Uk" type="number" step="0.1" value="6.0"></label>
-     <label>Công suất tải P (kW) <input id="c2P" type="number" value="1850"></label>
-     <label>Cos φ hiện tại (φ1) <input id="c2Pf1" type="number" step="0.01" min="0.5" max="0.99" value="0.84"></label>
-     <label>Cos φ mục tiêu (φ2) <input id="c2Pf2" type="number" step="0.01" min="0.85" max="0.99" value="0.95"></label>
-     <label>Tụ đang đóng sẵn (kVAr) <input id="c2Qexist" type="number" value="400"></label>
-    </div>
-    <div class="res-box" id="c2Res"></div>
-   </div></div>
-
-   <!-- Calculator 3: 6-MBA Overload & Ku Load Shedding -->
-   <div class="panel"><div class="ph"><span>3. Phân tích Quá tải, Hệ số Ku &amp; Sa thải Tải 6 MBA</span><button class="btn sm" id="c3Pull">📡 Lấy từ MBA</button></div><div class="pb">
-    <div class="calc-form">
-     <label>Chọn MBA (TR.1..TR-6) <select id="c3Tr"></select></label>
-     <label>Tổng công suất đặt (kW) <input id="c3Inst" type="number" value="2330.1"></label>
-     <label>Hệ số đồng thời Ku <input id="c3Ku" type="number" step="0.01" min="0.2" max="1.1" value="0.80"></label>
-     <label>Cos φ vận hành <input id="c3Pf" type="number" step="0.01" min="0.6" max="1.0" value="0.85"></label>
-     <label>Công suất sa thải dự kiến (kW) <input id="c3Shed" type="number" value="350"></label>
-     <label>Ngưỡng tải mục tiêu (%) <input id="c3Target" type="number" value="85"></label>
-    </div>
-    <div class="res-box" id="c3Res"></div>
-   </div></div>
-
-   <!-- Calculator 4: Cable Voltage Drop, Power Loss & CT Ratio Check -->
-   <div class="panel"><div class="ph"><span>4. Tính Sụt áp ΔU%, Tổn thất Cáp ΔP &amp; Kiểm tra Tỷ số CT</span><button class="btn sm" id="c4Pull">📡 Lấy lộ thực</button></div><div class="pb">
-    <div class="calc-form">
-     <label>Chọn lộ đồng hồ mẫu <select id="c4Meter"></select></label>
-     <label>Công suất tải P (kW) <input id="c4P" type="number" value="350"></label>
-     <label>Chiều dài tuyến cáp L (m) <input id="c4Len" type="number" value="85"></label>
-     <label>Tiết diện cáp S (mm²) <select id="c4Sec"><option>6</option><option>10</option><option>16</option><option>25</option><option>35</option><option>50</option><option>70</option><option>95</option><option>120</option><option>150</option><option>185</option><option selected>240</option><option>300</option><option>400</option></select></label>
-     <label>Vật liệu &amp; Số sợi song song <div class="row" style="gap:4px"><select id="c4Mat" style="flex:1"><option value="cu" selected>Đồng (Cu)</option><option value="al">Nhôm (Al)</option></select><input id="c4Par" type="number" min="1" max="8" value="2" style="width:54px"></div></label>
-     <label>Cos φ &amp; Giờ chạy/năm <div class="row" style="gap:4px"><input id="c4Pf" type="number" step="0.01" value="0.88" style="width:68px"><input id="c4Hrs" type="number" value="5500" style="flex:1"></div></label>
-     <label>Tỷ số CT sơ cấp (A / 5A) <select id="c4Ct"><option>100</option><option>200</option><option>300</option><option>400</option><option>600</option><option selected>800</option><option>1000</option><option>1200</option><option>2500</option><option>3000</option><option>4000</option><option>5000</option><option>6000</option></select></label>
-     <label>Đơn giá điện TB (đ/kWh) <input id="c4Price" type="number" value="2050"></label>
-    </div>
-    <div class="res-box" id="c4Res"></div>
-   </div></div>
+ <!-- 4.2 Four Engineering Calculators -->
+ <div class="sub-pane" id="sub-tl-calc">
+  <div class="panel">
+   <div class="ph"><span>🧮 Bộ 4 Máy tính Kỹ thuật Điện &amp; Chi phí (Độc lập — không ghi đè giá trị đo đồng hồ)</span><span class="badge b-ok">Chạy trực tiếp trên Bản Source</span></div>
+   <div class="pb g2">
+    <div class="panel"><div class="ph"><span>1. Hóa đơn EVN 3 Khung giờ, Phạt Cos φ &amp; Dời Ca</span><button class="btn sm" id="c1Pull">📡 Lấy tải thực</button></div><div class="pb">
+     <div class="calc-form">
+      <label>kWh Thấp điểm / tháng <input id="c1Low" type="number" value="450000"></label>
+      <label>kWh Bình thường / tháng <input id="c1Norm" type="number" value="1250000"></label>
+      <label>kWh Cao điểm / tháng <input id="c1High" type="number" value="380000"></label>
+      <label>Cos φ trung bình kỳ <input id="c1Pf" type="number" step="0.01" min="0.5" max="1" value="0.88"></label>
+      <label>VAT (%) <select id="c1Vat"><option value="8">8%</option><option value="10" selected>10%</option></select></label>
+      <label>Dời tải Cao→Thấp (kW) <input id="c1ShiftKw" type="number" value="600"></label>
+      <label>Số giờ dời / ngày <input id="c1ShiftH" type="number" step="0.5" value="4"></label>
+      <label>Số ngày SX / tháng <input id="c1ShiftD" type="number" value="26"></label>
+     </div>
+     <div class="res-box" id="c1Res"></div>
+    </div></div>
+    <div class="panel"><div class="ph"><span>2. Tính Tụ bù PFR120 (Qc) &amp; Cộng hưởng Sóng hài H5/H7</span><button class="btn sm" id="c2Pull">📡 Lấy từ MBA</button></div><div class="pb">
+     <div class="calc-form">
+      <label>Chọn MBA tham chiếu <select id="c2Tr"></select></label>
+      <label>Trở kháng ngắn mạch uk (%) <input id="c2Uk" type="number" step="0.1" value="6.0"></label>
+      <label>Công suất tải P (kW) <input id="c2P" type="number" value="1850"></label>
+      <label>Cos φ hiện tại (φ1) <input id="c2Pf1" type="number" step="0.01" min="0.5" max="0.99" value="0.84"></label>
+      <label>Cos φ mục tiêu (φ2) <input id="c2Pf2" type="number" step="0.01" min="0.85" max="0.99" value="0.95"></label>
+      <label>Tụ đang đóng sẵn (kVAr) <input id="c2Qexist" type="number" value="400"></label>
+     </div>
+     <div class="res-box" id="c2Res"></div>
+    </div></div>
+    <div class="panel"><div class="ph"><span>3. Phân tích Quá tải, Hệ số Ku &amp; Sa thải Tải 6 MBA</span><button class="btn sm" id="c3Pull">📡 Lấy từ MBA</button></div><div class="pb">
+     <div class="calc-form">
+      <label>Chọn MBA (TR.1..TR-6) <select id="c3Tr"></select></label>
+      <label>Tổng công suất đặt (kW) <input id="c3Inst" type="number" value="2330.1"></label>
+      <label>Hệ số đồng thời Ku <input id="c3Ku" type="number" step="0.01" min="0.2" max="1.1" value="0.80"></label>
+      <label>Cos φ vận hành <input id="c3Pf" type="number" step="0.01" min="0.6" max="1.0" value="0.85"></label>
+      <label>Công suất sa thải dự kiến (kW) <input id="c3Shed" type="number" value="350"></label>
+      <label>Ngưỡng tải mục tiêu (%) <input id="c3Target" type="number" value="85"></label>
+     </div>
+     <div class="res-box" id="c3Res"></div>
+    </div></div>
+    <div class="panel"><div class="ph"><span>4. Tính Sụt áp ΔU%, Tổn thất Cáp ΔP &amp; Kiểm tra Tỷ số CT</span><button class="btn sm" id="c4Pull">📡 Lấy lộ thực</button></div><div class="pb">
+     <div class="calc-form">
+      <label>Chọn lộ đồng hồ mẫu <select id="c4Meter"></select></label>
+      <label>Công suất tải P (kW) <input id="c4P" type="number" value="350"></label>
+      <label>Chiều dài tuyến cáp L (m) <input id="c4Len" type="number" value="85"></label>
+      <label>Tiết diện cáp S (mm²) <select id="c4Sec"><option>6</option><option>10</option><option>16</option><option>25</option><option>35</option><option>50</option><option>70</option><option>95</option><option>120</option><option>150</option><option>185</option><option selected>240</option><option>300</option><option>400</option></select></label>
+      <label>Vật liệu &amp; Số sợi song song <div class="row" style="gap:4px"><select id="c4Mat" style="flex:1"><option value="cu" selected>Đồng (Cu)</option><option value="al">Nhôm (Al)</option></select><input id="c4Par" type="number" min="1" max="8" value="2" style="width:54px"></div></label>
+      <label>Cos φ &amp; Giờ chạy/năm <div class="row" style="gap:4px"><input id="c4Pf" type="number" step="0.01" value="0.88" style="width:68px"><input id="c4Hrs" type="number" value="5500" style="flex:1"></div></label>
+      <label>Tỷ số CT sơ cấp (A / 5A) <select id="c4Ct"><option>100</option><option>200</option><option>300</option><option>400</option><option>600</option><option selected>800</option><option>1000</option><option>1200</option><option>2500</option><option>3000</option><option>4000</option><option>5000</option><option>6000</option></select></label>
+      <label>Đơn giá điện TB (đ/kWh) <input id="c4Price" type="number" value="2050"></label>
+     </div>
+     <div class="res-box" id="c4Res"></div>
+    </div></div>
+   </div>
   </div>
  </div>
+</div></section>
+
+<!-- 5. ALARMS (ISA-18.2) -->
+<section class="tab-pane" id="tab-alarms"><div class="panel">
+ <div class="ph"><span>🔔 Quản lý Cảnh báo ISA-18.2 &amp; Nhật ký Sự kiện</span><span class="row">
+   <select id="aFilter"><option value="ALL">Tất cả</option><option value="ACTIVE">Đang tồn tại</option><option value="ALARM">Alarm (P1/P2)</option><option value="WARN">Warning (P2/P3)</option><option value="INTERLOCK">Thao tác / Sự kiện</option></select>
+   <button class="btn sm ok" id="ackAll">✓ ACK tất cả</button>
+   <button class="btn sm" id="clearLog">🗑 Xóa đã kết thúc</button>
+   <a class="btn sm warn" href="/api/pms/export/downtime-bm01.csv" download="BM-TV-DT-01_PMS_Downtime.csv">📋 Xuất BM-TV-DT-01</a>
+ </span></div>
+ <div style="max-height:70vh;overflow:auto" id="aList"></div>
+</div></section>
+
+<!-- 6. HARDWARE COMMISSIONING HUB (PLUG & LINK) -->
+<section class="tab-pane" id="tab-hw"><div class="stack">
+ <div class="hw-steps" data-subgrp="hw">
+  <button class="hw-step active" data-sub="hw-gw"><small>Bước 1 • Cắm cáp &amp; Nhập IP</small><b>📡 5 Gateway Modbus TCP / RS-485</b><span id="hwStep1">0/5 Gateway bật • 10.20.10.11..15:502</span></button>
+  <button class="hw-step" data-sub="hw-meters"><small>Bước 2 • Bật công tắc từng đồng hồ</small><b>🔌 35 Đồng hồ Master PM2230 (1-Click)</b><span id="hwStep2">0/35 Đã bật • 0/35 Online thực tế</span></button>
+  <button class="hw-step" data-sub="hw-sat"><small>Bước 3 • Đấu dây &amp; Nghiệm thu</small><b>✅ Sơ đồ Đấu nối, API &amp; Checklist SAT</b><span id="hwStep3">0/17 Hạng mục FAT/SAT hoàn thành</span></button>
+ </div>
+
+ <!-- 6.1 Gateways & RS-485 Network -->
+ <div class="sub-pane active" id="sub-hw-gw"><div class="g-sld">
+  <div class="panel">
+   <div class="ph"><span>Kiến trúc Mạng 4 Tầng (VLAN PMS 10.20.10.0/24 — Tích hợp sẵn Modbus TCP Poller)</span>
+    <span class="row">
+     <button class="btn sm se-primary" id="hwEnableAllBtn">⚡ Bật tất cả 5 GW &amp; 35 PM</button>
+     <button class="btn sm danger" id="hwDisableAllBtn">⏸ Tắt tất cả</button>
+    </span></div>
+   <div class="pb"><div class="svg-box scroll" id="netBox"></div></div>
+  </div>
+  <div class="panel"><div class="ph"><span>📡 Cấu hình Gateway &amp; Thanh ghi PM2230</span><span class="badge b-ok" id="gwBadge">GW-PMS-02</span></div><div class="pb" id="gwBody"></div></div>
+ </div></div>
+
+ <!-- 6.2 35 Master Meters (1-Click Toggle + Live Test Read) -->
+ <div class="sub-pane" id="sub-hw-meters"><div class="panel">
+  <div class="ph"><span>🔌 Danh mục 35 Đồng hồ Master — Bật công tắc để đọc Modbus TCP thực tế</span><span class="row">
+   <input type="text" id="mSearch" placeholder="Tìm mã PMS, thiết bị, cầu đấu…">
+   <select id="mPanel"><option value="ALL">Tất cả Tủ</option><option value="MSB">MSB-01..06</option><option>MDB1</option><option>MDB2</option><option>MDB3</option><option>MDB2-TW2</option><option>MDB3-TW2</option></select>
+   <select id="mGw"><option value="ALL">Tất cả Gateway</option><option>GW-PMS-01</option><option>GW-PMS-02</option><option>GW-PMS-03</option><option>GW-PMS-04</option><option>GW-PMS-05</option></select>
+   <select id="mInt"><option value="ALL">Tất cả Mức</option><option value="A">[A] Xác minh</option><option value="B">[B] Suy diễn TW2</option><option value="D">[D] Cần chốt</option></select>
+   <a class="btn sm ok" href="/api/pms/export/master.csv" download="TFG_Vietnam_PMS_Master_Mapping.csv">📥 CSV Mapping</a>
+   <a class="btn sm" href="/api/pms/export/sat.csv" download="TFG_Vietnam_PMS_SAT_Verification.csv">📥 CSV SAT</a></span></div>
+  <div class="tw" style="max-height:66vh"><table><thead><tr><th>Bật</th><th>PMS Asset ID</th><th>Tủ / Lộ</th><th>Thiết bị / Tải</th><th>Mức / SAT</th><th class="num">kW Thực</th><th class="num">Dòng (A)</th><th class="num">PF</th><th class="num">THD_V</th><th>CT • Cầu đấu</th><th>GW / Bus / Slave</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="mBody"></tbody></table></div>
+ </div></div>
+
+ <!-- 6.3 Wiring Spec, MQTT/REST Guide & FAT/SAT Checklist -->
+ <div class="sub-pane" id="sub-hw-sat"><div class="g2">
+  <div class="panel"><div class="ph"><span>📐 Chuẩn Đấu dây Phần cứng Schneider PM2230 &amp; Liên kết Tín hiệu</span><button class="btn sm" id="linkGuideBtn">📖 Mở bảng API đầy đủ</button></div>
+   <div class="pb stack" style="gap:10px">
+    <div class="wire-card">
+     <b>1. Đấu dây RS-485 (Daisy-chain, KHÔNG đấu sao)</b>
+     <div class="spec" style="margin-top:6px">
+      <div><span>Chân RS-485 trên Schneider PM2230</span><span>22 (D1 / +) • 23 (D0 / -) • 24 (SHLD)</span></div>
+      <div><span>Cấu hình Serial (Gateway &amp; PM2230)</span><span>19200 bps • 8 Data • Even Parity • 1 Stop (8E1)</span></div>
+      <div><span>Điện trở cuối tuyến (Termination)</span><span>120 Ω tại đầu Gateway &amp; đồng hồ cuối bus</span></div>
+      <div><span>Định dạng thanh ghi PM2230 (FC03)</span><span>IEEE-754 Float32 Big-Endian (3000..3110, 2700, 21300)</span></div>
+     </div>
+    </div>
+    <div class="wire-card">
+     <b>2. Cắm mạng &amp; Link tín hiệu tự động (Không cần cài thêm plugin)</b>
+     <p style="margin-top:4px;color:var(--text-muted)">Node-RED đã tích hợp sẵn bộ đọc <b>Modbus TCP FC03 chuẩn Schneider PM2230</b>. Bạn chỉ cần cắm cáp LAN vào 5 Gateway, nhập IP đúng ở <b>Bước 1</b> và nhấn <b>Bật Polling</b>.</p>
+     <pre>MQTT Topic từng đồng hồ: tfg/pms/v1/meters/&lt;PMS_ASSET_ID&gt;
+REST API đẩy dữ liệu:    POST /api/pms/ingest
+Payload JSON mẫu:        {"meters":{"PMS-MSB05-M00":{"kw":1520,"pf":0.94,"ia":2330,"vab":400.2,"thdv":2.8,"kwh":48120}}}</pre>
+    </div>
+   </div>
+  </div>
+  <div class="panel"><div class="ph"><span>✅ Checklist Triển khai &amp; Nghiệm thu FAT/SAT (17 hạng mục)</span><span class="row"><span class="mono c-ok" id="chkText"></span><button class="btn sm" id="chkReset">↺ Đặt lại</button></span></div>
+   <div class="pb" style="max-height:66vh;overflow:auto"><div class="bar" style="margin-bottom:10px"><i id="chkBar"></i></div><div id="chkBox"></div></div></div>
+ </div></div>
 </div></section>
 </main>
 </div>
@@ -460,7 +593,11 @@ async function api(url, method = "GET", body = null) {
 
 let SNAP = null;
 let mounted = false;
-const ui = { role: "admin", tab: "ovw", sel: "TR-5", gw: "GW-PMS-02", gwMeter: "PMS-TW1-MDB3-F01", siren: false, sldMode: store.get("tfg_pms_sld_mode", "wire") };
+const ui = {
+  role: "admin", tab: "ovw", sel: "TR-5", gw: "GW-PMS-02", gwMeter: "PMS-TW1-MDB3-F01", siren: false,
+  sldMode: store.get("tfg_pms_sld_mode", "wire"),
+  sub: { analytics: "an-demand", tools: "tl-query", hw: "hw-gw" }
+};
 
 const guard = action => {
   if (ui.role !== "guest") return false;
@@ -1401,11 +1538,14 @@ function selectGw(id) {
      <input id="gwPort" type="number" value="${g.port || 502}" title="Modbus TCP Port">
      <input id="gwPoll" type="number" value="${g.pollMs || 2000}" title="Poll ms">
    </div>
-   <div class="row" style="margin-bottom:8px">
-     <button class="btn ok" id="gwSave" style="flex:1">💾 Lưu IP / Port</button>
-     <button class="btn" id="gwToggle" style="flex:1"></button>
+   <div class="row" style="margin-bottom:6px">
+     <button class="btn ok" id="gwSave" style="flex:1">💾 Lưu IP</button>
+     <button class="btn" id="gwTest" style="flex:1">🔍 Test TCP</button>
    </div>
-   <b style="font-size:11.5px">Nhánh Bus RS-485</b>${g.buses.map(b => `<div class="kvb mono" style="font-size:10.5px;margin-top:4px">${esc(b)}</div>`).join("")}
+   <div class="row" style="margin-bottom:8px">
+     <button class="btn se-primary" id="gwToggle" style="flex:1"></button>
+   </div>
+   <b style="font-size:11.5px">Nhánh Bus RS-485 (${list.length} đồng hồ Master)</b>${g.buses.map(b => `<div class="kvb mono" style="font-size:10.5px;margin-top:4px">${esc(b)}</div>`).join("")}
    <div class="row" style="margin-top:8px"><b style="font-size:11.5px">Thanh ghi Float32 BE (thực đo)</b><select id="gwSample">${list.map(m => `<option value="${m.id}" ${m.id === ui.gwMeter ? "selected" : ""}>${m.tag} (#${m.slave})</option>`).join("")}</select></div>
    <table><thead><tr><th>Reg</th><th>Thông số</th><th class="num">Hex</th><th class="num">Giá trị thực</th></tr></thead><tbody>${REG_VIEW.map(r => `<tr><td class="mono c-cyan">${r[0]}</td><td>${r[1]}</td><td class="num mono" id="rh-${r[0]}">—</td><td class="num mono" id="rv-${r[0]}">—</td></tr>`).join("")}</tbody></table>`;
   setText($("gwBadge"), id);
@@ -1415,11 +1555,23 @@ function selectGw(id) {
     const res = await api("/api/pms/gateways/" + encodeURIComponent(id) + "/config", "POST", { ip: $("gwIp").value.trim(), port: Number($("gwPort").value), pollMs: Number($("gwPoll").value) });
     if (res.ok) { toast("Đã lưu IP/Port cho " + id, "ok"); await poll(); }
   });
+  $("gwTest").addEventListener("click", async () => {
+    if (guard("kiểm tra kết nối Gateway")) return;
+    toast(`Đang kiểm tra TCP tới ${$("gwIp").value.trim()}:${$("gwPort").value}...`);
+    const res = await api("/api/pms/gateways/" + encodeURIComponent(id) + "/test", "POST", { ip: $("gwIp").value.trim(), port: Number($("gwPort").value) });
+    if (res.ok && res.data && res.data.ok) {
+      toast(res.data.message || `✅ Thông mạch ${res.data.host}:${res.data.port} (${res.data.latencyMs} ms)`, "ok");
+    } else {
+      toast(`❌ ${(res.data && (res.data.error || res.data.message)) || "Không kết nối được Gateway"}`, "warn");
+    }
+    await poll();
+  });
   $("gwToggle").addEventListener("click", async () => {
     if (guard("bật/tắt Polling Modbus")) return;
     const cur = SNAP.gateways.find(x => x.id === id);
-    await api("/api/pms/gateways/" + encodeURIComponent(id) + "/config", "POST", { enabled: !cur.enabled });
-    toast((!cur.enabled ? "Đã BẬT" : "Đã TẮT") + " Polling Modbus cho " + id, !cur.enabled ? "ok" : "warn");
+    const next = !cur.enabled;
+    const res = await api("/api/pms/gateways/" + encodeURIComponent(id) + "/enable-all", "POST", { enabled: next });
+    if (res.ok) toast(`${next ? "⚡ Đã BẬT" : "⏸ Đã TẮT"} Polling ${id} & toàn bộ ${res.data.meterCount || list.length} đồng hồ.`, next ? "ok" : "warn");
     await poll();
   });
   patchNet();
@@ -1435,10 +1587,11 @@ function patchNet() {
     $("ng-" + g.id).classList.toggle("sel", ui.gw === g.id);
   });
   const g = SNAP.gateways.find(x => x.id === ui.gw); if (!g) return;
-  setText($("gwScan"), g.status === "UNLINKED" ? "CHƯA BẬT (chờ liên kết)" : g.status === "ONLINE" ? `ONLINE • ${g.pollMs} ms` : `OFFLINE (${g.lastError || "chưa kết nối"})`);
+  const gwMCount = SNAP.meters.filter(m => m.gw === g.id).length;
+  setText($("gwScan"), g.status === "UNLINKED" ? "CHƯA BẬT (chờ đấu nối)" : g.status === "ONLINE" ? `ONLINE • ${g.pollMs} ms` : `OFFLINE (${g.lastError || "chưa kết nối"})`);
   $("gwScan").className = g.status === "ONLINE" ? "c-ok" : g.status === "OFFLINE" ? "c-alarm" : "c-dim";
-  setText($("gwToggle"), g.enabled ? "⏸ Tắt Polling" : "▶ Bật Polling Modbus");
-  $("gwToggle").className = "btn " + (g.enabled ? "danger" : "on");
+  setText($("gwToggle"), g.enabled ? `⏸ Tắt Polling ${g.id}` : `▶ Bật Polling ${g.id} & ${gwMCount} đồng hồ`);
+  $("gwToggle").className = "btn " + (g.enabled ? "danger" : "se-primary");
   const t = SNAP.tel[ui.gwMeter];
   REG_VIEW.forEach(r => {
     const val = t && t.comm ? t[r[2]] : null;
@@ -1447,20 +1600,55 @@ function patchNet() {
   });
 }
 
-// ===== MASTER TABLE =====
+// ===== MASTER HARDWARE TABLE (PLUG & LINK) =====
 function mountMaster() {
   $("mBody").innerHTML = SNAP.meters.map(m => `<tr id="mr-${m.id}">
+    <td><label class="sw" title="Bật/Tắt đọc Modbus TCP cho đồng hồ này"><input type="checkbox" data-mtog="${m.id}"></label></td>
     <td class="mono c-cyan">${m.id}</td><td class="mono">${m.panel} <span class="c-dim">${m.feeder}</span></td>
-    <td><b>${m.tag}</b> — ${esc(m.name)}</td><td class="c-dim">${m.model}</td>
-    <td data-c="int"></td><td data-c="sat"></td><td class="num" data-c="rated"></td>
+    <td><b>${m.tag}</b> — ${esc(m.name)}<div class="c-dim" style="font-size:10.5px">${esc(m.model)} • ${m.ratedKw} kW</div></td>
+    <td data-c="sat"></td>
     <td class="num" data-c="kw">—</td><td class="num" data-c="ia">—</td><td class="num" data-c="pf">—</td><td class="num" data-c="thdv">—</td>
-    <td class="mono" data-c="ct"></td><td class="mono">${m.terminal}</td><td class="mono" data-c="addr"></td>
-    <td data-c="st"></td><td><button class="btn sm" data-bind="${m.id}">🔗 Link</button></td></tr>`).join("");
-  SNAP.meters.forEach(m => { const r = $("mr-" + m.id); r._c = Object.fromEntries([...r.querySelectorAll("[data-c]")].map(c => [c.dataset.c, c])); });
+    <td class="mono" data-c="ct"></td><td class="mono" data-c="addr"></td>
+    <td data-c="st"></td>
+    <td><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm ok" data-testread="${m.id}" title="Đọc thử thanh ghi PM2230 trực tiếp">📡 Đọc</button><button class="btn sm" data-bind="${m.id}" title="Sửa Slave ID / Protocol / Topic">🔗 Sửa</button></span></td></tr>`).join("");
+  SNAP.meters.forEach(m => { const r = $("mr-" + m.id); r._c = Object.fromEntries([...r.querySelectorAll("[data-c]")].map(c => [c.dataset.c, c])); r._tog = r.querySelector("[data-mtog]"); });
   ["mSearch", "mPanel", "mGw", "mInt"].forEach(id => $(id).addEventListener("input", filterMaster));
-  $("mBody").addEventListener("click", e => {
+  $("mBody").addEventListener("change", async e => {
+    const tog = e.target.closest("[data-mtog]"); if (!tog) return;
+    const id = tog.dataset.mtog;
+    if (guard("bật/tắt đồng hồ")) { patchMaster(); return; }
+    const res = await api("/api/pms/meters/" + encodeURIComponent(id) + "/binding", "POST", { enabled: tog.checked });
+    if (res.ok) toast(`${tog.checked ? "Đã BẬT" : "Đã TẮT"} đọc tín hiệu cho ${id}`, tog.checked ? "ok" : "warn");
+    await poll();
+  });
+  $("mBody").addEventListener("click", async e => {
     const sat = e.target.closest("[data-sat]"); if (sat) return openSatModal(sat.dataset.sat);
     const bnd = e.target.closest("[data-bind]"); if (bnd) return openBindingModal(bnd.dataset.bind);
+    const tst = e.target.closest("[data-testread]");
+    if (tst) {
+      if (guard("đọc thử đồng hồ")) return;
+      const id = tst.dataset.testread;
+      toast(`Đang gửi lệnh đọc Modbus TCP FC03 tới ${id}...`);
+      const res = await api("/api/pms/meters/" + encodeURIComponent(id) + "/test-read", "POST", {});
+      if (res.ok && res.data && res.data.ok) {
+        toast(res.data.message || `✅ Đã đọc thực tế ${id}: ${fmt(res.data.data && res.data.data.kw, 1)} kW`, "ok");
+      } else {
+        toast(`❌ ${(res.data && (res.data.error || res.data.message)) || "Chưa nhận được phản hồi từ đồng hồ"}`, "warn");
+      }
+      await poll();
+    }
+  });
+  $("hwEnableAllBtn").addEventListener("click", async () => {
+    if (guard("bật tất cả Gateway")) return;
+    const res = await api("/api/pms/gateways/ALL/enable-all", "POST", { enabled: true });
+    if (res.ok) toast(`⚡ Đã BẬT Polling Modbus cho ${res.data.gatewayCount} Gateway & ${res.data.meterCount} đồng hồ.`, "ok");
+    await poll();
+  });
+  $("hwDisableAllBtn").addEventListener("click", async () => {
+    if (guard("tắt tất cả Gateway")) return;
+    const res = await api("/api/pms/gateways/ALL/enable-all", "POST", { enabled: false });
+    if (res.ok) toast("⏸ Đã TẮT Polling tất cả Gateway & đồng hồ.", "warn");
+    await poll();
   });
 }
 function filterMaster() {
@@ -1472,17 +1660,26 @@ function filterMaster() {
 }
 function patchMaster() {
   SNAP.meters.forEach(m => {
-    const t = SNAP.tel[m.id], c = $("mr-" + m.id)._c, sat = SNAP.sat[m.id], orig = SNAP.originalMeters[m.id];
-    setHTML(c.int, integrityBadge(m.integrity));
-    setHTML(c.sat, sat ? `<span class="badge b-ok" title="${esc(sat.by + " • " + sat.date)}">[A] SAT OK</span> <button class="btn sm" data-sat="${m.id}">Sửa</button>` : orig.integrity === "D" ? `<button class="btn sm warn" data-sat="${m.id}">Chốt thực địa</button>` : "—");
-    setText(c.rated, m.ratedKw); setText(c.ct, m.ct);
+    const r = $("mr-" + m.id), t = SNAP.tel[m.id], c = r._c, sat = SNAP.sat[m.id], orig = SNAP.originalMeters[m.id];
+    if (r._tog) r._tog.checked = !!m.binding.enabled;
+    setHTML(c.sat, integrityBadge(m.integrity) + " " + (sat ? `<button class="btn sm" data-sat="${m.id}" title="${esc(sat.by + " • " + sat.date)}">SAT ✓</button>` : orig.integrity === "D" ? `<button class="btn sm warn" data-sat="${m.id}">Chốt SAT</button>` : ""));
+    setText(c.ct, `${m.ct} • ${m.terminal}`);
     setText(c.addr, `${m.gw} / ${m.bus} / #${m.slave}`);
     setText(c.kw, fmt(t.kw, 1)); setText(c.ia, fmt(t.ia, 1)); setText(c.pf, fmt(t.pf, 2)); setText(c.thdv, t.thdv !== null ? t.thdv.toFixed(1) + "%" : "—");
     c.kw.className = c.ia.className = "num " + (t.comm ? "" : "c-dim");
     c.pf.className = "num " + (t.pf !== null && t.pf < 0.9 ? "c-warn" : t.comm ? "" : "c-dim");
     c.thdv.className = "num " + (t.thdv !== null && t.thdv > 5 ? "c-alarm" : t.comm ? "" : "c-dim");
-    setHTML(c.st, !t.linked ? '<span class="badge">CHỜ LIÊN KẾT</span>' : t.comm ? '<span class="badge b-ok">ONLINE</span>' : '<span class="badge b-warn">STALE / LOSS</span>');
+    setHTML(c.st, !t.linked ? (m.binding.enabled ? '<span class="badge b-cyan">ĐANG QUÉT</span>' : '<span class="badge">CHỜ BẬT</span>') : t.comm ? '<span class="badge b-ok">ONLINE</span>' : '<span class="badge b-warn">TIMEOUT</span>');
   });
+}
+function patchHwProgress() {
+  const gwOn = SNAP.gateways.filter(g => g.enabled).length;
+  const gwOnline = SNAP.gateways.filter(g => g.status === "ONLINE").length;
+  const mEnabled = SNAP.meters.filter(m => m.binding.enabled).length;
+  const allChk = SNAP.checklistData.flatMap(p => p.items), doneChk = allChk.filter(i => SNAP.checklist[i.id]).length;
+  setText($("hwStep1"), `${gwOn}/${SNAP.gateways.length} Gateway bật • ${gwOnline} Online`);
+  setText($("hwStep2"), `${mEnabled}/${SNAP.meters.length} Đã bật • ${SNAP.totals.onlineMeters} Online thực tế`);
+  setText($("hwStep3"), `${doneChk}/${allChk.length} Hạng mục FAT/SAT hoàn thành`);
 }
 
 // ===== DEMAND & EVN =====
@@ -1778,9 +1975,9 @@ function patchOverview() {
   const act = SNAP.alarms.filter(a => a.active), online = SNAP.totals.onlineMeters;
   const level = act.some(a => a.pri === "P1") ? "alarm" : act.length ? "warn" : online > 0 ? "ok" : "";
   $("ovHealth").className = "health " + level;
-  setText($("ovLevel"), level === "alarm" ? "⛔ HỆ THỐNG CÓ SỰ CỐ KHẨN" : level === "warn" ? "⚠ CẦN CHÚ Ý" : online > 0 ? `✓ ĐANG GIÁM SÁT THỰC TẾ (${online}/${SNAP.totals.totalMeters} ĐỒNG HỒ ONLINE)` : "⏳ BẢN SOURCE SẴN SÀNG — CHỜ LIÊN KẾT NGUỒN THỰC TẾ");
-  setText($("ovWhy"), act.length ? `${act.length} cảnh báo đang kích hoạt trên dữ liệu thực.` : online > 0 ? "Hệ thống đang nhận dữ liệu thực tế ổn định; các đồng hồ chưa liên kết hiển thị (—)." : "Không gán số giả. Bấm '🔗 Liên kết thực tế' hoặc vào tab 'Mạng & RS-485' để gắn Modbus TCP / MQTT / API.");
-  setText($("ovFresh"), "Đồng bộ Node-RED: " + nowStr() + " • MODE: SOURCE");
+  setText($("ovLevel"), level === "alarm" ? "⛔ HỆ THỐNG CÓ SỰ CỐ KHẨN" : level === "warn" ? "⚠ CẦN CHÚ Ý" : online > 0 ? `✓ ĐANG GIÁM SÁT THỰC TẾ (${online}/${SNAP.totals.totalMeters} ĐỒNG HỒ ONLINE)` : "⏳ HỆ THỐNG SẴN SÀNG — CHỈ CẦN ĐẤU NỐI PHẦN CỨNG & LINK TÍN HIỆU");
+  setText($("ovWhy"), act.length ? `${act.length} cảnh báo đang kích hoạt trên dữ liệu thực.` : online > 0 ? "Hệ thống đang nhận dữ liệu thực tế ổn định; các đồng hồ chưa liên kết hiển thị (—)." : "Không gán số giả. Bấm '🔌 Đấu nối Phần cứng' để nhập IP Gateway, bật công tắc đồng hồ PM2230 hoặc nhận MQTT / REST API.");
+  setText($("ovFresh"), "EcoStruxure™ Sync: " + nowStr());
 
   SNAP.transformers.forEach(tr => {
     const s = SNAP.trStates[tr.id], el = $("ot-" + tr.msbId), q = k => el.querySelector(`[data-k=${k}]`), st = trStatus(tr);
@@ -1842,10 +2039,12 @@ function patchHeader() {
   setText($("kAv"), act.length); setText($("kAs"), `${un.length} chưa xác nhận`);
   $("kA").className = "kpi " + (act.some(a => a.pri === "P1") ? "alarm" : act.length ? "warn" : "");
   setText($("tabAlarm"), un.length); $("tabAlarm").className = "badge " + (un.length ? "b-alarm" : "");
+  setText($("tabHwBadge"), `${T.onlineMeters}/${T.totalMeters}`);
+  $("tabHwBadge").className = "badge " + (T.onlineMeters > 0 ? "b-ok" : "b-cyan");
 
   const p1 = un.find(a => a.pri === "P1");
   $("banner").classList.toggle("calm", !p1);
-  setText($("bannerMsg"), p1 ? `${p1.time} • ${p1.source} — ${p1.message}` : (T.onlineMeters > 0 ? "Không có cảnh báo P1 chưa xác nhận" : "Bản Source sẵn sàng — chưa có cảnh báo P1 (tất cả đồng hồ đang chờ dữ liệu thực tế)"));
+  setText($("bannerMsg"), p1 ? `${p1.time} • ${p1.source} — ${p1.message}` : (T.onlineMeters > 0 ? "Không có cảnh báo P1 chưa xác nhận" : "Hệ thống EcoStruxure™ PMS sẵn sàng — chưa có cảnh báo P1 (chỉ cần đấu nối phần cứng để nhận tín hiệu thực)"));
   $("bannerAck").hidden = !p1; $("bannerAck").dataset.id = p1 ? p1.id : "";
 }
 
@@ -2240,34 +2439,78 @@ function mountCalc() {
   calcEvn(); calcCap(); calcTr(); calcCableCt();
 }
 
+const TAB_ALIAS = {
+  net: ["hw", "hw-gw"],
+  master: ["hw", "hw-meters"],
+  demand: ["analytics", "an-demand"],
+  pq: ["analytics", "an-pq"],
+  trend: ["analytics", "an-pq"],
+  logs: ["alarms", null],
+  query: ["tools", "tl-query"],
+  calc: ["tools", "tl-calc"]
+};
 const PATCHERS = {
   ovw: patchOverview,
   sld: () => { patchSLD(); patchInspector(); patchShed(); patchFeeders(); },
-  net: patchNet, master: patchMaster, demand: patchDemand, pq: patchPQ, trend: patchTrend,
-  logs: () => { patchAlarms(); patchChecklist(); },
-  query: () => { runHistorianQuery(false); },
-  calc: () => { patchAnalytics(false); calcEvn(); }
+  analytics: () => {
+    const s = ui.sub.analytics;
+    if (s === "an-demand") patchDemand();
+    else if (s === "an-pq") { patchTrend(); patchPQ(); }
+    else if (s === "an-kpi") patchAnalytics(false);
+  },
+  tools: () => {
+    if (ui.sub.tools === "tl-query") runHistorianQuery(false);
+    else calcEvn();
+  },
+  alarms: patchAlarms,
+  hw: () => {
+    patchHwProgress();
+    const s = ui.sub.hw;
+    if (s === "hw-gw") patchNet();
+    else if (s === "hw-meters") patchMaster();
+    else if (s === "hw-sat") patchChecklist();
+  }
 };
-function patch() { if (!SNAP || !mounted) return; patchHeader(); PATCHERS[ui.tab](); }
-function goTab(tab) {
+function patch() { if (!SNAP || !mounted) return; patchHeader(); if (PATCHERS[ui.tab]) PATCHERS[ui.tab](); }
+function goSub(grp, subId) {
+  if (!grp || !subId) return;
+  ui.sub[grp] = subId;
+  const host = $("tab-" + grp); if (!host) return;
+  host.querySelectorAll(`[data-subgrp="${grp}"] [data-sub]`).forEach(b => b.classList.toggle("active", b.dataset.sub === subId));
+  host.querySelectorAll(".sub-pane").forEach(p => p.classList.toggle("active", p.id === "sub-" + subId));
+  if (subId === "an-kpi") patchAnalytics(true);
+  if (subId === "tl-query") runHistorianQuery(true);
+  if (subId === "an-pq") requestAnimationFrame(patchTrend);
+  patch();
+}
+function goTab(tab, subId = null) {
+  if (TAB_ALIAS[tab]) { const [t, s] = TAB_ALIAS[tab]; tab = t; subId = subId || s; }
   ui.tab = tab;
   document.querySelectorAll(".tab-btn").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
   document.querySelectorAll(".tab-pane").forEach(x => x.classList.toggle("active", x.id === "tab-" + tab));
   window.scrollTo(0, 0);
-  if (tab === "query") runHistorianQuery(true);
-  if (tab === "calc") patchAnalytics(true);
-  if (tab === "sld" && ui.sldMode === "3d") { ensure3dLoop(); requestAnimationFrame(drawSLD3D); }
-  patch();
+  if (subId) goSub(tab, subId);
+  else {
+    if (tab === "tools" && ui.sub.tools === "tl-query") runHistorianQuery(true);
+    if (tab === "analytics" && ui.sub.analytics === "an-kpi") patchAnalytics(true);
+    if (tab === "analytics" && ui.sub.analytics === "an-pq") requestAnimationFrame(patchTrend);
+    if (tab === "sld" && ui.sldMode === "3d") { ensure3dLoop(); requestAnimationFrame(drawSLD3D); }
+    patch();
+  }
 }
 
 function mountAll() {
   mountSLD(); mountSLD3D(); mountOverview(); mountInspector(); mountFeeders(); mountShed(); mountPQ(); mountNet(); mountMaster(); mountDemand(); mountTrend(); mountAlarms(); mountChecklist(); mountQuery(); mountCalc(); selectInspector();
   $("tabs").addEventListener("click", e => { const b = e.target.closest(".tab-btn"); if (b) goTab(b.dataset.tab); });
+  document.querySelectorAll("[data-subgrp]").forEach(bar => bar.addEventListener("click", e => {
+    const b = e.target.closest("[data-sub]"); if (b) goSub(bar.dataset.subgrp, b.dataset.sub);
+  }));
+  $("hwQuickBtn").addEventListener("click", () => goTab("hw", "hw-gw"));
   $("role").addEventListener("change", e => { ui.role = e.target.value; closeModal(); toast(ui.role === "guest" ? "🔒 Khách xem (Read-Only)" : "🔓 Kỹ sư / Admin"); });
   $("linkGuideBtn").addEventListener("click", openLinkGuide);
-  const applyTheme = t => { document.documentElement.dataset.theme = t; store.set("tfg_pms_theme", t); setText($("themeBtn"), t === "dark" ? "☀ Giao diện sáng" : "☾ Giao diện tối"); };
+  const applyTheme = t => { document.documentElement.dataset.theme = t; store.set("tfg_pms_theme", t); setText($("themeBtn"), t === "dark" ? "☀ Sáng" : "☾ Tối"); };
   applyTheme(store.get("tfg_pms_theme", "light"));
-  $("themeBtn").addEventListener("click", () => { applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"); patch(); if (ui.tab === "query") drawQueryChart(lastQSeries); if (ui.tab === "sld" && ui.sldMode === "3d") drawSLD3D(); });
+  $("themeBtn").addEventListener("click", () => { applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"); patch(); if (ui.tab === "tools" && ui.sub.tools === "tl-query") drawQueryChart(lastQSeries); if (ui.tab === "sld" && ui.sldMode === "3d") drawSLD3D(); });
   $("printBtn").addEventListener("click", () => { buildReport(); window.print(); });
   $("bannerAck").addEventListener("click", e => ackAlarm(Number(e.target.dataset.id)));
   let audioCtx = null;
@@ -2310,7 +2553,11 @@ function mountAll() {
   });
   $("modalRoot").addEventListener("click", e => { if (e.target.classList.contains("modal-bg") || e.target.closest("[data-close]")) closeModal(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
-  window.addEventListener("resize", () => { if (ui.tab === "trend") patchTrend(); if (ui.tab === "query") drawQueryChart(lastQSeries); if (ui.tab === "sld" && ui.sldMode === "3d") drawSLD3D(); });
+  window.addEventListener("resize", () => {
+    if (ui.tab === "analytics" && ui.sub.analytics === "an-pq") patchTrend();
+    if (ui.tab === "tools" && ui.sub.tools === "tl-query") drawQueryChart(lastQSeries);
+    if (ui.tab === "sld" && ui.sldMode === "3d") drawSLD3D();
+  });
   mounted = true;
 }
 
