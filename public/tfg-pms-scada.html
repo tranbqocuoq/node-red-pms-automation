@@ -115,64 +115,44 @@ tr:hover td{background:var(--accent-soft)}
 .sld3d-stat{position:absolute;bottom:10px;left:10px;background:var(--bg-panel);border:1px solid var(--border);border-radius:5px;padding:4px 9px;font:11px var(--mono);color:var(--text-muted);opacity:.92;pointer-events:none;z-index:4}
 .sld3d-tip{position:absolute;pointer-events:none;background:var(--bg-panel);border:1px solid var(--se-green);border-radius:6px;padding:7px 10px;font:11.5px var(--sans);box-shadow:0 4px 14px rgba(0,0,0,.22);z-index:6;max-width:270px}
 .sld3d-tip b{font-family:var(--mono);color:var(--cyan)}
-/* Orthogonal Electrical Branch Tree Diagram */
-.tree-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
-.tree-bar input{flex:1;min-width:170px;max-width:280px}
-.tree-canvas{background:var(--svg-bg);border:1px solid var(--border);border-radius:7px;padding:12px;overflow:auto;max-height:680px}
-.tree-roots{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin-bottom:12px}
-.tree-rmu{flex:1;min-width:280px;background:var(--box);border:2px solid var(--cyan);border-radius:7px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;box-shadow:0 2px 6px rgba(0,149,48,.10)}
-.tree-rmu.fault{border-color:var(--alarm);background:var(--alarm-soft)}
-.tree-gen{background:var(--box);border:2px solid var(--border-light);border-radius:7px;padding:8px 12px;display:flex;align-items:center;gap:9px;cursor:pointer;transition:border-color .15s}
-.tree-gen:hover,.tree-gen.sel{border-color:var(--se-blue);background:var(--gen-soft)}
-.tree-gen.active{border-color:var(--se-blue);background:var(--gen-soft);box-shadow:0 0 0 2px rgba(0,114,206,.18)}
-.tree-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;align-items:start}
-.tree-grid.single{grid-template-columns:minmax(0,1fr)}
-.t-bay{background:var(--box);border:1px solid var(--border);border-top:4px solid var(--border-light);border-radius:7px;overflow:hidden;position:relative;transition:border-color .15s,box-shadow .15s}
-.t-bay.ok{border-top-color:var(--se-green)}.t-bay.warn,.t-bay.stale{border-top-color:var(--warn-fill)}.t-bay.alarm{border-top-color:var(--alarm)}.t-bay.genrun{border-top-color:var(--se-blue)}.t-bay.in-path{box-shadow:0 0 0 2px var(--se-green);border-color:var(--se-green)}
-.t-bay-hd{padding:8px 10px;background:var(--bg-panel-2);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;cursor:pointer}
-.t-bay-hd:hover{background:var(--bg-hover)}
-.t-bay-hd.sel{background:var(--accent-soft)}
-.t-exp{width:22px;height:22px;border-radius:4px;border:1px solid var(--border-light);background:var(--bg-panel);color:var(--text-main);font:700 11px var(--mono);cursor:pointer;display:grid;place-items:center;flex-shrink:0}
-.t-exp:hover{border-color:var(--cyan);color:var(--cyan)}
-.t-acb{padding:2px 7px;border-radius:4px;border:1px solid var(--ok);background:var(--accent-soft);color:var(--ok);font:700 10.5px var(--mono);cursor:pointer}
-.t-acb.open{border-color:var(--alarm);background:var(--alarm-soft);color:var(--alarm)}
-.t-acb.unk{border-color:var(--border-light);background:var(--bg-panel);color:var(--text-dim)}
-.t-body{padding:8px 10px 10px 14px}
-.t-list{list-style:none;position:relative;padding-left:16px;margin:0}
-.t-list::before{content:"";position:absolute;left:5px;top:0;bottom:14px;width:2px;background:var(--border-light)}
-.t-list.live-bus::before{background:var(--se-green)}
-.t-list.gen-bus::before{background:var(--se-blue)}
-.t-list.alarm-bus::before{background:var(--alarm)}
-.t-item{position:relative;margin-top:6px}
-.t-item::before{content:"";position:absolute;left:-11px;top:16px;width:11px;height:2px;background:var(--border-light)}
-.t-list.live-bus>.t-item::before{background:var(--se-green)}
-.t-list.gen-bus>.t-item::before{background:var(--se-blue)}
-.t-list.alarm-bus>.t-item::before{background:var(--alarm)}
-.t-node{background:var(--bg-base);border:1px solid var(--border);border-left:4px solid var(--se-green);border-radius:6px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;cursor:pointer;transition:border-color .12s,background .12s,box-shadow .12s}
-.t-node:hover{border-color:var(--cyan);background:var(--bg-hover)}
-.t-node.sel{border-color:var(--se-green);background:var(--accent-soft);box-shadow:0 0 0 2px rgba(0,149,48,.22)}
-.t-node.in-path{border-color:var(--se-green);box-shadow:0 0 0 1px var(--se-green)}
-.t-node.off{border-left-color:var(--dead);opacity:.76}.t-node.unlinked{border-left-color:var(--dead);border-style:dashed;border-left-style:solid}
-.t-node.warn,.t-node.stale{border-left-color:var(--warn-fill)}.t-node.alarm{border-left-color:var(--alarm);background:var(--alarm-soft)}
-.t-node.genrun{border-left-color:var(--se-blue);background:var(--gen-soft)}.t-node.fr{border-left-color:var(--alarm)}
-.t-node.mdb{background:var(--bg-panel-2);border-left-width:5px}
-.t-node-l{min-width:0;flex:1;display:flex;align-items:center;gap:6px}
-.t-node-txt{min-width:0;flex:1}
-.t-node-title{font-weight:700;font-size:11.5px;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
-.t-node-sub{font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.t-node-r{display:flex;align-items:center;gap:5px;font:600 10.8px var(--mono);flex-shrink:0}
-.t-det-btn{padding:1px 5px;font-size:10.5px;line-height:1.3}
-.t-sum{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;font:10.5px var(--mono);color:var(--text-muted);padding:4px 7px;margin-bottom:4px;background:var(--bg-base);border:1px dashed var(--border);border-radius:5px;cursor:pointer}
-.t-sum:hover,.t-sum.sel{border-color:var(--se-green);color:var(--text-main);background:var(--accent-soft)}
-.t-mini{width:42px;height:6px;background:var(--led-off);border-radius:99px;overflow:hidden;flex-shrink:0}
-.t-mini>i{display:block;height:100%;width:0;background:var(--se-green)}
-.t-sub{margin-top:4px;padding-left:16px}
+/* Professional IEC 60617 Single-Line Branch Diagram (71 Meters) + Floating Hover Card */
+.tree-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:9px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.tree-bar input{flex:1;min-width:170px;max-width:260px}
+.sld-cad-box{position:relative;background:var(--svg-bg);border:1px solid var(--border);border-radius:7px;overflow:auto;height:645px;cursor:grab;user-select:none}
+.sld-cad-box.drag{cursor:grabbing}
+.sld-cad-box svg{display:block}
+.sl-node{cursor:pointer}
+.sl-node .sl-box{transition:stroke .12s,stroke-width .12s,fill .12s}
+.sl-node:hover .sl-box,.sl-node.hov .sl-box{stroke:var(--se-blue)!important;stroke-width:2.3!important}
+.sl-node.sel .sl-box{stroke:var(--se-green)!important;stroke-width:2.6!important;filter:drop-shadow(0 0 5px rgba(0,149,48,.38))}
+.sl-node.in-path .sl-box{stroke:var(--se-green)!important;stroke-width:2!important}
+.sl-node.match .sl-box{stroke:var(--warn-fill)!important;stroke-width:2.8!important;filter:drop-shadow(0 0 6px rgba(217,119,6,.55))}
+.sl-node.dim{opacity:.24}
+.sl-acb{cursor:pointer}.sl-acb:hover .sl-acb-hit{stroke:var(--text-main);stroke-width:1.8}
+.sl-wire-hi{stroke:var(--se-green)!important;stroke-width:3.4!important;filter:drop-shadow(0 0 3px rgba(0,149,48,.42))}
+.sl-wire-gen-hi{stroke:var(--se-blue)!important;stroke-width:3.4!important;filter:drop-shadow(0 0 3px rgba(0,114,206,.45))}
+.sld-hover-tip{position:fixed;pointer-events:none;z-index:95;width:348px;max-width:calc(100vw - 24px);background:var(--bg-panel);border:1px solid var(--border-light);border-top:4px solid var(--se-green);border-radius:8px;padding:10px 12px;box-shadow:0 12px 30px rgba(0,0,0,.24);font-size:11.5px;color:var(--text-main)}
+.sld-hover-tip.warn,.sld-hover-tip.stale{border-top-color:var(--warn-fill)}
+.sld-hover-tip.alarm{border-top-color:var(--alarm)}
+.sld-hover-tip.genrun{border-top-color:var(--se-blue)}
+.sld-hover-tip.off,.sld-hover-tip.unlinked{border-top-color:var(--dead)}
+.sht-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.sht-title{font:700 13px var(--mono);color:var(--text-main)}
+.sht-sub{font-size:11px;color:var(--text-muted);margin-top:2px;line-height:1.3}
+.sht-path{font:600 10.5px var(--mono);color:var(--cyan);background:var(--bg-base);border:1px solid var(--border);border-radius:4px;padding:3px 6px;margin-top:6px;white-space:normal;word-break:break-word}
+.sht-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:7px}
+.sht-kv{background:var(--bg-base);border:1px solid var(--border);border-radius:5px;padding:4px 6px}
+.sht-kv small{display:block;font-size:9.5px;color:var(--text-muted)}
+.sht-kv b{display:block;font:700 11px var(--mono);white-space:nowrap}
+.sht-spec{margin-top:7px;padding-top:6px;border-top:1px solid var(--border);font:10.5px var(--mono);color:var(--text-muted);display:grid;gap:2px}
+.sht-warn{margin-top:6px;padding:5px 7px;border-radius:5px;background:var(--warn-soft);border:1px solid var(--warn-fill);color:var(--warn);font-size:10.5px;line-height:1.35}
+.sht-warn.fr{background:var(--alarm-soft);border-color:var(--alarm);color:var(--alarm)}
+.sht-foot{margin-top:7px;padding-top:5px;border-top:1px dashed var(--border);font-size:10px;color:var(--text-dim);display:flex;justify-content:space-between;gap:6px}
 .ibread{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font:11px var(--mono);margin-bottom:7px;padding:5px 7px;background:var(--bg-base);border:1px solid var(--border);border-radius:5px}
 .ibread button{background:none;border:0;color:var(--cyan);font:700 11px var(--mono);cursor:pointer;padding:0}
 .ibread button:hover{text-decoration:underline}
 .iactions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:9px}
 .iactions .btn{font-size:11px;padding:5px 7px;white-space:normal;text-align:center;line-height:1.25}
-.t-bay-hd .badge{font-size:9.5px;padding:1px 5px}
 .i-mod{margin-top:8px;border:1px solid var(--border);border-radius:6px;background:var(--bg-base);padding:5px 7px}
 .i-mod summary{cursor:pointer;font:700 11px var(--sans);color:var(--cyan);user-select:none}
 .feeders{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
@@ -321,10 +301,10 @@ button.line{cursor:pointer}button.line:hover{background:var(--accent-soft)}
  <div class="g-sld">
   <div class="panel">
    <div class="ph">
-    <span>Sơ đồ Nhánh Phân phối — RMU 22kV → 6 MBA → 6 MSB → 36 Nhánh → 5 MDB → 24 Động cơ (71 ĐH)</span>
+    <span>Sơ đồ Đơn tuyến Chi tiết (IEC 60617) — RMU 22kV → 6 MBA → 6 MSB → 36 Nhánh → 5 MDB → 24 Động cơ (71 ĐH)</span>
     <span class="row">
      <span class="seg">
-      <button class="btn sm on" id="sldModeTree" data-sldmode="tree">🌿 Sơ đồ nhánh</button>
+      <button class="btn sm on" id="sldModeTree" data-sldmode="tree">⚡ Single-Line Nhánh</button>
       <button class="btn sm" id="sldModeWire" data-sldmode="wire">🧵 2D Tổng</button>
       <button class="btn sm" id="sldMode3d" data-sldmode="3d">🧊 3D Twin</button>
      </span>
@@ -333,7 +313,7 @@ button.line{cursor:pointer}button.line:hover{background:var(--accent-soft)}
     </span>
    </div>
    <div class="pb">
-    <!-- MODE 1 (DEFAULT): INTERACTIVE 71-LOAD ELECTRICAL BRANCH TREE -->
+    <!-- MODE 1 (DEFAULT): PROFESSIONAL IEC 60617 SINGLE-LINE BRANCH DIAGRAM (71 METERS) -->
     <div id="sldTreeWrap">
      <div class="tree-bar">
       <span class="row" id="treeMsbFilter">
@@ -345,11 +325,11 @@ button.line{cursor:pointer}button.line:hover{background:var(--accent-soft)}
        <button class="btn sm" data-tmsb="MSB-05">TR-5 / MSB-05</button>
        <button class="btn sm" data-tmsb="MSB-06">TR-6 / MSB-06</button>
       </span>
-      <input type="text" id="treeSearch" placeholder="🔎 Tìm tải (GH1110, PM1117, MCC-BOL, LP-FF...)">
-      <button class="btn sm" id="treeExpAll">▾ Mở hết</button>
-      <button class="btn sm" id="treeColAll">▸ Thu gọn</button>
+      <input type="text" id="treeSearch" placeholder="🔎 Định vị tải (PM1117, GH1110, MCC-BOL, LP-FF...)">
+      <button class="btn sm" id="treeCenterBtn" title="Cuộn tới thiết bị đang chọn">⌖ Tải chọn</button>
+      <span class="badge" id="treeZoomLbl">100%</span>
      </div>
-     <div class="tree-canvas" id="sldTreeCanvas"></div>
+     <div class="sld-cad-box" id="sldTreeCanvas"></div>
     </div>
     <!-- MODE 2: 2D OVERVIEW SVG SLD -->
     <div class="svg-box scroll" id="sldBox" hidden></div>
@@ -599,6 +579,7 @@ button.line{cursor:pointer}button.line:hover{background:var(--accent-soft)}
 </div>
 
 <div id="modalRoot"></div>
+<div class="sld-hover-tip" id="sldBranchTip" hidden></div>
 <div class="toasts" id="toasts"></div>
 <div id="report"></div>
 
@@ -712,6 +693,10 @@ const ui = {
   sldMode: store.get("tfg_pms_sld_mode_v2", "tree"),
   treeMsb: "ALL",
   treeQuery: "",
+  treeZoom: 0, // 0 = auto-fit width
+  hoverId: null,
+  hoverKind: null,
+  hoverPos: null,
   treeOpen: {
     "MSB-01": true, "MSB-02": true, "MSB-03": true, "MSB-04": true, "MSB-05": true, "MSB-06": true, "PRI": true,
     "PMS-TW1-MDB1-M00": true, "PMS-TW1-MDB2-M00": true, "PMS-TW1-MDB3-M00": true, "PMS-TW2-MDB2-M00": true, "PMS-TW2-MDB3-M00": true
@@ -1574,9 +1559,10 @@ function setSldMode(mode) {
   $("sldModeTree").classList.toggle("on", isTree);
   $("sldModeWire").classList.toggle("on", isWire);
   $("sldMode3d").classList.toggle("on", is3d);
-  ["zIn", "zOut", "zFit"].forEach(id => { if ($(id)) $(id).hidden = isTree; });
+  ["zIn", "zOut", "zFit"].forEach(id => { if ($(id)) $(id).hidden = false; });
+  if (!isTree && $("sldBranchTip")) $("sldBranchTip").hidden = true;
   setText($("sldHelp"), isTree
-    ? "Nhấn vào bất kỳ tải nào trên sơ đồ nhánh để tô sáng đường cấp điện & kiểm tra chi tiết bên phải (nhấn đúp hoặc bấm 🔎 để mở bảng phân tích đầy đủ)."
+    ? "Rê chuột vào bất kỳ nhánh/MBA/động cơ nào để xem thông số chi tiết tức thì • Click ghim vào bảng phải • Nhấn đúp mở Sóng hài/Vector/Modbus • Click ACB thao tác SBO • Kéo để di chuyển / Ctrl+cuộn để zoom."
     : is3d
       ? "Kéo chuột xoay 360° • Cuộn zoom • Click thiết bị xem chi tiết • Click khối ACB mặt trước tủ MSB thao tác SBO 2 bước."
       : "Kéo để di chuyển • Ctrl+cuộn zoom • Click MBA/MSB tự lọc 36 lộ nhánh • Click ACB thao tác SBO 2 bước.");
@@ -1856,55 +1842,259 @@ function meterLoadPct(V, m) {
   return cap > 0 ? (t.kw / cap * 100) : null;
 }
 
+let sldCadMeta = { w: 1400, h: 1945, dragged: false };
+
+function clipLbl(s, max = 10) {
+  const str = String(s || "");
+  return str.length > max ? str.slice(0, max - 1) + "…" : str;
+}
+
+function applyBranchSldZoom() {
+  const box = $("sldTreeCanvas"), svg = $("sldBranchSvg");
+  if (!box || !svg) return;
+  const cw = Math.max(320, box.clientWidth - 8);
+  const autoScale = Math.min(1.15, Math.max(0.62, cw / sldCadMeta.w));
+  const scale = ui.treeZoom > 0 ? ui.treeZoom : autoScale;
+  svg.style.width = Math.round(sldCadMeta.w * scale) + "px";
+  svg.style.height = Math.round(sldCadMeta.h * scale) + "px";
+  setText($("treeZoomLbl"), Math.round(scale * 100) + "%");
+}
+
+function zoomBranchSld(factor) {
+  const box = $("sldTreeCanvas");
+  if (!box) return;
+  if (factor === 0) {
+    ui.treeZoom = 0;
+  } else {
+    const cw = Math.max(320, box.clientWidth - 8);
+    const cur = ui.treeZoom > 0 ? ui.treeZoom : Math.min(1.15, Math.max(0.62, cw / sldCadMeta.w));
+    ui.treeZoom = Math.min(1.85, Math.max(0.48, cur * factor));
+  }
+  applyBranchSldZoom();
+}
+
+function centerOnSldTarget(targetId) {
+  const box = $("sldTreeCanvas"), svg = $("sldBranchSvg");
+  if (!box || !svg || !targetId) return;
+  const el = svg.querySelector(`[data-sel="${CSS.escape(targetId)}"]`);
+  if (!el) return;
+  const br = box.getBoundingClientRect(), er = el.getBoundingClientRect();
+  const cx = (er.left + er.right) / 2 - br.left + box.scrollLeft;
+  const cy = (er.top + er.bottom) / 2 - br.top + box.scrollTop;
+  box.scrollTo({ left: Math.max(0, cx - box.clientWidth / 2), top: Math.max(0, cy - box.clientHeight / 2), behavior: "smooth" });
+}
+
+function positionSldTip(x, y) {
+  const tip = $("sldBranchTip");
+  if (!tip || tip.hidden) return;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const tw = tip.offsetWidth || 348, th = tip.offsetHeight || 260;
+  let left = x + 16, top = y + 14;
+  if (left + tw > vw - 10) left = Math.max(10, x - tw - 16);
+  if (top + th > vh - 10) top = Math.max(10, vh - th - 10);
+  tip.style.left = left + "px";
+  tip.style.top = top + "px";
+}
+
+function hideSldHoverTip() {
+  ui.hoverId = null;
+  ui.hoverKind = null;
+  const tip = $("sldBranchTip");
+  if (tip) tip.hidden = true;
+  const svg = $("sldBranchSvg");
+  if (svg) {
+    svg.querySelectorAll(".hov").forEach(n => n.classList.remove("hov"));
+    svg.querySelectorAll(".sl-wire-hi,.sl-wire-gen-hi").forEach(n => { n.classList.remove("sl-wire-hi"); n.classList.remove("sl-wire-gen-hi"); });
+  }
+}
+
+function applyBranchHoverVisuals(V) {
+  const svg = $("sldBranchSvg");
+  if (!svg || !ui.hoverId) return;
+  svg.querySelectorAll(".hov").forEach(n => n.classList.remove("hov"));
+  svg.querySelectorAll(".sl-wire-hi,.sl-wire-gen-hi").forEach(n => { n.classList.remove("sl-wire-hi"); n.classList.remove("sl-wire-gen-hi"); });
+  if (ui.hoverKind === "acb") return;
+  const path = getUpstreamPath(V, ui.hoverId);
+  const ids = new Set(path.map(p => p.id).filter(Boolean));
+  const isGenPath = path.length > 0 && path[0].kind === "gen";
+  const hiCls = isGenPath ? "sl-wire-gen-hi" : "sl-wire-hi";
+  ids.forEach(id => {
+    svg.querySelectorAll(`[data-up="${CSS.escape(id)}"]`).forEach(w => w.classList.add(hiCls));
+  });
+  const target = svg.querySelector(`[data-sel="${CSS.escape(ui.hoverId)}"]`);
+  if (target) target.classList.add("hov");
+}
+
+function renderSldHoverTip(V) {
+  const tip = $("sldBranchTip");
+  if (!tip || !ui.hoverId || !V || ui.tab !== "sld" || ui.sldMode !== "tree") {
+    if (tip) tip.hidden = true;
+    return;
+  }
+  if (ui.hoverKind === "acb") {
+    const tr = V.transformers.find(x => x.msbId === ui.hoverId);
+    if (!tr) { tip.hidden = true; return; }
+    const s = V.trStates[tr.id], closed = V.breakers[tr.msbId], st = trStatus(V, tr);
+    const brTxt = closed === true ? "ĐANG ĐÓNG (CLOSED)" : closed === false ? "ĐANG CẮT (OPEN)" : "CHƯA LIÊN KẾT";
+    const brBadge = closed === true ? "b-ok" : closed === false ? "b-alarm" : "";
+    tip.className = "sld-hover-tip " + (closed === false ? "alarm" : st);
+    setHTML(tip, `
+      <div class="sht-hd">
+        <div><div class="sht-title">⚡ ${esc(tr.acb)} — ${esc(tr.msbId)}</div><div class="sht-sub">Máy cắt tổng nguồn ${esc(tr.id)} (${tr.kva.toLocaleString("en-US")} kVA • In ${tr.inA}A)</div></div>
+        <span class="badge ${brBadge}">${brTxt}</span>
+      </div>
+      <div class="sht-grid">
+        <div class="sht-kv"><small>% Tải MBA</small><b class="${s.genRun ? "c-blue" : cls(s.pct)}">${s.genRun ? "GEN RUN" : s.pct !== null ? s.pct.toFixed(1) + "%" : "—"}</b></div>
+        <div class="sht-kv"><small>Công suất P</small><b>${s.kw !== null ? fmt(s.kw, 1) + " kW" : "—"}</b></div>
+        <div class="sht-kv"><small>Cos φ / Tụ bù</small><b>${fmt(s.pf, 2)} • ${s.stepsOn ?? "—"}/${tr.stepsTotal}c</b></div>
+      </div>
+      <div class="sht-spec">
+        <div>Hạ nguồn: ${esc(tr.mdbName)}</div>
+        <div>M&amp;E: ${esc(tr.meDesc)}</div>
+      </div>
+      ${tr.hasGen ? '<div class="sht-warn">⚡ Lưu ý #38: Bus Ưu tiên 320A (ATS-GEN110 / DB-ELV / DB-FCC) được GEN 110 kVA cấp ĐỘC LẬP khi mất lưới.</div>' : ""}
+      <div class="sht-foot"><span>🛡 SBO 2 bước (SELECT 30s → OPERATE)</span><b>Click để thao tác ACB</b></div>`);
+    tip.hidden = false;
+    if (ui.hoverPos) positionSldTip(ui.hoverPos.x, ui.hoverPos.y);
+    return;
+  }
+
+  const trSel = V.transformers.find(x => x.id === ui.hoverId);
+  const m = trSel ? METER[msbMeterId(trSel.msbId)] : METER[ui.hoverId];
+  if (!m) { tip.hidden = true; return; }
+  const t = V.tel[m.id], st = trSel ? trStatus(V, trSel) : meterStatus(V, m), pct = meterLoadPct(V, m);
+  const path = getUpstreamPath(V, ui.hoverId);
+  const sTr = trSel ? V.trStates[trSel.id] : null;
+  const isOff = (m.type === "MSB_BRANCH" && V.branchOn[m.id] === false) || st === "off";
+  const capTxt = trSel ? `${trSel.kva.toLocaleString("en-US")} kVA` : (m.ratedKw !== null && m.ratedKw !== undefined ? `${fmt(m.ratedKw, 1)} kW` : "Chốt SAT");
+  const warnText = trSel ? trSel.note : (m.conflict || (m.isFireRated ? "Lộ cáp chống cháy FR — Khóa cảnh báo bảo vệ PCCC." : m.shedId ? `Lộ ưu tiên sa thải cứu hộ TR-5 (${m.shedId}).` : ""));
+  const iu = t ? unbalance([t.ia, t.ib, t.ic]) : null;
+  const vu = t ? unbalance([t.vab, t.vbc, t.vca]) : null;
+
+  tip.className = "sld-hover-tip " + st;
+  setHTML(tip, `
+    <div class="sht-hd">
+      <div style="min-width:0">
+        <div class="sht-title">${trSel ? `${esc(trSel.id)} → ${esc(trSel.msbId)}` : `${esc(m.tag)} <span class="c-cyan">${esc(m.feeder)}</span>`}</div>
+        <div class="sht-sub">${esc(trSel ? trSel.name : `${m.panel} • ${m.name}`)}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0">
+        <span class="badge ${ST[st][0]}">${ST[st][1]}</span>
+        ${integrityBadge(trSel ? trSel.integrity : m.integrity)}
+      </div>
+    </div>
+    <div class="sht-path">${path.map(p => esc(p.label)).join(" › ")}</div>
+    <div style="margin-top:6px">
+      <div class="row" style="justify-content:space-between;font-size:10.5px">
+        <span class="c-dim">Mức tải so định mức (${capTxt})</span>
+        <b class="mono ${st === "genrun" ? "c-blue" : pct !== null ? cls(pct) : "c-dim"}">${pct !== null ? pct.toFixed(1) + "%" : (isOff ? "CẮT / OFF" : "—")}</b>
+      </div>
+      <div class="bar" style="height:6px;margin-top:2px"><i style="width:${pct !== null ? Math.min(100, pct) : 0}%;background:${st === "genrun" ? "var(--se-blue)" : hex(pct || 0)}"></i></div>
+    </div>
+    <div class="sht-grid">
+      <div class="sht-kv"><small>Công suất P</small><b class="${t && t.comm ? "" : "c-dim"}">${t && t.kw !== null ? fmt(t.kw, 1) + " kW" : "—"}</b></div>
+      <div class="sht-kv"><small>Phản kháng Q</small><b class="${t && t.comm ? "" : "c-dim"}">${t && t.kvar !== null ? fmt(t.kvar, 1) + " kVAr" : "—"}</b></div>
+      <div class="sht-kv"><small>Biểu kiến S</small><b class="${t && t.comm ? "" : "c-dim"}">${t && t.kva !== null ? fmt(t.kva, 1) + " kVA" : "—"}</b></div>
+      <div class="sht-kv"><small>Cos φ</small><b class="${t && t.comm && t.pf !== null && t.pf > 0.05 && t.pf < 0.9 ? "c-warn" : (t && t.comm ? "" : "c-dim")}">${t && t.pf !== null ? t.pf.toFixed(2) : "—"}</b></div>
+      <div class="sht-kv"><small>Ia / Ib / Ic (A)</small><b class="${t && t.comm ? "" : "c-dim"}">${t && t.ia !== null ? `${Math.round(t.ia)}/${Math.round(t.ib)}/${Math.round(t.ic)}` : "—"}</b></div>
+      <div class="sht-kv"><small>Vab • THD_V</small><b class="${t && t.comm && t.thdv > 5 ? "c-alarm" : (t && t.comm ? "" : "c-dim")}">${t && t.vab !== null ? `${Math.round(t.vab)}V • ${fmt(t.thdv, 1)}%` : "—"}</b></div>
+    </div>
+    <div class="sht-spec">
+      <div>Asset: <b>${esc(m.assetCode || m.id)}</b> • CT: <b>${esc(m.ct)}</b> • ${esc(m.model)}</div>
+      <div>Modbus: <b>${esc(m.gw)} / ${esc(m.bus)} / #${m.slave}</b> • Cầu đấu: ${esc(m.terminal)}</div>
+      <div>Điện năng: <b>${t && t.kwh !== null ? fmt(t.kwh, 1) + " kWh" : "—"}</b>${iu !== null ? ` • Lệch dòng ${iu.toFixed(1)}% / áp ${vu !== null ? vu.toFixed(2) : "—"}%` : ""}${sTr ? ` • PFR120: ${sTr.stepsOn ?? "—"}/${trSel.stepsTotal}c (${fmt(sTr.kvarOn)} kVAr)` : ""}</div>
+    </div>
+    ${warnText ? `<div class="sht-warn${m.isFireRated ? " fr" : ""}">${m.isFireRated ? "🔥 " : "⚠ "}${esc(warnText)}</div>` : ""}
+    <div class="sht-foot"><span>Click: Ghim bảng kiểm tra phải</span><b>Nhấn đúp: Sóng hài • Vector • Modbus</b></div>`);
+  tip.hidden = false;
+  if (ui.hoverPos) positionSldTip(ui.hoverPos.x, ui.hoverPos.y);
+}
+
 function mountBranchTree() {
   $("treeMsbFilter").addEventListener("click", e => {
     const b = e.target.closest("[data-tmsb]"); if (!b) return;
     ui.treeMsb = b.dataset.tmsb;
+    ui.treeZoom = 0;
     document.querySelectorAll("#treeMsbFilter [data-tmsb]").forEach(x => x.classList.toggle("on", x === b));
-    if (ui.treeMsb !== "ALL") {
-      ui.treeOpen[ui.treeMsb] = true;
-      setBranchFilter(ui.treeMsb);
-    } else {
-      setBranchFilter("ALL");
-    }
+    setBranchFilter(ui.treeMsb === "ALL" ? "ALL" : ui.treeMsb);
+    hideSldHoverTip();
     patchBranchTree(getView());
+    $("sldTreeCanvas").scrollTo(0, 0);
   });
   $("treeSearch").addEventListener("input", e => {
     ui.treeQuery = e.target.value.trim().toLowerCase();
     patchBranchTree(getView());
+    if (ui.treeQuery) {
+      const m = CAT.meters.find(x => `${x.id} ${x.tag} ${x.name} ${x.panel} ${x.feeder} ${x.assetCode || ""} ${x.ct} ${x.defectCode || ""}`.toLowerCase().includes(ui.treeQuery));
+      if (m) requestAnimationFrame(() => centerOnSldTarget(m.id));
+    }
   });
-  $("treeExpAll").addEventListener("click", () => {
-    CAT.transformers.forEach(tr => ui.treeOpen[tr.msbId] = true);
-    ui.treeOpen["PRI"] = true;
-    CAT.meters.filter(m => m.type === "MDB").forEach(m => ui.treeOpen[m.id] = true);
-    patchBranchTree(getView());
+  $("treeCenterBtn").addEventListener("click", () => centerOnSldTarget(ui.sel));
+
+  const box = $("sldTreeCanvas");
+  let pan = null;
+  box.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    pan = { x: e.clientX, y: e.clientY, sl: box.scrollLeft, st: box.scrollTop };
+    sldCadMeta.dragged = false;
   });
-  $("treeColAll").addEventListener("click", () => {
-    CAT.transformers.forEach(tr => ui.treeOpen[tr.msbId] = false);
-    ui.treeOpen["PRI"] = false;
-    CAT.meters.filter(m => m.type === "MDB").forEach(m => ui.treeOpen[m.id] = false);
-    patchBranchTree(getView());
+  window.addEventListener("pointermove", e => {
+    if (!pan) return;
+    const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+    if (!sldCadMeta.dragged && Math.hypot(dx, dy) > 5) {
+      sldCadMeta.dragged = true;
+      box.classList.add("drag");
+      hideSldHoverTip();
+    }
+    if (sldCadMeta.dragged) {
+      box.scrollLeft = pan.sl - dx;
+      box.scrollTop = pan.st - dy;
+    }
   });
-  const canvas = $("sldTreeCanvas");
-  canvas.addEventListener("click", e => {
-    const exp = e.target.closest("[data-texp]");
-    if (exp) {
-      e.stopPropagation();
-      const k = exp.dataset.texp;
-      ui.treeOpen[k] = !ui.treeOpen[k];
-      patchBranchTree(getView());
+  const endPan = () => { pan = null; box.classList.remove("drag"); };
+  window.addEventListener("pointerup", endPan);
+  window.addEventListener("pointercancel", endPan);
+
+  box.addEventListener("wheel", e => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    zoomBranchSld(e.deltaY > 0 ? 0.88 : 1.14);
+  }, { passive: false });
+
+  box.addEventListener("pointermove", e => {
+    if (sldCadMeta.dragged) return;
+    const acb = e.target.closest("[data-acb]");
+    const sel = !acb ? e.target.closest("[data-sel]") : null;
+    if (!acb && !sel) {
+      if (ui.hoverId) hideSldHoverTip();
       return;
     }
+    const nextKind = acb ? "acb" : "node";
+    const nextId = acb ? acb.dataset.acb : sel.dataset.sel;
+    ui.hoverPos = { x: e.clientX, y: e.clientY };
+    if (ui.hoverId !== nextId || ui.hoverKind !== nextKind) {
+      ui.hoverId = nextId;
+      ui.hoverKind = nextKind;
+      const V = getView();
+      applyBranchHoverVisuals(V);
+      renderSldHoverTip(V);
+    } else {
+      positionSldTip(e.clientX, e.clientY);
+    }
+  });
+  box.addEventListener("pointerleave", hideSldHoverTip);
+
+  box.addEventListener("click", e => {
+    if (sldCadMeta.dragged) return;
     const acb = e.target.closest("[data-acb]");
-    if (acb) { e.stopPropagation(); openSBO(acb.dataset.acb); return; }
-    const det = e.target.closest("[data-detail]");
-    if (det) { e.stopPropagation(); selectItem(det.dataset.detail, false); openLoadDetailModal(det.dataset.detail); return; }
+    if (acb) { e.stopPropagation(); hideSldHoverTip(); openSBO(acb.dataset.acb); return; }
     const sel = e.target.closest("[data-sel]");
     if (sel) selectItem(sel.dataset.sel);
   });
-  canvas.addEventListener("dblclick", e => {
+  box.addEventListener("dblclick", e => {
     const sel = e.target.closest("[data-sel]");
     if (!sel) return;
+    hideSldHoverTip();
     const id = sel.dataset.sel;
     const tr = CAT.transformers.find(x => x.id === id);
     openLoadDetailModal(tr ? msbMeterId(tr.msbId) : id);
@@ -1915,179 +2105,419 @@ function patchBranchTree(V) {
   const box = $("sldTreeCanvas");
   if (!box || !V) return;
   const q = ui.treeQuery;
-  const path = getUpstreamPath(V, ui.sel);
-  const pathIds = new Set(path.map(p => p.id).filter(Boolean));
+  const selPath = getUpstreamPath(V, ui.sel);
+  const selPathIds = new Set(selPath.map(p => p.id).filter(Boolean));
   const matchM = m => !q || `${m.id} ${m.tag} ${m.name} ${m.panel} ${m.feeder} ${m.assetCode || ""} ${m.ct} ${m.defectCode || ""}`.toLowerCase().includes(q);
-  const heatStyle = (st, pct, live) => {
-    if (!ui.treeHeat || !live) return "";
-    if (st === "genrun") return ' style="background:var(--gen-soft)"';
-    if (pct >= 90) return ' style="background:var(--alarm-soft)"';
-    if (pct >= 75) return ' style="background:var(--warn-soft)"';
-    return ' style="background:var(--accent-soft)"';
+  const stStroke = (st, pct, live) => st === "genrun" ? "var(--se-blue)" : st === "stale" ? "var(--warn-fill)" : !live ? "var(--dead)" : hex(pct || 0);
+  const durOf = pct => pct >= 90 ? "0.35s" : pct >= 75 ? "0.6s" : pct >= 50 ? "0.95s" : "1.45s";
+
+  const wire = (d, color, live, pct, upId = "", sw = 2.4) => {
+    const up = upId ? ` data-up="${esc(upId)}"` : "";
+    const fl = live ? `<path class="flow" d="${d}" style="animation-duration:${durOf(pct || 0)}"/>` : "";
+    return `<path${up} d="${d}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>${fl}`;
   };
 
-  const renderNode = (m, opts = {}) => {
+  // IEC 60617 Draw-out ACB symbol (centered at x, y)
+  const drawAcb = (x, y, tr, closed) => {
+    const col = closed === true ? "var(--ok)" : closed === false ? "var(--alarm)" : "var(--dead)";
+    const open = closed === false;
+    const lbl = closed === true ? "ĐÓNG" : closed === false ? "CẮT" : "—";
+    return `<g class="sl-acb" data-acb="${tr.msbId}" tabindex="0" role="button">
+      <rect class="sl-acb-hit" x="${x - 38}" y="${y - 24}" width="88" height="48" rx="5" fill="var(--svg-bg)" fill-opacity=".01" stroke="var(--border-light)" stroke-dasharray="3 2"/>
+      <path d="M${x - 7} ${y - 14}l7-6 7 6M${x - 7} ${y - 9}l7-6 7 6M${x - 7} ${y + 14}l7 6 7-6M${x - 7} ${y + 9}l7 6 7-6" fill="none" stroke="var(--text-muted)" stroke-width="1.3"/>
+      <circle cx="${x}" cy="${y - 6}" r="2.6" fill="var(--text-main)"/><circle cx="${x}" cy="${y + 10}" r="2.6" fill="var(--text-main)"/>
+      <line x1="${x}" y1="${y + 10}" x2="${open ? x - 14 : x}" y2="${open ? y - 2 : y - 6}" stroke="${col}" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M${x - 3.5} ${y - 1}l7 7M${x + 3.5} ${y - 1}l-7 7" stroke="var(--text-main)" stroke-width="1.1"/>
+      ${txt(x + 12, y - 3, "ACB", 'font-size="8.5" fill="var(--text-muted)"')}
+      ${txt(x + 12, y + 8, lbl, `font-size="9.5" font-weight="700" fill="${col}"`)}
+      ${txt(x + 12, y + 18, tr.acb.replace("ACB ", ""), 'font-size="8" fill="var(--text-dim)"')}
+    </g>`;
+  };
+
+  // IEC 60617 PFR120 Capacitor Bank + 7% Detuned Reactor tap off bus
+  const drawPfr = (x, busY, tr, s, gridLive) => {
+    const hiThd = s.thdv !== null && s.thdv > 5;
+    const on = gridLive && s.stepsOn > 0;
+    const col = hiThd ? "var(--alarm)" : on ? "var(--se-green)" : "var(--dead)";
+    return `<g class="sl-node" data-sel="${msbMeterId(tr.msbId)}">
+      <rect class="sl-box" x="${x - 30}" y="${busY - 64}" width="114" height="54" rx="5" fill="var(--box)" stroke="${hiThd ? "var(--alarm)" : "var(--border-light)"}" stroke-width="1.2"/>
+      <circle cx="${x - 12}" cy="${busY}" r="3" fill="${col}"/>
+      <line x1="${x - 12}" y1="${busY}" x2="${x - 12}" y2="${busY - 12}" stroke="${col}" stroke-width="2"/>
+      <path d="M${x - 12} ${busY - 12}c4 0 4-6 0-6c4 0 4-6 0-6c4 0 4-6 0-6" fill="none" stroke="${col}" stroke-width="1.6"/>
+      <line x1="${x - 20}" y1="${busY - 34}" x2="${x - 4}" y2="${busY - 34}" stroke="${col}" stroke-width="2.2"/>
+      <line x1="${x - 20}" y1="${busY - 40}" x2="${x - 4}" y2="${busY - 40}" stroke="${col}" stroke-width="2.2"/>
+      <line x1="${x - 12}" y1="${busY - 40}" x2="${x - 12}" y2="${busY - 52}" stroke="${col}" stroke-width="1.6"/>
+      <line x1="${x - 18}" y1="${busY - 52}" x2="${x - 6}" y2="${busY - 52}" stroke="${col}" stroke-width="1.5"/>
+      <line x1="${x - 15}" y1="${busY - 56}" x2="${x - 9}" y2="${busY - 56}" stroke="${col}" stroke-width="1.3"/>
+      ${txt(x + 4, busY - 48, "PFR120 • 7%", `font-size="8.5" font-weight="700" fill="${hiThd ? "var(--alarm)" : "var(--cyan)"}"`)}
+      ${txt(x + 4, busY - 35, `${s.stepsOn !== null ? s.stepsOn : "—"}/${tr.stepsTotal} cấp`, 'font-size="9" font-weight="700"')}
+      ${txt(x + 4, busY - 23, `${s.kvarOn !== null ? fmt(s.kvarOn) : "—"}/${fmt(tr.kvarMax)}`, 'font-size="8.5" fill="var(--text-muted)"')}
+      ${txt(x + 4, busY - 13, hiThd ? "⚠ THD>5%" : "kVAr AUTO", `font-size="8" fill="${hiThd ? "var(--alarm)" : "var(--text-dim)"}"`)}
+    </g>`;
+  };
+
+  // IEC 60617 Feeder Branch Drop (M&E / PCCC / Spare OR 3-Phase Motor M 3~)
+  const drawFeeder = (x, busY, m, busLive, isMotor = false, forceGen = false) => {
     const t = V.tel[m.id], st = meterStatus(V, m), pct = meterLoadPct(V, m);
-    const isSel = ui.sel === m.id, inPath = !isSel && pathIds.has(m.id);
     const isOff = (m.type === "MSB_BRANCH" && V.branchOn[m.id] === false) || st === "off";
-    const live = Boolean(t && t.linked && t.comm && t.kw !== null && t.kw > 0.1 && !isOff);
-    const classes = ["t-node", st];
-    if (m.type === "MDB") classes.push("mdb");
-    if (m.isFireRated && st !== "genrun") classes.push("fr");
-    if (isOff && st !== "genrun") classes.push("off");
-    if (isSel) classes.push("sel");
-    else if (inPath) classes.push("in-path");
+    const live = Boolean((busLive || forceGen) && t && t.linked && t.comm && t.kw !== null && t.kw > 0.1 && !isOff);
+    const col = forceGen && st === "genrun" ? "var(--se-blue)" : stStroke(st, pct, live);
+    const isSel = ui.sel === m.id, inPath = !isSel && selPathIds.has(m.id);
+    const matched = Boolean(q && matchM(m)), dimmed = Boolean(q && !matched);
+    const gCls = "sl-node" + (isSel ? " sel" : inPath ? " in-path" : "") + (matched ? " match" : "") + (dimmed ? " dim" : "");
+    const heatBg = ui.treeHeat && live ? (st === "genrun" ? "var(--gen-soft)" : pct >= 90 ? "var(--alarm-soft)" : pct >= 75 ? "var(--warn-soft)" : "var(--accent-soft)") : (st === "genrun" ? "var(--gen-soft)" : st === "alarm" ? "var(--alarm-soft)" : "var(--box)");
+    const brOpen = m.type === "MSB_BRANCH" && V.branchOn[m.id] === false;
 
-    const valHtml = !t || !t.linked ? '<span class="c-dim">CHỜ</span>'
-      : !t.comm ? '<span class="c-warn">COMM LOSS</span>'
-      : isOff && st !== "genrun" ? '<span class="c-dim">CẮT</span>'
-      : `<span class="${st === "genrun" ? "c-blue" : cls(pct || 0)}">${fmt(t.kw, t.kw >= 100 ? 0 : 1)} kW</span>` +
-        `<span class="c-dim">${t.iavg !== null ? fmt(t.iavg, 0) + "A" : "—"}</span>`;
-    const barHtml = live && pct !== null
-      ? `<span class="t-mini" title="Tải ${pct.toFixed(1)}%"><i style="width:${Math.min(100, pct)}%;background:${st === "genrun" ? "var(--se-blue)" : hex(pct)}"></i></span>` : "";
+    const kwStr = !t || !t.linked ? "CHỜ" : !t.comm ? "LOSS" : brOpen ? "CẮT" : t.kw <= 0.1 ? "0 kW" : `${fmt(t.kw, t.kw >= 100 ? 0 : 1)}kW`;
+    const iStr = t && t.linked && t.comm && t.iavg !== null && !brOpen ? `${fmt(t.iavg, 0)}A` : (m.ratedKw !== null && m.ratedKw !== undefined ? `${fmt(m.ratedKw, 0)}kW` : "SAT");
+    const tagColor = st === "genrun" ? "var(--se-blue)" : st === "alarm" ? "var(--alarm)" : st === "warn" || st === "stale" ? "var(--warn)" : live ? "var(--text-main)" : "var(--text-dim)";
 
-    const badges = [];
-    if (m.integrity === "D" || m.integrity === "B" || m.integrity === "C") badges.push(integrityBadge(m.integrity));
-    if (m.isFireRated) badges.push('<span class="badge b-alarm" title="Cáp chống cháy FR — Khóa cảnh báo PCCC">🔥 FR</span>');
-    if (m.isPriorityBus) badges.push('<span class="badge b-gen" title="Bus Ưu tiên 320A — Độc lập GEN 110 kVA">⚡ 320A</span>');
-    if (m.defectCode) badges.push(`<span class="badge b-warn">${esc(m.defectCode)}</span>`);
-    if (m.shedId) badges.push('<span class="badge b-warn" title="Lộ sa thải cứu hộ TR-5">🚑</span>');
-    if (opts.childCount) badges.push(`<span class="badge">${opts.childCount} tải</span>`);
+    // Vertical drop + MCCB + CT symbol
+    let out = `<g class="${gCls}" data-sel="${m.id}">`;
+    out += `<circle cx="${x}" cy="${busY}" r="2.8" fill="${col}"/>`;
+    out += wire(`M${x} ${busY}V${busY + 12}`, col, live, pct, m.id, 2);
+    // MCCB switch contacts + blade
+    out += `<circle cx="${x}" cy="${busY + 12}" r="2" fill="var(--text-main)"/><circle cx="${x}" cy="${busY + 25}" r="2" fill="var(--text-main)"/>`;
+    out += `<line x1="${x}" y1="${busY + 25}" x2="${brOpen ? x - 9 : x}" y2="${brOpen ? busY + 15 : busY + 12}" stroke="${brOpen ? "var(--alarm)" : col}" stroke-width="2.1" stroke-linecap="round"/>`;
+    out += `<path d="M${x - 3} ${busY + 15}l6 6M${x + 3} ${busY + 15}l-6 6" stroke="var(--text-muted)" stroke-width="1"/>`;
+    // CT donut + metering LED
+    out += wire(`M${x} ${busY + 25}V${busY + (isMotor ? 52 : 50)}`, col, live, pct, m.id, 2);
+    out += `<circle cx="${x}" cy="${busY + 35}" r="3.6" fill="var(--svg-bg)" stroke="${col}" stroke-width="1.5"/>`;
+    out += `<circle cx="${x + 9}" cy="${busY + 35}" r="2.4" fill="${col}"/>`;
+    if (m.isFireRated) {
+      out += `<line x1="${x - 3.5}" y1="${busY + 39}" x2="${x - 3.5}" y2="${busY + 49}" stroke="var(--alarm)" stroke-width="1.4" stroke-dasharray="2 2"/>`;
+    }
 
-    const ratedTxt = m.ratedKw !== null && m.ratedKw !== undefined ? `${fmt(m.ratedKw, m.ratedKw >= 100 ? 0 : 1)} kW` : "SAT";
-    return `<div class="${classes.join(" ")}" data-sel="${m.id}"${heatStyle(st, pct || 0, live)}>
-      <div class="t-node-l">
-        ${opts.expKey ? `<button class="t-exp" data-texp="${opts.expKey}" title="${opts.expOpen ? "Thu gọn nhánh" : "Mở nhánh con"}">${opts.expOpen ? "▾" : "▸"}</button>` : ""}
-        <div class="t-node-txt">
-          <div class="t-node-title">
-            <span class="mono c-cyan">${esc(m.feeder)}</span>
-            <span>${esc(m.tag)}</span>
-            ${badges.join("")}
-          </div>
-          <div class="t-node-sub" title="${esc(m.name)}">${esc(m.name)} • Đặt ${ratedTxt} • CT ${esc(m.ct)}</div>
-        </div>
-      </div>
-      <div class="t-node-r">
-        ${valHtml}${barHtml}
-        <button class="btn sm t-det-btn" data-detail="${m.id}" title="Kiểm tra chi tiết đầy đủ ${esc(m.tag)}">🔎</button>
-      </div>
-    </div>`;
+    if (isMotor) {
+      // IEC 3-phase Motor symbol M 3~
+      const cy = busY + 66;
+      out += `<circle class="sl-box" cx="${x}" cy="${cy}" r="14" fill="${heatBg}" stroke="${col}" stroke-width="2"/>`;
+      out += txt(x, cy + 2, "M", `text-anchor="middle" font-size="11" font-weight="700" fill="${col}"`);
+      out += txt(x, cy + 10.5, "3~", 'text-anchor="middle" font-size="6.8" fill="var(--text-dim)"');
+      // Compact load plate under motor
+      const by = cy + 18, bw = 64;
+      out += `<rect class="sl-box" x="${x - bw / 2}" y="${by}" width="${bw}" height="60" rx="5" fill="${heatBg}" stroke="${isSel ? "var(--se-green)" : "var(--border-light)"}" stroke-width="1.2"/>`;
+      out += `<rect x="${x - bw / 2}" y="${by}" width="${bw}" height="3.5" rx="1.5" fill="${col}"/>`;
+      out += txt(x, by + 15, clipLbl(m.tag, 9), `text-anchor="middle" font-size="8.8" font-weight="700" fill="var(--text-main)"`);
+      out += txt(x, by + 28, kwStr, `text-anchor="middle" font-size="9.5" font-weight="700" fill="${tagColor}"`);
+      out += txt(x, by + 39, iStr, 'text-anchor="middle" font-size="8" fill="var(--text-muted)"');
+      // Mini bar
+      out += `<rect x="${x - 24}" y="${by + 44}" width="48" height="4" rx="2" fill="var(--led-off)"/>`;
+      if (live && pct !== null) out += `<rect x="${x - 24}" y="${by + 44}" width="${Math.max(2, Math.min(48, pct / 100 * 48)).toFixed(1)}" height="4" rx="2" fill="${col}"/>`;
+      const tagBadge = m.integrity === "D" ? "[D] SAT" : m.integrity === "B" ? "[B] TW2" : m.feeder.replace("T2-", "");
+      out += txt(x, by + 56, clipLbl(tagBadge, 10), `text-anchor="middle" font-size="7.3" fill="${m.integrity === "D" ? "var(--warn)" : m.integrity === "B" ? "var(--purple)" : "var(--text-dim)"}"`);
+    } else {
+      // M&E / PCCC / Priority / Spare terminal feeder box with arrow ▼
+      const by = busY + 50, bw = 68;
+      out += `<polygon points="${x - 4},${by - 1} ${x + 4},${by - 1} ${x},${by + 5}" fill="${col}"/>`;
+      out += `<rect class="sl-box" x="${x - bw / 2}" y="${by + 5}" width="${bw}" height="74" rx="5" fill="${heatBg}" stroke="${m.isFireRated ? "var(--alarm)" : isSel ? "var(--se-green)" : "var(--border-light)"}" stroke-width="${m.isFireRated ? 1.6 : 1.2}"${m.isSpare ? ' stroke-dasharray="4 2"' : ""}/>`;
+      const hdrFill = m.isFireRated ? "var(--alarm-soft)" : m.isPriorityBus ? "var(--gen-soft)" : m.shedId ? "var(--warn-soft)" : "var(--bg-panel-2)";
+      out += `<rect x="${x - bw / 2 + 1}" y="${by + 6}" width="${bw - 2}" height="15" rx="4" fill="${hdrFill}"/>`;
+      const flag = m.isFireRated ? "FR" : m.shedId ? "SHED" : m.defectCode ? m.defectCode : m.isSpare ? "SPR" : "";
+      out += txt(x - bw / 2 + 5, by + 16.5, m.feeder, 'font-size="8" font-weight="700" fill="var(--cyan)"');
+      if (flag) out += txt(x + bw / 2 - 4, by + 16.5, flag, `text-anchor="end" font-size="7.5" font-weight="700" fill="${m.isFireRated ? "var(--alarm)" : "var(--warn)"}"`);
+      out += txt(x, by + 33, clipLbl(m.tag, 10), 'text-anchor="middle" font-size="8.6" font-weight="700" fill="var(--text-main)"');
+      out += txt(x, by + 46, kwStr, `text-anchor="middle" font-size="9.6" font-weight="700" fill="${tagColor}"`);
+      out += txt(x, by + 57, iStr, 'text-anchor="middle" font-size="8" fill="var(--text-muted)"');
+      out += `<rect x="${x - 26}" y="${by + 62}" width="52" height="4" rx="2" fill="var(--led-off)"/>`;
+      if (live && pct !== null) out += `<rect x="${x - 26}" y="${by + 62}" width="${Math.max(2, Math.min(52, pct / 100 * 52)).toFixed(1)}" height="4" rx="2" fill="${col}"/>`;
+      const subTxt = m.ratedKw !== null && m.ratedKw !== undefined ? `${fmt(m.ratedKw, 0)}kW` : "SAT [D]";
+      out += txt(x, by + 74, subTxt, `text-anchor="middle" font-size="7.3" fill="${m.integrity === "D" ? "var(--warn)" : "var(--text-dim)"}"`);
+    }
+    return out + "</g>";
   };
 
-  // Root bar: RMU 22kV + Independent GEN 110 kVA / ATS 4P 250A
-  const g = V.gen, T = V.totals;
-  const rmuHtml = `<div class="tree-roots">
-    <div class="tree-rmu${g.active ? " fault" : ""}">
-      <div>
-        <div style="font-weight:700;font-size:12.5px">⚡ NGUỒN TRUNG THẾ RMU 22kV (6 NGĂN SF6 → 6 MBA = 16,060 kVA)</div>
-        <div class="mono c-dim" style="font-size:10.5px">${g.active ? "MẤT ĐIỆN LƯỚI 22kV — ĐANG CẤP ĐỘC LẬP TỪ GEN 110 kVA" : V.isLive && T.linkedMeters === 0 ? "LIVE Thực địa — 0 giá trị giả • Chờ đấu nối phần cứng" : `Tổng: ${fmt(T.kw, 1)} kW / ${fmt(T.kva, 0)} kVA • Cos φ ${fmt(T.pf, 2)} • ${T.onlineMeters}/71 ĐH Online`}</div>
-      </div>
-      <span class="badge ${g.active ? "b-alarm" : T.onlineMeters > 0 ? "b-ok" : "b-cyan"}">${g.active ? "MẤT LƯỚI" : T.onlineMeters > 0 ? `${fmt(T.loadPct, 1)}% TẢI` : "71 PM READY"}</span>
-    </div>
-    <div class="tree-gen${g.active ? " active" : ""}${ui.sel === "PMS-MSB01-F10" ? " sel" : ""}" data-sel="PMS-MSB01-F10" title="Nhấp kiểm tra GEN 110 kVA / ATS 4P 250A / Bus Ưu tiên 320A">
-      <div>
-        <div style="font-weight:700;font-size:12px;color:var(--se-blue)">⚡ GEN 110 kVA → ATS 4P 250A</div>
-        <div class="mono" style="font-size:10.5px">${g.active ? `GEN RUN • ${fmt(g.kw, 1)} kW (${fmt(g.a, 1)}/158.8A)` : g.linked ? "STANDBY • Bus Ưu tiên 320A" : "Chờ liên kết • Bus 320A (#38)"}</div>
-      </div>
-      <span class="badge ${g.active ? (g.pct >= 75 ? "b-alarm" : "b-gen") : ""}">${g.active ? fmt(g.pct, 1) + "%" : "ATS"}</span>
-    </div>
-  </div>`;
-
-  const trs = V.transformers.filter(tr => ui.treeMsb === "ALL" || tr.msbId === ui.treeMsb);
-  const baysHtml = trs.map(tr => {
+  // Render ONE complete Transformer / MSB Single-Line Bay at (ox, oy)
+  const renderBay = (tr, ox, oy, bw, bh) => {
     const k = tr.msbId, msbId = msbMeterId(k), msbM = METER[msbId], s = V.trStates[tr.id], st = trStatus(V, tr);
     const closed = V.breakers[k], gridLive = !s.genRun && s.online && s.comm && s.kw !== null && s.kw > 0.1;
+    const busCol = st === "genrun" ? "var(--dead)" : stStroke(st, s.pct, gridLive);
+    const trCol = st === "genrun" ? "var(--se-blue)" : stStroke(st, s.pct, gridLive);
     const allBr = V.meters.filter(m => m.type === "MSB_BRANCH" && m.parentMsb === k);
-    const priKids = k === "MSB-01" ? allBr.filter(m => m.id === "PMS-MSB01-F11" || m.id === "PMS-MSB01-F12") : [];
-    const topBr = k === "MSB-01" ? allBr.filter(m => m.id !== "PMS-MSB01-F11" && m.id !== "PMS-MSB01-F12") : allBr;
+    const f1 = allBr.find(m => m.isMdbFeed);
+    const mdb = f1 && f1.targetMdb ? METER[f1.targetMdb] : null;
+    const heavies = mdb ? V.meters.filter(x => (x.type === "HEAVY" || x.type === "TW2_HEAVY") && x.panel === mdb.panel) : [];
+    const meList = allBr.filter(m => !m.isMdbFeed && m.id !== "PMS-MSB01-F10" && m.id !== "PMS-MSB01-F11" && m.id !== "PMS-MSB01-F12");
 
-    // Collect matching branches under search query
-    const branchItems = [];
-    topBr.forEach(br => {
-      if (br.isMdbFeed && br.targetMdb) {
-        const mdb = METER[br.targetMdb];
-        const heavies = mdb ? V.meters.filter(x => (x.type === "HEAVY" || x.type === "TW2_HEAVY") && x.panel === mdb.panel) : [];
-        const matchedHeavies = q ? heavies.filter(matchM) : heavies;
-        const brMatch = matchM(br) || (mdb && matchM(mdb)) || matchedHeavies.length > 0;
-        if (!brMatch) return;
-        const mdbOpen = q ? true : Boolean(ui.treeOpen[mdb?.id]);
-        const mdbTel = mdb ? V.tel[mdb.id] : null;
-        const mdbLive = Boolean(mdbTel && mdbTel.comm && mdbTel.kw > 0.1);
-        let mdbHtml = "";
-        if (mdb) {
-          const heavyHtml = (mdbOpen && matchedHeavies.length > 0)
-            ? `<ul class="t-list ${mdbLive ? "live-bus" : ""}">${matchedHeavies.map(hm => `<li class="t-item">${renderNode(hm)}</li>`).join("")}</ul>`
-            : "";
-          mdbHtml = `<ul class="t-list ${mdbLive ? "live-bus" : ""}"><li class="t-item">
-            ${renderNode(mdb, { expKey: heavies.length ? mdb.id : null, expOpen: mdbOpen, childCount: heavies.length })}
-            ${heavyHtml}
-          </li></ul>`;
-        }
-        branchItems.push(`<li class="t-item">${renderNode(br)}${mdbHtml}</li>`);
-      } else if (br.id === "PMS-MSB01-F10") {
-        const matchedPri = q ? priKids.filter(matchM) : priKids;
-        if (!matchM(br) && matchedPri.length === 0) return;
-        const priOpen = q ? true : Boolean(ui.treeOpen["PRI"]);
-        const priBusCls = V.gen.active ? "gen-bus" : gridLive ? "live-bus" : "";
-        const kidsHtml = (priOpen && matchedPri.length > 0)
-          ? `<ul class="t-list ${priBusCls}">${matchedPri.map(pk => `<li class="t-item">${renderNode(pk)}</li>`).join("")}</ul>` : "";
-        branchItems.push(`<li class="t-item">${renderNode(br, { expKey: "PRI", expOpen: priOpen, childCount: priKids.length })}${kidsHtml}</li>`);
-      } else {
-        if (!matchM(br)) return;
-        branchItems.push(`<li class="t-item">${renderNode(br)}</li>`);
+    // Transformer center X inside bay (tuned per bay width for zero overlap between TR, ACB, M, and PFR120)
+    const tx = k === "MSB-01" ? ox + 595 : k === "MSB-02" ? ox + 390 : k === "MSB-05" ? ox + 390 : ox + 196;
+    const busY = oy + 190;
+    const rmuTapY = oy + 32;
+    const trSel = ui.sel === tr.id, trInPath = !trSel && selPathIds.has(tr.id);
+    const msbSel = ui.sel === msbId, msbInPath = !msbSel && selPathIds.has(msbId);
+    const bayBorder = s.genRun ? "var(--se-blue)" : st === "alarm" ? "var(--alarm)" : st === "warn" ? "var(--warn-fill)" : "var(--border-light)";
+
+    let out = `<g class="sl-bay">`;
+    // Bay Frame + Zone Title Strip
+    out += `<rect x="${ox}" y="${oy}" width="${bw}" height="${bh}" rx="7" fill="var(--bg-panel)" fill-opacity=".46" stroke="${bayBorder}" stroke-width="${st === "alarm" || s.genRun ? 1.8 : 1.1}"/>`;
+    out += `<rect x="${ox + 1}" y="${oy + 1}" width="${bw - 2}" height="22" rx="6" fill="var(--bg-panel-2)"/>`;
+    const bayTitle = bw <= 560
+      ? `${tr.id} / ${k} • ${tr.kva.toLocaleString("en-US")} kVA${tr.kvaAlt ? "*" : ""} • ${tr.acb.replace("ACB ", "")}`
+      : `${tr.id} / ${k} — ${tr.kva.toLocaleString("en-US")} kVA${tr.kvaAlt ? "*" : ""} • ${tr.acb} • CT ${tr.ct} • ${tr.gw}`;
+    out += txt(ox + 10, oy + 15.5, bayTitle, 'font-size="9.6" font-weight="700" fill="var(--text-main)"');
+    const stPill = s.genRun ? `GEN RUN ${fmt(s.pct, 1)}%` : !s.linked ? "CHỜ LIÊN KẾT" : !s.comm ? "COMM LOSS" : gridLive ? `${s.pct.toFixed(1)}% • ${fmt(s.kw, 0)} kW • PF ${fmt(s.pf, 2)}` : "OFF / CẮT";
+    out += txt(ox + bw - 10, oy + 15.5, stPill, `text-anchor="end" font-size="9.4" font-weight="700" fill="${trCol}"`);
+
+    // 22kV incoming stub + SF6 LBS switch
+    const mvCol = V.gen.active ? "var(--alarm)" : "var(--cyan)";
+    out += wire(`M${ox} ${rmuTapY}H${tx}V${oy + 45}`, mvCol, !V.gen.active && gridLive, s.pct, tr.id, 2.2);
+    out += `<circle cx="${tx}" cy="${oy + 45}" r="2.2" fill="${mvCol}"/><circle cx="${tx}" cy="${oy + 59}" r="2.2" fill="${mvCol}"/>`;
+    out += `<line x1="${tx}" y1="${oy + 59}" x2="${V.gen.active ? tx - 8 : tx}" y2="${V.gen.active ? oy + 48 : oy + 45}" stroke="${mvCol}" stroke-width="2"/>`;
+    out += txt(tx + 9, oy + 55, "SF6 22kV", 'font-size="7.8" fill="var(--text-dim)"');
+    out += wire(`M${tx} ${oy + 59}V${oy + 70}`, mvCol, !V.gen.active && gridLive, s.pct, tr.id, 2.2);
+
+    // IEC 60617 Two-Winding Transformer TR.x (clickable)
+    const trMatched = Boolean(q && `${tr.id} ${tr.msbId} ${tr.name}`.toLowerCase().includes(q));
+    out += `<g class="sl-node${trSel ? " sel" : trInPath ? " in-path" : ""}${trMatched ? " match" : ""}" data-sel="${tr.id}">
+      <rect class="sl-box" x="${tx - 155}" y="${oy + 64}" width="180" height="46" rx="5" fill="var(--box)" stroke="${trSel ? "var(--se-green)" : "var(--border-light)"}" stroke-width="1.2"/>
+      <circle cx="${tx}" cy="${oy + 81}" r="12" fill="var(--box)" stroke="${mvCol}" stroke-width="2"/>
+      <circle cx="${tx}" cy="${oy + 96}" r="12" fill="var(--box)" stroke="${gridLive ? busCol : "var(--dead)"}" stroke-width="2"/>
+      ${txt(tx, oy + 83.5, "Δ", 'text-anchor="middle" font-size="8" fill="var(--text-muted)"')}
+      ${txt(tx, oy + 100, "Y", 'text-anchor="middle" font-size="8" fill="var(--text-muted)"')}
+      ${txt(tx - 147, oy + 79, `${tr.id} [${tr.integrity}]`, 'font-size="10.5" font-weight="700"')}
+      ${txt(tx - 147, oy + 92, `${tr.kva.toLocaleString("en-US")} kVA • ${tr.inA}A`, 'font-size="8.5" fill="var(--text-muted)"')}
+      ${txt(tx - 147, oy + 104, s.genRun ? "GEN RUN" : s.pct !== null ? `Tải ${s.pct.toFixed(1)}% • ${fmt(s.kw, 0)} kW` : "Chờ liên kết", `font-size="8.8" font-weight="700" fill="${trCol}"`)}
+    </g>`;
+
+    // Secondary riser -> Draw-out ACB -> MSB Main Meter M -> 0.4kV Bus
+    out += wire(`M${tx} ${oy + 108}V${oy + 122}`, gridLive ? busCol : "var(--dead)", gridLive, s.pct, msbId, 2.6);
+    out += drawAcb(tx, oy + 144, tr, closed);
+    out += wire(`M${tx} ${oy + 166}V${busY}`, gridLive ? busCol : "var(--dead)", gridLive, s.pct, msbId, 3);
+
+    // MSB Main Meter circle M (right of ACB)
+    const mx = tx + 76, my = oy + 144;
+    const msbMatched = Boolean(q && matchM(msbM)), msbDim = Boolean(q && !msbMatched);
+    out += `<line x1="${tx}" y1="${my + 26}" x2="${mx}" y2="${my + 26}" stroke="${busCol}" stroke-width="1.3" stroke-dasharray="3 2"/>`;
+    out += `<circle cx="${tx}" cy="${my + 26}" r="4" fill="var(--svg-bg)" stroke="${busCol}" stroke-width="1.5"/>`;
+    out += `<g class="sl-node${msbSel ? " sel" : msbInPath ? " in-path" : ""}${msbMatched ? " match" : ""}${msbDim ? " dim" : ""}" data-sel="${msbId}">
+      <rect class="sl-box" x="${mx}" y="${my - 14}" width="88" height="44" rx="5" fill="var(--box)" stroke="${msbSel ? "var(--se-green)" : "var(--border-light)"}" stroke-width="1.2"/>
+      <circle cx="${mx + 14}" cy="${my + 8}" r="10" fill="var(--bg-panel-2)" stroke="${trCol}" stroke-width="1.7"/>
+      ${txt(mx + 14, my + 11.5, "M", `text-anchor="middle" font-size="9.5" font-weight="700" fill="${trCol}"`)}
+      ${txt(mx + 29, my - 1, k, 'font-size="9.2" font-weight="700"')}
+      ${txt(mx + 29, my + 11, s.genRun ? "GEN RUN" : s.kw !== null ? fmt(s.kw, 0) + " kW" : "CHỜ", `font-size="9" font-weight="700" fill="${trCol}"`)}
+      ${txt(mx + 29, my + 22, s.pf !== null ? `PF ${s.pf.toFixed(2)}` : `CT ${tr.ct.split(" ")[0]}`, 'font-size="8" fill="var(--text-muted)"')}
+    </g>`;
+
+    // PFR120 Capacitor Bank on MSB Bus (right of M)
+    const pfrX = Math.min(ox + bw - 96, mx + 138);
+    out += drawPfr(pfrX, busY, tr, s, gridLive);
+
+    // ===== BAY-SPECIFIC BUSBAR & FEEDERS =====
+    if (k === "MSB-01") {
+      // Main MSB-01 0.4kV Busbar (Grid-fed side: x = ox+212 .. ox+1326)
+      const busX1 = ox + 212, busX2 = ox + 1326;
+      out += `<line data-up="${msbId}" x1="${busX1}" y1="${busY}" x2="${busX2}" y2="${busY}" stroke="${busCol}" stroke-width="6" stroke-linecap="round"/>`;
+      out += txt(busX2 - 4, busY - 6, "THANH CÁI CHÍNH MSB-01 • 0.4kV • 6300A", 'text-anchor="end" font-size="8.5" font-weight="700" fill="var(--text-muted)"');
+
+      // LEFT WING: Independent GEN 110 kVA -> ATS 4P 250A -> Priority Bus 320A (#38) -> F-11 DB-ELV & F-12 DB-FCC [FR]
+      const g = V.gen, priLive = g.active || gridLive;
+      const priCol = g.active ? (g.pct >= 75 ? "var(--alarm)" : "var(--se-blue)") : (gridLive ? "var(--se-green)" : "var(--dead)");
+      const f10 = METER["PMS-MSB01-F10"], f11 = METER["PMS-MSB01-F11"], f12 = METER["PMS-MSB01-F12"];
+      const px = ox + 10, py = oy + 114;
+      out += `<rect x="${px}" y="${py}" width="186" height="304" rx="6" fill="${g.active ? "var(--gen-soft)" : "var(--bg-base)"}" fill-opacity=".65" stroke="var(--se-blue)" stroke-width="${g.active ? 2 : 1.2}" stroke-dasharray="5 3"/>`;
+      out += txt(px + 7, py + 14, "BUS ƯU TIÊN 320A • #38", 'font-size="8.2" font-weight="700" fill="var(--se-blue)"');
+      // Grid feed from MSB-01 bus left into ATS
+      const ax = px + 118, ay = py + 52;
+      out += wire(`M${busX1} ${busY}H${px + 166}V${ay}H${ax + 16}`, gridLive ? "var(--se-green)" : "var(--dead)", gridLive, s.pct, msbId, 2.2);
+      // GEN 110 kVA IEC Generator circle G 3~
+      const gx = px + 40, gy = py + 52;
+      out += `<g class="sl-node${ui.sel === "PMS-MSB01-F10" ? " sel" : ""}" data-sel="PMS-MSB01-F10">
+        <circle class="sl-box" cx="${gx}" cy="${gy}" r="18" fill="var(--box)" stroke="${g.active ? priCol : "var(--border-light)"}" stroke-width="${g.active ? 2.4 : 1.6}"/>
+        ${txt(gx, gy + 3, "G", `text-anchor="middle" font-size="13" font-weight="700" fill="${g.active ? priCol : "var(--text-main)"}"`)}
+        ${txt(gx, gy + 12, "3~", 'text-anchor="middle" font-size="7" fill="var(--text-dim)"')}
+        ${txt(gx, gy + 29, "GEN 110kVA", 'text-anchor="middle" font-size="8" font-weight="700" fill="var(--se-blue)"')}
+        ${txt(gx, gy + 39, g.active ? `RUN ${fmt(g.pct, 0)}%` : "158.8A", `text-anchor="middle" font-size="7.8" fill="${g.active ? priCol : "var(--text-dim)"}"`)}
+      </g>`;
+      out += wire(`M${gx + 18} ${gy}H${ax - 16}`, g.active ? priCol : "var(--dead)", g.active, g.pct, "PMS-MSB01-F10", 2.4);
+      // ATS 4P 250A dual-source transfer switch
+      out += `<g class="sl-node" data-sel="PMS-MSB01-F10">
+        <rect class="sl-box" x="${ax - 16}" y="${ay - 16}" width="32" height="32" rx="4" fill="var(--box)" stroke="${priCol}" stroke-width="1.5"/>
+        <circle cx="${ax - 10}" cy="${ay}" r="2.2" fill="var(--se-blue)"/><circle cx="${ax + 10}" cy="${ay}" r="2.2" fill="var(--ok)"/><circle cx="${ax}" cy="${ay + 10}" r="2.2" fill="var(--text-main)"/>
+        <line x1="${ax}" y1="${ay + 10}" x2="${g.active ? ax - 10 : ax + 10}" y2="${ay}" stroke="${priCol}" stroke-width="2.4" stroke-linecap="round"/>
+        ${txt(ax, ay - 20, `ATS: ${g.active ? "GEN" : "LƯỚI"}`, `text-anchor="middle" font-size="8.2" font-weight="700" fill="${priCol}"`)}
+      </g>`;
+      // Vertical drop from ATS -> F-10 ATS-GEN110 meter -> Bus Ưu tiên 320A
+      out += wire(`M${ax} ${ay + 16}V${py + 150}`, priCol, priLive, g.active ? g.pct : s.pct, "PMS-MSB01-F10", 2.6);
+      const t10 = V.tel[f10.id];
+      const f10Sel = ui.sel === f10.id, f10In = !f10Sel && selPathIds.has(f10.id), f10Match = Boolean(q && matchM(f10));
+      out += `<g class="sl-node${f10Sel ? " sel" : f10In ? " in-path" : ""}${f10Match ? " match" : ""}" data-sel="${f10.id}">
+        <rect class="sl-box" x="${px + 54}" y="${py + 96}" width="118" height="38" rx="5" fill="var(--box)" stroke="${priCol}" stroke-width="1.5"/>
+        ${txt(px + 113, py + 109, "F-10 • ATS-GEN110", 'text-anchor="middle" font-size="8.5" font-weight="700" fill="var(--se-blue)"')}
+        ${txt(px + 113, py + 121, !t10 || !t10.linked ? "CHỜ LIÊN KẾT" : `${fmt(t10.kw, 1)} kW • ${fmt(t10.iavg, 0)}A`, `text-anchor="middle" font-size="8.8" font-weight="700" fill="${priCol}"`)}
+        ${txt(px + 113, py + 131, "250/5A • Bus 320A", 'text-anchor="middle" font-size="7.4" fill="var(--text-dim)"')}
+      </g>`;
+      // Priority Bus 320A horizontal bar + F-11 DB-ELV & F-12 DB-FCC [FR]
+      const priBusY = py + 154;
+      out += `<line data-up="PMS-MSB01-F10" x1="${px + 12}" y1="${priBusY}" x2="${px + 174}" y2="${priBusY}" stroke="${priCol}" stroke-width="5" stroke-linecap="round"/>`;
+      out += drawFeeder(px + 50, priBusY, f11, priLive, false, g.active);
+      out += drawFeeder(px + 136, priBusY, f12, priLive, false, g.active);
+
+      // CENTER WING: F-1 -> MDB3 -> 5 Pellet Mills (PM1117..PM1517)
+      const f1x = ox + 384;
+      out += drawMdbSubtree(f1x, busY, f1, mdb, heavies, gridLive, ox + 244, 70);
+
+      // RIGHT WING: 10 M&E Feeders along MSB-01 bus
+      meList.forEach((m, idx) => { out += drawFeeder(ox + 610 + idx * 75, busY, m, gridLive, false); });
+    } else if (k === "MSB-02") {
+      out += `<line data-up="${msbId}" x1="${ox + 16}" y1="${busY}" x2="${ox + bw - 16}" y2="${busY}" stroke="${busCol}" stroke-width="6" stroke-linecap="round"/>`;
+      out += drawMdbSubtree(ox + 334, busY, f1, mdb, heavies, gridLive, ox + 46, 72);
+      if (meList[0]) out += drawFeeder(ox + 736, busY, meList[0], gridLive, false);
+    } else if (k === "MSB-03" || k === "MSB-04") {
+      out += `<line data-up="${msbId}" x1="${ox + 16}" y1="${busY}" x2="${ox + bw - 16}" y2="${busY}" stroke="${busCol}" stroke-width="6" stroke-linecap="round"/>`;
+      out += drawMdbSubtree(ox + 190, busY, f1, mdb, heavies, gridLive, ox + 46, 72);
+      if (meList[0]) out += drawFeeder(ox + 458, busY, meList[0], gridLive, false);
+    } else if (k === "MSB-05") {
+      out += `<line data-up="${msbId}" x1="${ox + 16}" y1="${busY}" x2="${ox + bw - 16}" y2="${busY}" stroke="${busCol}" stroke-width="6" stroke-linecap="round"/>`;
+      // F-1 -> MDB1 (Silo CN11)
+      const f1x = ox + 64;
+      const f1t = V.tel[f1.id], f1Live = Boolean(gridLive && V.branchOn[f1.id] !== false && f1t && f1t.comm && f1t.kw > 0.1);
+      const f1Col = stStroke(meterStatus(V, f1), meterLoadPct(V, f1), f1Live);
+      out += `<circle cx="${f1x}" cy="${busY}" r="3" fill="${f1Col}"/>`;
+      out += wire(`M${f1x} ${busY}V${busY + 120}`, f1Col, f1Live, meterLoadPct(V, f1), f1.id, 2.4);
+      const f1Sel = ui.sel === f1.id, f1In = !f1Sel && selPathIds.has(f1.id), f1Match = Boolean(q && matchM(f1));
+      out += `<g class="sl-node${f1Sel ? " sel" : f1In ? " in-path" : ""}${f1Match ? " match" : ""}" data-sel="${f1.id}">
+        <rect class="sl-box" x="${f1x - 42}" y="${busY + 26}" width="84" height="36" rx="5" fill="var(--box)" stroke="${f1Col}" stroke-width="1.3"/>
+        ${txt(f1x, busY + 39, "F-1 • MSB05-F1", 'text-anchor="middle" font-size="8.2" font-weight="700" fill="var(--cyan)"')}
+        ${txt(f1x, busY + 52, f1t && f1t.linked ? (f1t.comm ? fmt(f1t.kw, 0) + " kW" : "LOSS") : "CHỜ", `text-anchor="middle" font-size="9.2" font-weight="700" fill="${f1Col}"`)}
+      </g>`;
+      if (mdb) {
+        const mt = V.tel[mdb.id], mLive = Boolean(f1Live && mt && mt.comm && mt.kw > 0.1);
+        const mCol = stStroke(meterStatus(V, mdb), meterLoadPct(V, mdb), mLive);
+        const mSel = ui.sel === mdb.id, mIn = !mSel && selPathIds.has(mdb.id), mMatch = Boolean(q && matchM(mdb));
+        out += `<g class="sl-node${mSel ? " sel" : mIn ? " in-path" : ""}${mMatch ? " match" : ""}" data-sel="${mdb.id}">
+          <rect class="sl-box" x="${f1x - 46}" y="${busY + 96}" width="92" height="86" rx="6" fill="var(--bg-panel-2)" stroke="${mCol}" stroke-width="1.8"/>
+          <rect x="${f1x - 46}" y="${busY + 96}" width="92" height="18" rx="5" fill="${mLive ? "var(--accent-soft)" : "var(--box)"}"/>
+          ${txt(f1x, busY + 109, "MDB1 (Silo CN11)", 'text-anchor="middle" font-size="8.6" font-weight="700" fill="var(--cyan)"')}
+          ${txt(f1x, busY + 128, mt && mt.linked ? (mt.comm ? fmt(mt.kw, 1) + " kW" : "COMM LOSS") : "CHỜ", `text-anchor="middle" font-size="10.5" font-weight="700" fill="${mCol}"`)}
+          ${txt(f1x, busY + 142, mt && mt.iavg !== null ? `${fmt(mt.iavg, 0)} A • PF ${fmt(mt.pf, 2)}` : "ACB 2500A", 'text-anchor="middle" font-size="8.2" fill="var(--text-muted)"')}
+          ${txt(f1x, busY + 156, "1,685.6 kW • 138 lộ", 'text-anchor="middle" font-size="7.6" fill="var(--text-dim)"')}
+          ${txt(f1x, busY + 171, "PM2230 • CT 2500/5", 'text-anchor="middle" font-size="7.4" fill="var(--text-dim)"')}
+        </g>`;
       }
-    });
+      meList.forEach((m, idx) => { out += drawFeeder(ox + 156 + idx * 74, busY, m, gridLive, false); });
+    } else if (k === "MSB-06") {
+      out += `<line data-up="${msbId}" x1="${ox + 18}" y1="${busY}" x2="${ox + bw - 18}" y2="${busY}" stroke="${busCol}" stroke-width="6" stroke-linecap="round"/>`;
+      meList.forEach((m, idx) => { out += drawFeeder(ox + 64 + idx * 82, busY, m, gridLive, false); });
+    }
+    return out + "</g>";
+  };
 
-    const bayMatchSelf = !q || matchM(msbM) || `${tr.id} ${tr.name} ${tr.mdbName}`.toLowerCase().includes(q);
-    if (q && !bayMatchSelf && branchItems.length === 0) return "";
+  // Sub-helper: F-1 -> MDB Main -> Horizontal MDB Bus -> N Heavy Motors (PM2230)
+  const drawMdbSubtree = (f1x, busY, f1, mdb, heavies, gridLive, firstMotorX, pitch) => {
+    if (!f1 || !mdb) return "";
+    const f1t = V.tel[f1.id], f1Open = V.branchOn[f1.id] === false;
+    const f1Live = Boolean(gridLive && !f1Open && f1t && f1t.comm && f1t.kw > 0.1);
+    const f1Col = stStroke(meterStatus(V, f1), meterLoadPct(V, f1), f1Live);
+    const mt = V.tel[mdb.id], mLive = Boolean(f1Live && mt && mt.comm && mt.kw > 0.1);
+    const mCol = stStroke(meterStatus(V, mdb), meterLoadPct(V, mdb), mLive);
+    const mdbBusY = busY + 128;
+    const leftX = firstMotorX - 24, rightX = firstMotorX + (heavies.length - 1) * pitch + 24;
 
-    const bayOpen = q ? true : Boolean(ui.treeOpen[k]);
-    const inPath = pathIds.has(tr.id) || pathIds.has(msbId);
-    const baySel = ui.sel === tr.id || ui.sel === msbId;
-    const acbCls = closed === true ? "" : closed === false ? " open" : " unk";
-    const acbTxt = closed === true ? "ACB ĐÓNG" : closed === false ? "ACB CẮT" : "ACB —";
-    const listBusCls = s.genRun ? "gen-bus" : s.pct >= 90 && gridLive ? "alarm-bus" : gridLive ? "live-bus" : "";
-    const trStatTxt = s.genRun ? `GEN RUN ${fmt(s.pct, 1)}%`
-      : !s.linked ? "CHỜ LIÊN KẾT"
-      : !s.comm ? "COMM LOSS"
-      : gridLive ? `${s.pct.toFixed(1)}% • ${fmt(s.kw, 0)} kW • PF ${fmt(s.pf, 2)}`
-      : "OFF / CẮT";
+    const f1Sel = ui.sel === f1.id, f1In = !f1Sel && selPathIds.has(f1.id), f1Match = Boolean(q && matchM(f1));
+    const mSel = ui.sel === mdb.id, mIn = !mSel && selPathIds.has(mdb.id), mMatch = Boolean(q && matchM(mdb));
 
-    return `<div class="t-bay ${st}${inPath ? " in-path" : ""}">
-      <div class="t-bay-hd${baySel ? " sel" : ""}" data-sel="${tr.id}">
-        <div class="row" style="gap:6px;min-width:0">
-          <button class="t-exp" data-texp="${k}" title="${bayOpen ? "Thu gọn nhánh tủ" : "Mở danh sách nhánh"}">${bayOpen ? "▾" : "▸"}</button>
-          <div style="min-width:0">
-            <div style="font-weight:700;font-size:12.5px;display:flex;align-items:center;gap:5px;flex-wrap:wrap">
-              <span>${tr.id} → ${k}</span>
-              <span class="mono c-dim" style="font-size:10.5px">${tr.kva.toLocaleString("en-US")} kVA${tr.kvaAlt ? "*" : ""}</span>
-              ${integrityBadge(tr.integrity)}
-            </div>
-            <div class="mono" style="font-size:10.5px;color:${s.genRun ? "var(--se-blue)" : gridLive ? hex(s.pct) : "var(--text-muted)"}">${trStatTxt}</div>
-          </div>
-        </div>
-        <div class="row" style="gap:5px">
-          <button class="t-acb${acbCls}" data-acb="${k}" title="Thao tác SBO 2 bước ACB ${k}">${acbTxt}</button>
-          <button class="btn sm t-det-btn" data-detail="${msbId}" title="Chi tiết tủ tổng ${k}">🔎</button>
-        </div>
-      </div>
-      ${bayOpen ? `<div class="t-body">
-        <div class="t-sum${ui.sel === msbId ? " sel" : ""}" data-sel="${msbId}" title="Nhấp kiểm tra đồng hồ Tổng ${k}">
-          <span>📊 Tổng ${k} (${esc(tr.acb)} • CT ${esc(tr.ct)})</span>
-          <span>PFR120: ${s.stepsOn !== null ? s.stepsOn : "—"}/${tr.stepsTotal}c (${s.kvarOn !== null ? fmt(s.kvarOn) : "—"}/${fmt(tr.kvarMax)} kVAr)</span>
-        </div>
-        <ul class="t-list ${listBusCls}">${branchItems.join("") || '<li class="note" style="padding:4px">Không có lộ nhánh phù hợp từ khóa.</li>'}</ul>
-      </div>` : ""}
-    </div>`;
-  }).filter(Boolean).join("");
+    let out = `<circle cx="${f1x}" cy="${busY}" r="3.2" fill="${f1Col}"/>`;
+    out += wire(`M${f1x} ${busY}V${busY + 70}`, f1Col, f1Live, meterLoadPct(V, f1), f1.id, 2.6);
+    out += wire(`M${f1x} ${busY + 70}V${mdbBusY}`, mCol, mLive, meterLoadPct(V, mdb), mdb.id, 2.8);
 
-  const html = rmuHtml + `<div class="tree-grid${trs.length === 1 ? " single" : ""}">${baysHtml || '<div class="note">Không tìm thấy tải nào khớp với từ khóa tìm kiếm.</div>'}</div>`;
-  if (box._h !== html) {
+    // F-1 Branch Metering Pill
+    out += `<g class="sl-node${f1Sel ? " sel" : f1In ? " in-path" : ""}${f1Match ? " match" : ""}" data-sel="${f1.id}">
+      <rect class="sl-box" x="${f1x - 58}" y="${busY + 16}" width="116" height="32" rx="5" fill="var(--box)" stroke="${f1Col}" stroke-width="1.3"/>
+      ${txt(f1x, busY + 29, `${f1.feeder} • ${f1.tag}`, 'text-anchor="middle" font-size="8.4" font-weight="700" fill="var(--cyan)"')}
+      ${txt(f1x, busY + 42, f1Open ? "CẮT" : f1t && f1t.linked ? (f1t.comm ? `${fmt(f1t.kw, 0)} kW • ${fmt(f1t.iavg, 0)}A` : "LOSS") : "CHỜ LIÊN KẾT", `text-anchor="middle" font-size="8.4" font-weight="700" fill="${f1Col}"`)}
+    </g>`;
+
+    // MDB Main Switchboard Node
+    out += `<g class="sl-node${mSel ? " sel" : mIn ? " in-path" : ""}${mMatch ? " match" : ""}" data-sel="${mdb.id}">
+      <rect class="sl-box" x="${f1x - 74}" y="${busY + 64}" width="148" height="44" rx="6" fill="var(--bg-panel-2)" stroke="${mCol}" stroke-width="1.8"/>
+      ${txt(f1x, busY + 78, `${mdb.tag} [${mdb.integrity}] • PM2230`, 'text-anchor="middle" font-size="9.2" font-weight="700" fill="var(--text-main)"')}
+      ${txt(f1x, busY + 92, mt && mt.linked ? (mt.comm ? `${fmt(mt.kw, 0)} kW • ${fmt(mt.iavg, 0)}A • PF ${fmt(mt.pf, 2)}` : "COMM LOSS") : `Đặt ${fmt(mdb.ratedKw, 1)} kW • CHỜ`, `text-anchor="middle" font-size="8.5" font-weight="700" fill="${mCol}"`)}
+      ${txt(f1x, busY + 103, `CT ${mdb.ct} • ${heavies.length} động cơ tải nặng`, 'text-anchor="middle" font-size="7.5" fill="var(--text-dim)"')}
+    </g>`;
+
+    // MDB Horizontal 0.4kV Busbar
+    out += `<line data-up="${mdb.id}" x1="${leftX}" y1="${mdbBusY}" x2="${rightX}" y2="${mdbBusY}" stroke="${mCol}" stroke-width="5" stroke-linecap="round"/>`;
+    heavies.forEach((hm, idx) => { out += drawFeeder(firstMotorX + idx * pitch, mdbBusY, hm, mLive, true); });
+    return out;
+  };
+
+  // Assemble full CAD sheet (ALL 6 bays across 4 organized CAD zones OR 1 focused full-size bay)
+  let W = 1400, H = 1945, bodySvg = "";
+  const mvMainCol = V.gen.active ? "var(--alarm)" : "var(--cyan)";
+  const T = V.totals, g = V.gen;
+
+  if (ui.treeMsb === "ALL") {
+    // Top 22kV RMU Medium Voltage Header Bar + Left 22kV Vertical Trunk
+    bodySvg += `<rect x="16" y="10" width="1368" height="30" rx="5" fill="var(--box)" stroke="${mvMainCol}" stroke-width="2"/>`;
+    bodySvg += txt(28, 29, `RMU 22kV TRUNG THẾ (6 NGĂN SF6 → 6 MBA = 16,060 kVA) — ${g.active ? "MẤT ĐIỆN LƯỚI — GEN 110 kVA ĐANG CẤP BUS ƯU TIÊN 320A" : V.isLive && T.linkedMeters === 0 ? "LIVE THỰC ĐỊA — 0 GIÁ TRỊ GIẢ • SẴN SÀNG 71 ĐỒNG HỒ / 90 NÚT MODBUS" : `TỔNG LƯỚI: ${fmt(T.kw, 1)} kW / ${fmt(T.kva, 0)} kVA (${fmt(T.loadPct, 1)}%) • COS φ ${fmt(T.pf, 2)} • ${T.onlineMeters}/71 ĐH ONLINE`}`, `font-size="10.5" font-weight="700" fill="${g.active ? "var(--alarm)" : "var(--text-main)"}"`);
+    // Left 22kV vertical spine connecting all 4 CAD rows
+    bodySvg += `<path d="M26 40V1584M26 84H44M26 584H44M26 1084H44M26 1584H44" fill="none" stroke="${mvMainCol}" stroke-width="3.2"/>`;
+    bodySvg += `<path d="M846 584H864M564 1084H582" fill="none" stroke="${mvMainCol}" stroke-width="2.4" stroke-dasharray="5 3"/>`;
+
+    const byId = id => V.transformers.find(t => t.msbId === id);
+    bodySvg += renderBay(byId("MSB-01"), 44, 52, 1340, 482);
+    bodySvg += renderBay(byId("MSB-02"), 44, 552, 802, 482);
+    bodySvg += renderBay(byId("MSB-03"), 864, 552, 520, 482);
+    bodySvg += renderBay(byId("MSB-04"), 44, 1052, 520, 482);
+    bodySvg += renderBay(byId("MSB-05"), 582, 1052, 802, 482);
+    bodySvg += renderBay(byId("MSB-06"), 44, 1552, 540, 372);
+
+    // CAD Title Block + IEC 60617 Legend + SLD Defect Summary (Row 4 Right)
+    const lx = 602, ly = 1552, lw = 782, lh = 372;
+    bodySvg += `<g>
+      <rect x="${lx}" y="${ly}" width="${lw}" height="${lh}" rx="7" fill="var(--box)" stroke="var(--border-light)" stroke-width="1.3"/>
+      <rect x="${lx + 1}" y="${ly + 1}" width="${lw - 2}" height="26" rx="6" fill="var(--se-green-dark)"/>
+      ${txt(lx + 14, ly + 18, "BẢN VẼ ĐƠN TUYẾN ĐIỆN (IEC 60617) — NHÀ MÁY THỨC ĂN CHĂN NUÔI TFG VIETNAM • ECOSTRUXURE™ PMS", 'font-size="10.2" font-weight="700" fill="#ffffff"')}
+      ${txt(lx + 16, ly + 48, "1. KÝ HIỆU CHUẨN IEC 60617 TRÊN SƠ ĐỒ:", 'font-size="10" font-weight="700" fill="var(--cyan)"')}
+      ${txt(lx + 16, ly + 68, "• Δ/Y (2 vòng tròn): Máy biến áp 22/0.4 kV  |  <<×>> ACB: Máy cắt kéo rút (Click SBO 2 bước)", 'font-size="9.6"')}
+      ${txt(lx + 16, ly + 86, "• Vòng tròn [M]: Đồng hồ tổng MSB / PM2230  |  M 3~: Động cơ tải nặng 3 pha gắn PM2230", 'font-size="9.6"')}
+      ${txt(lx + 16, ly + 104, "• Cuộn kháng + Tụ (PFR120): Dàn tụ bù lọc sóng hài 7% (7,410 kVAr = đúng 74 cấp: 16/13/12/13/12/8)", 'font-size="9.6"')}
+      ${txt(lx + 16, ly + 122, "• Vòng tròn [G] 3~ + ATS: Máy phát 110 kVA (158.8A) cấp độc lập Bus Ưu tiên 320A (DB-ELV, DB-FCC)", 'font-size="9.6"')}
+      ${txt(lx + 16, ly + 140, "• Viền đỏ [FR]: Cáp chống cháy PCCC (khóa cảnh báo cắt)  |  [SHED]: Lộ sa thải cứu hộ TR-5", 'font-size="9.6"')}
+      <line x1="${lx + 14}" y1="${ly + 156}" x2="${lx + lw - 14}" y2="${ly + 156}" stroke="var(--border)"/>
+      ${txt(lx + 16, ly + 176, "2. TỔNG HỢP CÔNG SUẤT & ĐIỂM NÓNG / LỖI SLD CẦN CHỐT SAT:", 'font-size="10" font-weight="700" fill="var(--warn)"')}
+      ${txt(lx + 16, ly + 196, "• Tổng đặt: 14,831.4 kW (13,251.9 kW Công nghệ + 1,579.5 kW M&E) • 6 MBA = 16,060 kVA + GEN 110 kVA", 'font-size="9.5"')}
+      ${txt(lx + 16, ly + 214, "• Hệ thống đo lường: 71 Đồng hồ (6 MSB + 36 Nhánh + 5 MDB + 24 PM2230) + 19 ĐK/BV = 90 Nút Modbus / 5 GW", 'font-size="9.5"')}
+      ${txt(lx + 16, ly + 232, "• ĐIỂM NÓNG TR-5 (2,000 kVA): 2,330.1 kW đặt → 109.6% @PF 0.85 / 98.1% @PF 0.95 (Sa thải 4 lộ + bù 80 kVAr/cấp)", 'font-size="9.5" fill="var(--alarm)"')}
+      ${txt(lx + 16, ly + 250, "• Lỗi #37 (MSB-01): F-2/3/5 (DB-AC-NL/TP/PT) cáp FR vẽ nhầm cắt cháy ST/FA; F-8 sửa khung 150AF → 250AF/160AT", 'font-size="9.5" fill="var(--warn)"')}
+      ${txt(lx + 16, ly + 268, "• Lưu ý #38 (MSB-01): Giới hạn GEN 110 kVA (158.8A) trên Bus Ưu tiên 320A — khóa liên động <75% (82.5 kVA)", 'font-size="9.5" fill="var(--se-blue)"')}
+      ${txt(lx + 16, ly + 286, "• Mâu thuẫn SAT [D]: TR.2/TR.4 (3,500 vs 3,000 kVA), PM1117/1217 (350 vs 450 kW), CT MDB3 (Cl 0.5 vs 1.0), EH205/206", 'font-size="9.5" fill="var(--text-muted)"')}
+      <line x1="${lx + 14}" y1="${ly + 304}" x2="${lx + lw - 14}" y2="${ly + 304}" stroke="var(--border)"/>
+      ${txt(lx + 16, ly + 324, "MẸO VẬN HÀNH NHANH:", 'font-size="9.5" font-weight="700" fill="var(--se-green)"')}
+      ${txt(lx + 16, ly + 342, "• Rê chuột vào bất kỳ nhánh tải nào để xem thẻ thông số chi tiết & tô sáng tuyến cấp điện thượng nguồn.", 'font-size="9.5" fill="var(--text-muted)"')}
+      ${txt(lx + 16, ly + 358, "• Click chọn tủ/tải để ghim bảng Kiểm tra bên phải • Nhấn đúp mở Phổ Sóng hài H1–H13, Vector 3 pha & Modbus Hex.", 'font-size="9.5" fill="var(--text-muted)"')}
+    </g>`;
+  } else {
+    const tr = V.transformers.find(t => t.msbId === ui.treeMsb) || V.transformers[0];
+    const dims = { "MSB-01": [1376, 540], "MSB-02": [840, 540], "MSB-03": [560, 540], "MSB-04": [560, 540], "MSB-05": [840, 440], "MSB-06": [580, 420] };
+    [W, H] = dims[tr.msbId] || [900, 520];
+    bodySvg += `<rect x="16" y="10" width="${W - 32}" height="26" rx="5" fill="var(--box)" stroke="${mvMainCol}" stroke-width="1.8"/>`;
+    bodySvg += txt(26, 27, `RMU 22kV NGĂN ${tr.id} → ${tr.msbId} (${tr.kva.toLocaleString("en-US")} kVA) — RÊ CHUỘT VÀO TỪNG NHÁNH ĐỂ XEM CHI TIẾT`, 'font-size="9.8" font-weight="700"');
+    bodySvg += `<path d="M24 36V76H18" fill="none" stroke="${mvMainCol}" stroke-width="2.4"/>`;
+    bodySvg += renderBay(tr, 18, 44, W - 36, H - 56);
+  }
+
+  sldCadMeta.w = W;
+  sldCadMeta.h = H;
+  const svgHtml = `<svg id="sldBranchSvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sơ đồ đơn tuyến chi tiết 71 đồng hồ TFG Vietnam">
+    <defs><pattern id="cadGrid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M 24 0 L 0 0 0 24" fill="none" stroke="var(--grid)" stroke-width="0.6" opacity="0.55"/></pattern></defs>
+    <rect width="${W}" height="${H}" fill="url(#cadGrid)"/>
+    ${bodySvg}
+  </svg>`;
+
+  if (box._h !== svgHtml) {
     const stTop = box.scrollTop, stLeft = box.scrollLeft;
-    box._h = html;
-    box.innerHTML = html;
+    box._h = svgHtml;
+    box.innerHTML = svgHtml;
+    applyBranchSldZoom();
     box.scrollTop = stTop;
     box.scrollLeft = stLeft;
+  } else {
+    applyBranchSldZoom();
+  }
+  if (ui.hoverId) {
+    applyBranchHoverVisuals(V);
+    renderSldHoverTip(V);
   }
 }
 
@@ -3409,11 +3839,13 @@ function patchAll() {
 
 function goTab(tab) {
   ui.tab = PATCHERS[tab] ? tab : "ovw";
+  if (ui.tab !== "sld") hideSldHoverTip();
   document.querySelectorAll(".tab-btn").forEach(x => x.classList.toggle("active", x.dataset.tab === ui.tab));
   document.querySelectorAll(".tab-pane").forEach(x => x.classList.toggle("active", x.id === "tab-" + ui.tab));
   if (ui.tab === "net") selectGw(ui.gw);
   if (ui.tab === "sld" && ui.sldMode === "3d") { ensure3dLoop(); requestAnimationFrame(drawSLD3D); }
   patchAll();
+  if (ui.tab === "sld" && ui.sldMode === "tree") requestAnimationFrame(applyBranchSldZoom);
 }
 
 let audio = null;
@@ -3508,9 +3940,9 @@ function mountUI() {
     }
     setText(e.target, ui.siren ? "🔊 Còi P1: Bật" : "🔇 Còi P1: Tắt"); e.target.classList.toggle("on", ui.siren);
   });
-  $("zIn").addEventListener("click", () => { if (ui.sldMode === "3d") { cam3d.dist = Math.max(460, cam3d.dist * 0.85); drawSLD3D(); } else zoom(0.8); });
-  $("zOut").addEventListener("click", () => { if (ui.sldMode === "3d") { cam3d.dist = Math.min(1550, cam3d.dist * 1.18); drawSLD3D(); } else zoom(1.25); });
-  $("zFit").addEventListener("click", () => { if (ui.sldMode === "3d") { cam3d.target = { ...CAM_PRESETS.iso }; ensure3dLoop(); } else { vb = { ...VB0 }; setView(); } });
+  $("zIn").addEventListener("click", () => { if (ui.sldMode === "3d") { cam3d.dist = Math.max(460, cam3d.dist * 0.85); drawSLD3D(); } else if (ui.sldMode === "tree") zoomBranchSld(1.18); else zoom(0.8); });
+  $("zOut").addEventListener("click", () => { if (ui.sldMode === "3d") { cam3d.dist = Math.min(1550, cam3d.dist * 1.18); drawSLD3D(); } else if (ui.sldMode === "tree") zoomBranchSld(0.84); else zoom(1.25); });
+  $("zFit").addEventListener("click", () => { if (ui.sldMode === "3d") { cam3d.target = { ...CAM_PRESETS.iso }; ensure3dLoop(); } else if (ui.sldMode === "tree") zoomBranchSld(0); else { vb = { ...VB0 }; setView(); } });
   $("heatBtn").addEventListener("click", e => {
     const on = !e.target.classList.contains("on"); e.target.classList.toggle("on", on);
     ui.treeHeat = on;
@@ -3523,6 +3955,7 @@ function mountUI() {
   window.addEventListener("resize", () => {
     if (ui.tab === "trd") patchTrend(getView());
     if (ui.tab === "sld" && ui.sldMode === "3d") drawSLD3D();
+    if (ui.tab === "sld" && ui.sldMode === "tree") applyBranchSldZoom();
   });
 }
 
