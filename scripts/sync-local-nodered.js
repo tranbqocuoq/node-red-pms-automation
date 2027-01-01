@@ -20,10 +20,14 @@ const DEFAULT_REPO = 'tranbqocuoq/node-red-pms-automation';
 const DEFAULT_BRANCH = 'main';
 const DEFAULT_FLOW_PATH = 'flows_standalone.json';
 
+let cachedToken = '';
+
 function getConfig(opts = {}) {
   return {
     nrUrl: (opts.nrUrl || process.env.NR_URL || 'http://127.0.0.1:1880').replace(/\/+$/, ''),
-    nrToken: opts.nrToken !== undefined ? opts.nrToken : (process.env.NR_TOKEN || ''),
+    nrToken: opts.nrToken !== undefined ? opts.nrToken : (process.env.NR_TOKEN || cachedToken || ''),
+    nrUser: opts.nrUser !== undefined ? opts.nrUser : (process.env.NR_USER || ''),
+    nrPass: opts.nrPass !== undefined ? opts.nrPass : (process.env.NR_PASS || ''),
     repo: opts.repo || process.env.PMS_REPO || DEFAULT_REPO,
     branch: opts.branch || process.env.PMS_BRANCH || DEFAULT_BRANCH,
     flowPath: opts.flowPath || process.env.PMS_FLOW_PATH || DEFAULT_FLOW_PATH,
@@ -37,6 +41,29 @@ function nrHeaders(token) {
   const h = { 'Content-Type': 'application/json; charset=utf-8', 'Node-RED-API-Version': 'v2' };
   if (token) h.Authorization = `Bearer ${token}`;
   return h;
+}
+
+async function loginNodeRed(nrUrl, username, password) {
+  const res = await fetch(`${nrUrl}/auth/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({
+      client_id: 'node-red-admin',
+      grant_type: 'password',
+      scope: '*',
+      username,
+      password
+    })
+  });
+  if (!res.ok) {
+    throw new Error(`Dang nhap Node-RED (${nrUrl}/auth/token) that bai: HTTP ${res.status} — kiem tra lai Username/Password`);
+  }
+  const data = await res.json();
+  if (!data || !data.access_token) {
+    throw new Error('Node-RED /auth/token khong tra ve access_token');
+  }
+  cachedToken = data.access_token;
+  return data.access_token;
 }
 
 /**
@@ -105,10 +132,19 @@ function buildTabPayload(allNodes, overrideTabId = null) {
 
 async function syncOnce(opts = {}, knownSha = null) {
   const cfg = getConfig(opts);
-  const headers = nrHeaders(cfg.nrToken);
+  let token = cfg.nrToken;
+  if (!token && cfg.nrUser && cfg.nrPass) {
+    token = await loginNodeRed(cfg.nrUrl, cfg.nrUser, cfg.nrPass);
+  }
+  let headers = nrHeaders(token);
   const { sha, raw, nodes } = await fetchSourceFlowJson(cfg, knownSha);
 
-  const existingRes = await fetch(`${cfg.nrUrl}/flows`, { headers });
+  let existingRes = await fetch(`${cfg.nrUrl}/flows`, { headers });
+  if (existingRes.status === 401 && cfg.nrUser && cfg.nrPass) {
+    token = await loginNodeRed(cfg.nrUrl, cfg.nrUser, cfg.nrPass);
+    headers = nrHeaders(token);
+    existingRes = await fetch(`${cfg.nrUrl}/flows`, { headers });
+  }
   if (!existingRes.ok) {
     throw new Error(`Cannot reach Node-RED Admin API at ${cfg.nrUrl}/flows (HTTP ${existingRes.status})`);
   }

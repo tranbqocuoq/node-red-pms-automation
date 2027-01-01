@@ -37,6 +37,53 @@ $env:PMS_REPO = $repo
 $env:PMS_BRANCH = $branch
 $pmsUrl = $nrUrl + "/pms"
 
+# Auto-detect Node-RED adminAuth (HTTP 401) and obtain Bearer token cleanly
+if (-not $env:NR_TOKEN) {
+  $needsAuth = $false
+  try {
+    $probe = [System.Net.WebRequest]::Create($nrUrl + "/flows")
+    $probe.Method = "GET"
+    $probe.Timeout = 4000
+    $probeResp = $probe.GetResponse()
+    $probeResp.Close()
+  } catch [System.Net.WebException] {
+    if ($_.Exception.Response -and ([int]$_.Exception.Response.StatusCode -eq 401)) {
+      $needsAuth = $true
+    }
+  } catch {}
+
+  if ($needsAuth) {
+    $u = $env:NR_USER
+    $p = $env:NR_PASS
+    if (-not $u -or -not $p) {
+      Write-Host ""
+      Write-Host ("Node-RED tai " + $nrUrl + " dang bat dang nhap (adminAuth - HTTP 401).") -ForegroundColor Yellow
+      Write-Host "Nhap tai khoan Node-RED cua ban de tu dong lay token dong bo:" -ForegroundColor Yellow
+      if (-not $u) {
+        $uIn = Read-Host "  Username (nhan Enter neu la 'admin')"
+        $u = if ([string]::IsNullOrWhiteSpace($uIn)) { "admin" } else { $uIn.Trim() }
+      }
+      if (-not $p) {
+        $secPass = Read-Host "  Password" -AsSecureString
+        $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($secPass)
+        try { $p = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr) } finally { [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+      }
+    }
+    $authBody = (@{ client_id = "node-red-admin"; grant_type = "password"; scope = "*"; username = $u; password = $p } | ConvertTo-Json -Compress)
+    try {
+      $authRes = Invoke-RestMethod -Uri ($nrUrl + "/auth/token") -Method Post -ContentType "application/json" -Body $authBody
+      if (-not $authRes.access_token) { throw "Khong nhan duoc access_token tu Node-RED." }
+      $env:NR_TOKEN = $authRes.access_token
+      $env:NR_USER = $u
+      $env:NR_PASS = $p
+      Write-Host ("Dang nhap Node-RED thanh cong (user: " + $u + ")!") -ForegroundColor Green
+    } catch {
+      Write-Host ("Dang nhap Node-RED that bai - hay kiem tra lai Username/Password cua " + $nrUrl) -ForegroundColor Red
+      throw
+    }
+  }
+}
+
 try {
   Write-Host ("2/2 Dang dong bo ban " + $sha.Substring(0, [Math]::Min(7, $sha.Length)) + " vao " + $nrUrl + " ...") -ForegroundColor Cyan
   $prevWatch = $env:PMS_WATCH
@@ -47,7 +94,7 @@ try {
 
   if ($exitCode -ne 0) {
     Write-Host ""
-    Write-Host ("Loi ket noi " + $nrUrl + ". Hay dam bao Node-RED dang chay (hoac dat bien NR_TOKEN neu bat adminAuth).") -ForegroundColor Red
+    Write-Host ("Loi ket noi " + $nrUrl + ". Hay dam bao Node-RED dang chay va tai khoan dung.") -ForegroundColor Red
     throw ("PMS sync failed with exit code " + $exitCode)
   }
 
