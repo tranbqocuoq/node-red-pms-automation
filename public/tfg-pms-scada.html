@@ -115,6 +115,66 @@ tr:hover td{background:var(--accent-soft)}
 .sld3d-stat{position:absolute;bottom:10px;left:10px;background:var(--bg-panel);border:1px solid var(--border);border-radius:5px;padding:4px 9px;font:11px var(--mono);color:var(--text-muted);opacity:.92;pointer-events:none;z-index:4}
 .sld3d-tip{position:absolute;pointer-events:none;background:var(--bg-panel);border:1px solid var(--se-green);border-radius:6px;padding:7px 10px;font:11.5px var(--sans);box-shadow:0 4px 14px rgba(0,0,0,.22);z-index:6;max-width:270px}
 .sld3d-tip b{font-family:var(--mono);color:var(--cyan)}
+/* Orthogonal Electrical Branch Tree Diagram */
+.tree-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.tree-bar input{flex:1;min-width:170px;max-width:280px}
+.tree-canvas{background:var(--svg-bg);border:1px solid var(--border);border-radius:7px;padding:12px;overflow:auto;max-height:680px}
+.tree-roots{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin-bottom:12px}
+.tree-rmu{flex:1;min-width:280px;background:var(--box);border:2px solid var(--cyan);border-radius:7px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;box-shadow:0 2px 6px rgba(0,149,48,.10)}
+.tree-rmu.fault{border-color:var(--alarm);background:var(--alarm-soft)}
+.tree-gen{background:var(--box);border:2px solid var(--border-light);border-radius:7px;padding:8px 12px;display:flex;align-items:center;gap:9px;cursor:pointer;transition:border-color .15s}
+.tree-gen:hover,.tree-gen.sel{border-color:var(--se-blue);background:var(--gen-soft)}
+.tree-gen.active{border-color:var(--se-blue);background:var(--gen-soft);box-shadow:0 0 0 2px rgba(0,114,206,.18)}
+.tree-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;align-items:start}
+.tree-grid.single{grid-template-columns:minmax(0,1fr)}
+.t-bay{background:var(--box);border:1px solid var(--border);border-top:4px solid var(--border-light);border-radius:7px;overflow:hidden;position:relative;transition:border-color .15s,box-shadow .15s}
+.t-bay.ok{border-top-color:var(--se-green)}.t-bay.warn,.t-bay.stale{border-top-color:var(--warn-fill)}.t-bay.alarm{border-top-color:var(--alarm)}.t-bay.genrun{border-top-color:var(--se-blue)}.t-bay.in-path{box-shadow:0 0 0 2px var(--se-green);border-color:var(--se-green)}
+.t-bay-hd{padding:8px 10px;background:var(--bg-panel-2);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;cursor:pointer}
+.t-bay-hd:hover{background:var(--bg-hover)}
+.t-bay-hd.sel{background:var(--accent-soft)}
+.t-exp{width:22px;height:22px;border-radius:4px;border:1px solid var(--border-light);background:var(--bg-panel);color:var(--text-main);font:700 11px var(--mono);cursor:pointer;display:grid;place-items:center;flex-shrink:0}
+.t-exp:hover{border-color:var(--cyan);color:var(--cyan)}
+.t-acb{padding:2px 7px;border-radius:4px;border:1px solid var(--ok);background:var(--accent-soft);color:var(--ok);font:700 10.5px var(--mono);cursor:pointer}
+.t-acb.open{border-color:var(--alarm);background:var(--alarm-soft);color:var(--alarm)}
+.t-acb.unk{border-color:var(--border-light);background:var(--bg-panel);color:var(--text-dim)}
+.t-body{padding:8px 10px 10px 14px}
+.t-list{list-style:none;position:relative;padding-left:16px;margin:0}
+.t-list::before{content:"";position:absolute;left:5px;top:0;bottom:14px;width:2px;background:var(--border-light)}
+.t-list.live-bus::before{background:var(--se-green)}
+.t-list.gen-bus::before{background:var(--se-blue)}
+.t-list.alarm-bus::before{background:var(--alarm)}
+.t-item{position:relative;margin-top:6px}
+.t-item::before{content:"";position:absolute;left:-11px;top:16px;width:11px;height:2px;background:var(--border-light)}
+.t-list.live-bus>.t-item::before{background:var(--se-green)}
+.t-list.gen-bus>.t-item::before{background:var(--se-blue)}
+.t-list.alarm-bus>.t-item::before{background:var(--alarm)}
+.t-node{background:var(--bg-base);border:1px solid var(--border);border-left:4px solid var(--se-green);border-radius:6px;padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;cursor:pointer;transition:border-color .12s,background .12s,box-shadow .12s}
+.t-node:hover{border-color:var(--cyan);background:var(--bg-hover)}
+.t-node.sel{border-color:var(--se-green);background:var(--accent-soft);box-shadow:0 0 0 2px rgba(0,149,48,.22)}
+.t-node.in-path{border-color:var(--se-green);box-shadow:0 0 0 1px var(--se-green)}
+.t-node.off{border-left-color:var(--dead);opacity:.76}.t-node.unlinked{border-left-color:var(--dead);border-style:dashed;border-left-style:solid}
+.t-node.warn,.t-node.stale{border-left-color:var(--warn-fill)}.t-node.alarm{border-left-color:var(--alarm);background:var(--alarm-soft)}
+.t-node.genrun{border-left-color:var(--se-blue);background:var(--gen-soft)}.t-node.fr{border-left-color:var(--alarm)}
+.t-node.mdb{background:var(--bg-panel-2);border-left-width:5px}
+.t-node-l{min-width:0;flex:1;display:flex;align-items:center;gap:6px}
+.t-node-txt{min-width:0;flex:1}
+.t-node-title{font-weight:700;font-size:11.5px;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.t-node-sub{font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.t-node-r{display:flex;align-items:center;gap:5px;font:600 10.8px var(--mono);flex-shrink:0}
+.t-det-btn{padding:1px 5px;font-size:10.5px;line-height:1.3}
+.t-sum{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;font:10.5px var(--mono);color:var(--text-muted);padding:4px 7px;margin-bottom:4px;background:var(--bg-base);border:1px dashed var(--border);border-radius:5px;cursor:pointer}
+.t-sum:hover,.t-sum.sel{border-color:var(--se-green);color:var(--text-main);background:var(--accent-soft)}
+.t-mini{width:42px;height:6px;background:var(--led-off);border-radius:99px;overflow:hidden;flex-shrink:0}
+.t-mini>i{display:block;height:100%;width:0;background:var(--se-green)}
+.t-sub{margin-top:4px;padding-left:16px}
+.ibread{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font:11px var(--mono);margin-bottom:7px;padding:5px 7px;background:var(--bg-base);border:1px solid var(--border);border-radius:5px}
+.ibread button{background:none;border:0;color:var(--cyan);font:700 11px var(--mono);cursor:pointer;padding:0}
+.ibread button:hover{text-decoration:underline}
+.iactions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:9px}
+.iactions .btn{font-size:11px;padding:5px 7px;white-space:normal;text-align:center;line-height:1.25}
+.t-bay-hd .badge{font-size:9.5px;padding:1px 5px}
+.i-mod{margin-top:8px;border:1px solid var(--border);border-radius:6px;background:var(--bg-base);padding:5px 7px}
+.i-mod summary{cursor:pointer;font:700 11px var(--sans);color:var(--cyan);user-select:none}
 .feeders{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .fc{background:var(--bg-base);border:1px solid var(--border);border-radius:6px;padding:7px;cursor:pointer;text-align:left;color:inherit;font:inherit}
 .fc:hover,.fc.sel{border-color:var(--cyan)}.fc .n{font-size:10.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -141,6 +201,9 @@ tr:hover td{background:var(--accent-soft)}
 .phase{border:1px solid var(--border);border-radius:6px;margin-bottom:10px;overflow:hidden}.phase h4{background:var(--bg-panel-2);padding:6px 10px;font-size:12px;color:var(--cyan)}
 .modal-bg{position:fixed;inset:0;background:var(--overlay);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
 .modal{background:var(--bg-panel);border:1px solid var(--border-light);border-top:4px solid var(--se-green);border-radius:9px;width:620px;max-width:100%;max-height:90vh;overflow:auto}
+.modal.modal-lg{width:960px}
+.detail-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:12px;margin-top:8px}
+@media(max-width:860px){.detail-grid{grid-template-columns:minmax(0,1fr)}}
 .modal ul{margin:4px 0 8px 18px;font-size:12px}.modal label.f{display:block;font-size:11.5px;color:var(--text-muted);margin:8px 0 3px}.modal .wide{width:100%}
 .modal pre{background:var(--bg-base);border:1px solid var(--border);border-radius:6px;padding:8px;font:11px var(--mono);overflow:auto;max-height:340px;margin-top:6px;white-space:pre-wrap;word-break:break-word}
 .states{display:flex;gap:10px;align-items:center;justify-content:center;margin:8px 0;font:700 14px var(--mono)}
@@ -258,15 +321,39 @@ button.line{cursor:pointer}button.line:hover{background:var(--accent-soft)}
  <div class="g-sld">
   <div class="panel">
    <div class="ph">
-    <span>Sơ đồ Đơn tuyến — 6 MBA (16,060 kVA) • 6 MSB • 5 MDB • GEN 110 kVA</span>
+    <span>Sơ đồ Nhánh Phân phối — RMU 22kV → 6 MBA → 6 MSB → 36 Nhánh → 5 MDB → 24 Động cơ (71 ĐH)</span>
     <span class="row">
-     <span class="seg"><button class="btn sm on" id="sldModeWire" data-sldmode="wire">🧵 2D SVG</button><button class="btn sm" id="sldMode3d" data-sldmode="3d">🧊 3D Twin</button></span>
+     <span class="seg">
+      <button class="btn sm on" id="sldModeTree" data-sldmode="tree">🌿 Sơ đồ nhánh</button>
+      <button class="btn sm" id="sldModeWire" data-sldmode="wire">🧵 2D Tổng</button>
+      <button class="btn sm" id="sldMode3d" data-sldmode="3d">🧊 3D Twin</button>
+     </span>
      <button class="btn sm" id="zIn" title="Phóng to">＋</button><button class="btn sm" id="zOut" title="Thu nhỏ">－</button><button class="btn sm" id="zFit">Fit</button>
-     <button class="btn sm" id="heatBtn">🌡 Heatmap tải</button>
+     <button class="btn sm" id="heatBtn">🌡 Heatmap</button>
     </span>
    </div>
    <div class="pb">
-    <div class="svg-box scroll" id="sldBox"></div>
+    <!-- MODE 1 (DEFAULT): INTERACTIVE 71-LOAD ELECTRICAL BRANCH TREE -->
+    <div id="sldTreeWrap">
+     <div class="tree-bar">
+      <span class="row" id="treeMsbFilter">
+       <button class="btn sm on" data-tmsb="ALL">Tất cả 6 nhánh (71 ĐH)</button>
+       <button class="btn sm" data-tmsb="MSB-01">TR.1 / MSB-01</button>
+       <button class="btn sm" data-tmsb="MSB-02">TR.2 / MSB-02</button>
+       <button class="btn sm" data-tmsb="MSB-03">TR.3 / MSB-03</button>
+       <button class="btn sm" data-tmsb="MSB-04">TR.4 / MSB-04</button>
+       <button class="btn sm" data-tmsb="MSB-05">TR-5 / MSB-05</button>
+       <button class="btn sm" data-tmsb="MSB-06">TR-6 / MSB-06</button>
+      </span>
+      <input type="text" id="treeSearch" placeholder="🔎 Tìm tải (GH1110, PM1117, MCC-BOL, LP-FF...)">
+      <button class="btn sm" id="treeExpAll">▾ Mở hết</button>
+      <button class="btn sm" id="treeColAll">▸ Thu gọn</button>
+     </div>
+     <div class="tree-canvas" id="sldTreeCanvas"></div>
+    </div>
+    <!-- MODE 2: 2D OVERVIEW SVG SLD -->
+    <div class="svg-box scroll" id="sldBox" hidden></div>
+    <!-- MODE 3: 3D DIGITAL TWIN -->
     <div class="sld3d-wrap" id="sld3dWrap" hidden>
      <canvas id="sld3dCanvas"></canvas>
      <div class="sld3d-hud">
@@ -280,11 +367,11 @@ button.line{cursor:pointer}button.line:hover{background:var(--accent-soft)}
     <div class="row" style="margin-top:8px">
      <span class="badge b-ok">&lt;75%</span><span class="badge b-warn">75–89%</span><span class="badge b-alarm">≥90%</span>
      <span class="badge b-gen">GEN RUN</span><span class="badge b-purple">[B] TW2 Suy diễn</span><span class="badge b-design">[C] Thiết kế</span>
-     <span class="note" id="sldHelp" style="margin:0">Kéo để di chuyển • Ctrl+cuộn zoom • Click MBA/MSB tự lọc 36 lộ nhánh • Click ACB thao tác SBO 2 bước</span>
+     <span class="note" id="sldHelp" style="margin:0">Nhấn vào bất kỳ tải nào trên sơ đồ nhánh để tô sáng đường cấp điện và kiểm tra chi tiết ở khung bên phải (hoặc bấm "🔎 Chi tiết đầy đủ").</span>
     </div>
    </div>
   </div>
-  <div class="panel"><div class="ph"><span>🔍 Inspector</span><span class="badge" id="iBadge"></span></div><div class="pb" id="inspector"></div></div>
+  <div class="panel"><div class="ph"><span>🔍 Kiểm tra &amp; Chi tiết Tải</span><span class="badge" id="iBadge"></span></div><div class="pb" id="inspector"></div></div>
  </div>
 
  <!-- 36 MSB Branch Meters Panel -->
@@ -622,7 +709,14 @@ const ui = {
   role: "admin",
   running: true,
   tab: "ovw",
-  sldMode: store.get("tfg_pms_sld_mode", "wire"),
+  sldMode: store.get("tfg_pms_sld_mode_v2", "tree"),
+  treeMsb: "ALL",
+  treeQuery: "",
+  treeOpen: {
+    "MSB-01": true, "MSB-02": true, "MSB-03": true, "MSB-04": true, "MSB-05": true, "MSB-06": true, "PRI": true,
+    "PMS-TW1-MDB1-M00": true, "PMS-TW1-MDB2-M00": true, "PMS-TW1-MDB3-M00": true, "PMS-TW2-MDB2-M00": true, "PMS-TW2-MDB3-M00": true
+  },
+  treeHeat: false,
   sel: "TR-5",
   brFilter: "ALL",
   gw: "GW-PMS-01",
@@ -1142,8 +1236,22 @@ function selectItem(id, syncBranch = true) {
   ui.sel = id;
   const V = getView();
   const { tr, m } = currentSelection(V);
+  const msb = tr ? tr.msbId : m.parentMsb;
+  if (msb) {
+    ui.treeOpen[msb] = true;
+    if (ui.treeMsb !== "ALL" && ui.treeMsb !== msb) {
+      ui.treeMsb = msb;
+      document.querySelectorAll("#treeMsbFilter [data-tmsb]").forEach(b => b.classList.toggle("on", b.dataset.tmsb === ui.treeMsb));
+    }
+  }
+  if (m.isPriorityBus) ui.treeOpen["PRI"] = true;
+  if (m.type === "MDB") ui.treeOpen[m.id] = true;
+  if (m.type === "HEAVY" || m.type === "TW2_HEAVY") {
+    const parentMdb = CAT.meters.find(x => x.type === "MDB" && x.panel === m.panel);
+    if (parentMdb) ui.treeOpen[parentMdb.id] = true;
+  }
   if (syncBranch && (tr || m.type === "MSB")) {
-    setBranchFilter(tr ? tr.msbId : m.parentMsb);
+    setBranchFilter(msb);
   }
   selectInspector(V);
   if ($("pqSel")) $("pqSel").value = m.id;
@@ -1457,13 +1565,24 @@ const CAM_PRESETS = {
 const cam3d = { ...CAM_PRESETS.iso, target: null, spin: false, heat: false, hover: null, hits: [], raf: 0, phase: 0 };
 
 function setSldMode(mode) {
-  ui.sldMode = mode === "3d" ? "3d" : "wire";
-  store.set("tfg_pms_sld_mode", ui.sldMode);
-  const is3d = ui.sldMode === "3d";
-  $("sldBox").hidden = is3d; $("sld3dWrap").hidden = !is3d;
-  $("sldModeWire").classList.toggle("on", !is3d); $("sldMode3d").classList.toggle("on", is3d);
+  ui.sldMode = (mode === "3d" || mode === "wire") ? mode : "tree";
+  store.set("tfg_pms_sld_mode_v2", ui.sldMode);
+  const isTree = ui.sldMode === "tree", isWire = ui.sldMode === "wire", is3d = ui.sldMode === "3d";
+  $("sldTreeWrap").hidden = !isTree;
+  $("sldBox").hidden = !isWire;
+  $("sld3dWrap").hidden = !is3d;
+  $("sldModeTree").classList.toggle("on", isTree);
+  $("sldModeWire").classList.toggle("on", isWire);
+  $("sldMode3d").classList.toggle("on", is3d);
+  ["zIn", "zOut", "zFit"].forEach(id => { if ($(id)) $(id).hidden = isTree; });
+  setText($("sldHelp"), isTree
+    ? "Nhấn vào bất kỳ tải nào trên sơ đồ nhánh để tô sáng đường cấp điện & kiểm tra chi tiết bên phải (nhấn đúp hoặc bấm 🔎 để mở bảng phân tích đầy đủ)."
+    : is3d
+      ? "Kéo chuột xoay 360° • Cuộn zoom • Click thiết bị xem chi tiết • Click khối ACB mặt trước tủ MSB thao tác SBO 2 bước."
+      : "Kéo để di chuyển • Ctrl+cuộn zoom • Click MBA/MSB tự lọc 36 lộ nhánh • Click ACB thao tác SBO 2 bước.");
   if (is3d) { ensure3dLoop(); drawSLD3D(); }
   else if (cam3d.raf) { cancelAnimationFrame(cam3d.raf); cam3d.raf = 0; }
+  if (isTree && CAT) patchBranchTree(getView());
 }
 function shadeHex(colorStr, factor) {
   let r = 140, g = 140, b = 140;
@@ -1688,19 +1807,351 @@ function mountSLD3D() {
   setSldMode(ui.sldMode);
 }
 
-// ===== INSPECTOR =====
-const KVS = [["kw", "Công suất P"], ["kva", "Biểu kiến S"], ["pf", "Cos φ"], ["i", "Ia / Ib / Ic (A)"], ["v", "Vab (V)"], ["thd", "THD_V / THD_I"]];
+// ===== INTERACTIVE 71-LOAD ELECTRICAL BRANCH TREE & UPSTREAM PATH TRACER =====
+function getUpstreamPath(V, id) {
+  const trSel = V.transformers.find(x => x.id === id);
+  const m = trSel ? METER[msbMeterId(trSel.msbId)] : (METER[id] || V.meters[0]);
+  const tr = trSel || V.transformers.find(x => x.msbId === m.parentMsb);
+  const path = [];
+  const genPri = Boolean(m && m.isPriorityBus && V.gen.active);
+
+  if (genPri) {
+    path.push({ id: null, label: "⚡ GEN 110 kVA (158.8A)", kind: "gen" });
+  } else {
+    path.push({ id: null, label: "RMU 22kV", kind: "rmu" });
+    if (tr) path.push({ id: tr.id, label: tr.id, kind: "tr" });
+    if (!trSel && tr) path.push({ id: msbMeterId(tr.msbId), label: tr.msbId, kind: "msb" });
+  }
+  if (trSel || !m || m.type === "MSB") return path;
+
+  if (m.type === "MSB_BRANCH") {
+    if (m.id === "PMS-MSB01-F11" || m.id === "PMS-MSB01-F12") {
+      path.push({ id: "PMS-MSB01-F10", label: "ATS-GEN110 (Bus 320A)", kind: "branch" });
+    }
+    path.push({ id: m.id, label: m.id === "PMS-MSB01-F10" ? "ATS-GEN110 (Bus 320A)" : `${m.feeder} ${m.tag}`, kind: "branch" });
+  } else if (m.type === "MDB") {
+    const f1 = V.meters.find(x => x.type === "MSB_BRANCH" && x.targetMdb === m.id);
+    if (f1) path.push({ id: f1.id, label: `${f1.feeder} (${f1.tag})`, kind: "branch" });
+    path.push({ id: m.id, label: m.tag, kind: "mdb" });
+  } else if (m.type === "HEAVY" || m.type === "TW2_HEAVY") {
+    const mdb = V.meters.find(x => x.type === "MDB" && x.panel === m.panel);
+    const f1 = mdb ? V.meters.find(x => x.type === "MSB_BRANCH" && x.targetMdb === mdb.id) : null;
+    if (f1) path.push({ id: f1.id, label: `${f1.feeder} (${f1.tag})`, kind: "branch" });
+    if (mdb) path.push({ id: mdb.id, label: mdb.tag, kind: "mdb" });
+    path.push({ id: m.id, label: m.tag, kind: "heavy" });
+  }
+  return path;
+}
+
+function meterLoadPct(V, m) {
+  if (!m) return null;
+  if (m.type === "MSB") {
+    const tr = V.transformers.find(x => x.msbId === m.parentMsb);
+    return tr ? V.trStates[tr.id]?.pct ?? null : null;
+  }
+  const t = V.tel[m.id];
+  if (!t || t.kw === null) return null;
+  if (m.id === "PMS-MSB01-F10" && V.gen.active) return V.gen.pct;
+  const cap = m.ratedKw || m.simWeightKw || 0;
+  return cap > 0 ? (t.kw / cap * 100) : null;
+}
+
+function mountBranchTree() {
+  $("treeMsbFilter").addEventListener("click", e => {
+    const b = e.target.closest("[data-tmsb]"); if (!b) return;
+    ui.treeMsb = b.dataset.tmsb;
+    document.querySelectorAll("#treeMsbFilter [data-tmsb]").forEach(x => x.classList.toggle("on", x === b));
+    if (ui.treeMsb !== "ALL") {
+      ui.treeOpen[ui.treeMsb] = true;
+      setBranchFilter(ui.treeMsb);
+    } else {
+      setBranchFilter("ALL");
+    }
+    patchBranchTree(getView());
+  });
+  $("treeSearch").addEventListener("input", e => {
+    ui.treeQuery = e.target.value.trim().toLowerCase();
+    patchBranchTree(getView());
+  });
+  $("treeExpAll").addEventListener("click", () => {
+    CAT.transformers.forEach(tr => ui.treeOpen[tr.msbId] = true);
+    ui.treeOpen["PRI"] = true;
+    CAT.meters.filter(m => m.type === "MDB").forEach(m => ui.treeOpen[m.id] = true);
+    patchBranchTree(getView());
+  });
+  $("treeColAll").addEventListener("click", () => {
+    CAT.transformers.forEach(tr => ui.treeOpen[tr.msbId] = false);
+    ui.treeOpen["PRI"] = false;
+    CAT.meters.filter(m => m.type === "MDB").forEach(m => ui.treeOpen[m.id] = false);
+    patchBranchTree(getView());
+  });
+  const canvas = $("sldTreeCanvas");
+  canvas.addEventListener("click", e => {
+    const exp = e.target.closest("[data-texp]");
+    if (exp) {
+      e.stopPropagation();
+      const k = exp.dataset.texp;
+      ui.treeOpen[k] = !ui.treeOpen[k];
+      patchBranchTree(getView());
+      return;
+    }
+    const acb = e.target.closest("[data-acb]");
+    if (acb) { e.stopPropagation(); openSBO(acb.dataset.acb); return; }
+    const det = e.target.closest("[data-detail]");
+    if (det) { e.stopPropagation(); selectItem(det.dataset.detail, false); openLoadDetailModal(det.dataset.detail); return; }
+    const sel = e.target.closest("[data-sel]");
+    if (sel) selectItem(sel.dataset.sel);
+  });
+  canvas.addEventListener("dblclick", e => {
+    const sel = e.target.closest("[data-sel]");
+    if (!sel) return;
+    const id = sel.dataset.sel;
+    const tr = CAT.transformers.find(x => x.id === id);
+    openLoadDetailModal(tr ? msbMeterId(tr.msbId) : id);
+  });
+}
+
+function patchBranchTree(V) {
+  const box = $("sldTreeCanvas");
+  if (!box || !V) return;
+  const q = ui.treeQuery;
+  const path = getUpstreamPath(V, ui.sel);
+  const pathIds = new Set(path.map(p => p.id).filter(Boolean));
+  const matchM = m => !q || `${m.id} ${m.tag} ${m.name} ${m.panel} ${m.feeder} ${m.assetCode || ""} ${m.ct} ${m.defectCode || ""}`.toLowerCase().includes(q);
+  const heatStyle = (st, pct, live) => {
+    if (!ui.treeHeat || !live) return "";
+    if (st === "genrun") return ' style="background:var(--gen-soft)"';
+    if (pct >= 90) return ' style="background:var(--alarm-soft)"';
+    if (pct >= 75) return ' style="background:var(--warn-soft)"';
+    return ' style="background:var(--accent-soft)"';
+  };
+
+  const renderNode = (m, opts = {}) => {
+    const t = V.tel[m.id], st = meterStatus(V, m), pct = meterLoadPct(V, m);
+    const isSel = ui.sel === m.id, inPath = !isSel && pathIds.has(m.id);
+    const isOff = (m.type === "MSB_BRANCH" && V.branchOn[m.id] === false) || st === "off";
+    const live = Boolean(t && t.linked && t.comm && t.kw !== null && t.kw > 0.1 && !isOff);
+    const classes = ["t-node", st];
+    if (m.type === "MDB") classes.push("mdb");
+    if (m.isFireRated && st !== "genrun") classes.push("fr");
+    if (isOff && st !== "genrun") classes.push("off");
+    if (isSel) classes.push("sel");
+    else if (inPath) classes.push("in-path");
+
+    const valHtml = !t || !t.linked ? '<span class="c-dim">CHỜ</span>'
+      : !t.comm ? '<span class="c-warn">COMM LOSS</span>'
+      : isOff && st !== "genrun" ? '<span class="c-dim">CẮT</span>'
+      : `<span class="${st === "genrun" ? "c-blue" : cls(pct || 0)}">${fmt(t.kw, t.kw >= 100 ? 0 : 1)} kW</span>` +
+        `<span class="c-dim">${t.iavg !== null ? fmt(t.iavg, 0) + "A" : "—"}</span>`;
+    const barHtml = live && pct !== null
+      ? `<span class="t-mini" title="Tải ${pct.toFixed(1)}%"><i style="width:${Math.min(100, pct)}%;background:${st === "genrun" ? "var(--se-blue)" : hex(pct)}"></i></span>` : "";
+
+    const badges = [];
+    if (m.integrity === "D" || m.integrity === "B" || m.integrity === "C") badges.push(integrityBadge(m.integrity));
+    if (m.isFireRated) badges.push('<span class="badge b-alarm" title="Cáp chống cháy FR — Khóa cảnh báo PCCC">🔥 FR</span>');
+    if (m.isPriorityBus) badges.push('<span class="badge b-gen" title="Bus Ưu tiên 320A — Độc lập GEN 110 kVA">⚡ 320A</span>');
+    if (m.defectCode) badges.push(`<span class="badge b-warn">${esc(m.defectCode)}</span>`);
+    if (m.shedId) badges.push('<span class="badge b-warn" title="Lộ sa thải cứu hộ TR-5">🚑</span>');
+    if (opts.childCount) badges.push(`<span class="badge">${opts.childCount} tải</span>`);
+
+    const ratedTxt = m.ratedKw !== null && m.ratedKw !== undefined ? `${fmt(m.ratedKw, m.ratedKw >= 100 ? 0 : 1)} kW` : "SAT";
+    return `<div class="${classes.join(" ")}" data-sel="${m.id}"${heatStyle(st, pct || 0, live)}>
+      <div class="t-node-l">
+        ${opts.expKey ? `<button class="t-exp" data-texp="${opts.expKey}" title="${opts.expOpen ? "Thu gọn nhánh" : "Mở nhánh con"}">${opts.expOpen ? "▾" : "▸"}</button>` : ""}
+        <div class="t-node-txt">
+          <div class="t-node-title">
+            <span class="mono c-cyan">${esc(m.feeder)}</span>
+            <span>${esc(m.tag)}</span>
+            ${badges.join("")}
+          </div>
+          <div class="t-node-sub" title="${esc(m.name)}">${esc(m.name)} • Đặt ${ratedTxt} • CT ${esc(m.ct)}</div>
+        </div>
+      </div>
+      <div class="t-node-r">
+        ${valHtml}${barHtml}
+        <button class="btn sm t-det-btn" data-detail="${m.id}" title="Kiểm tra chi tiết đầy đủ ${esc(m.tag)}">🔎</button>
+      </div>
+    </div>`;
+  };
+
+  // Root bar: RMU 22kV + Independent GEN 110 kVA / ATS 4P 250A
+  const g = V.gen, T = V.totals;
+  const rmuHtml = `<div class="tree-roots">
+    <div class="tree-rmu${g.active ? " fault" : ""}">
+      <div>
+        <div style="font-weight:700;font-size:12.5px">⚡ NGUỒN TRUNG THẾ RMU 22kV (6 NGĂN SF6 → 6 MBA = 16,060 kVA)</div>
+        <div class="mono c-dim" style="font-size:10.5px">${g.active ? "MẤT ĐIỆN LƯỚI 22kV — ĐANG CẤP ĐỘC LẬP TỪ GEN 110 kVA" : V.isLive && T.linkedMeters === 0 ? "LIVE Thực địa — 0 giá trị giả • Chờ đấu nối phần cứng" : `Tổng: ${fmt(T.kw, 1)} kW / ${fmt(T.kva, 0)} kVA • Cos φ ${fmt(T.pf, 2)} • ${T.onlineMeters}/71 ĐH Online`}</div>
+      </div>
+      <span class="badge ${g.active ? "b-alarm" : T.onlineMeters > 0 ? "b-ok" : "b-cyan"}">${g.active ? "MẤT LƯỚI" : T.onlineMeters > 0 ? `${fmt(T.loadPct, 1)}% TẢI` : "71 PM READY"}</span>
+    </div>
+    <div class="tree-gen${g.active ? " active" : ""}${ui.sel === "PMS-MSB01-F10" ? " sel" : ""}" data-sel="PMS-MSB01-F10" title="Nhấp kiểm tra GEN 110 kVA / ATS 4P 250A / Bus Ưu tiên 320A">
+      <div>
+        <div style="font-weight:700;font-size:12px;color:var(--se-blue)">⚡ GEN 110 kVA → ATS 4P 250A</div>
+        <div class="mono" style="font-size:10.5px">${g.active ? `GEN RUN • ${fmt(g.kw, 1)} kW (${fmt(g.a, 1)}/158.8A)` : g.linked ? "STANDBY • Bus Ưu tiên 320A" : "Chờ liên kết • Bus 320A (#38)"}</div>
+      </div>
+      <span class="badge ${g.active ? (g.pct >= 75 ? "b-alarm" : "b-gen") : ""}">${g.active ? fmt(g.pct, 1) + "%" : "ATS"}</span>
+    </div>
+  </div>`;
+
+  const trs = V.transformers.filter(tr => ui.treeMsb === "ALL" || tr.msbId === ui.treeMsb);
+  const baysHtml = trs.map(tr => {
+    const k = tr.msbId, msbId = msbMeterId(k), msbM = METER[msbId], s = V.trStates[tr.id], st = trStatus(V, tr);
+    const closed = V.breakers[k], gridLive = !s.genRun && s.online && s.comm && s.kw !== null && s.kw > 0.1;
+    const allBr = V.meters.filter(m => m.type === "MSB_BRANCH" && m.parentMsb === k);
+    const priKids = k === "MSB-01" ? allBr.filter(m => m.id === "PMS-MSB01-F11" || m.id === "PMS-MSB01-F12") : [];
+    const topBr = k === "MSB-01" ? allBr.filter(m => m.id !== "PMS-MSB01-F11" && m.id !== "PMS-MSB01-F12") : allBr;
+
+    // Collect matching branches under search query
+    const branchItems = [];
+    topBr.forEach(br => {
+      if (br.isMdbFeed && br.targetMdb) {
+        const mdb = METER[br.targetMdb];
+        const heavies = mdb ? V.meters.filter(x => (x.type === "HEAVY" || x.type === "TW2_HEAVY") && x.panel === mdb.panel) : [];
+        const matchedHeavies = q ? heavies.filter(matchM) : heavies;
+        const brMatch = matchM(br) || (mdb && matchM(mdb)) || matchedHeavies.length > 0;
+        if (!brMatch) return;
+        const mdbOpen = q ? true : Boolean(ui.treeOpen[mdb?.id]);
+        const mdbTel = mdb ? V.tel[mdb.id] : null;
+        const mdbLive = Boolean(mdbTel && mdbTel.comm && mdbTel.kw > 0.1);
+        let mdbHtml = "";
+        if (mdb) {
+          const heavyHtml = (mdbOpen && matchedHeavies.length > 0)
+            ? `<ul class="t-list ${mdbLive ? "live-bus" : ""}">${matchedHeavies.map(hm => `<li class="t-item">${renderNode(hm)}</li>`).join("")}</ul>`
+            : "";
+          mdbHtml = `<ul class="t-list ${mdbLive ? "live-bus" : ""}"><li class="t-item">
+            ${renderNode(mdb, { expKey: heavies.length ? mdb.id : null, expOpen: mdbOpen, childCount: heavies.length })}
+            ${heavyHtml}
+          </li></ul>`;
+        }
+        branchItems.push(`<li class="t-item">${renderNode(br)}${mdbHtml}</li>`);
+      } else if (br.id === "PMS-MSB01-F10") {
+        const matchedPri = q ? priKids.filter(matchM) : priKids;
+        if (!matchM(br) && matchedPri.length === 0) return;
+        const priOpen = q ? true : Boolean(ui.treeOpen["PRI"]);
+        const priBusCls = V.gen.active ? "gen-bus" : gridLive ? "live-bus" : "";
+        const kidsHtml = (priOpen && matchedPri.length > 0)
+          ? `<ul class="t-list ${priBusCls}">${matchedPri.map(pk => `<li class="t-item">${renderNode(pk)}</li>`).join("")}</ul>` : "";
+        branchItems.push(`<li class="t-item">${renderNode(br, { expKey: "PRI", expOpen: priOpen, childCount: priKids.length })}${kidsHtml}</li>`);
+      } else {
+        if (!matchM(br)) return;
+        branchItems.push(`<li class="t-item">${renderNode(br)}</li>`);
+      }
+    });
+
+    const bayMatchSelf = !q || matchM(msbM) || `${tr.id} ${tr.name} ${tr.mdbName}`.toLowerCase().includes(q);
+    if (q && !bayMatchSelf && branchItems.length === 0) return "";
+
+    const bayOpen = q ? true : Boolean(ui.treeOpen[k]);
+    const inPath = pathIds.has(tr.id) || pathIds.has(msbId);
+    const baySel = ui.sel === tr.id || ui.sel === msbId;
+    const acbCls = closed === true ? "" : closed === false ? " open" : " unk";
+    const acbTxt = closed === true ? "ACB ĐÓNG" : closed === false ? "ACB CẮT" : "ACB —";
+    const listBusCls = s.genRun ? "gen-bus" : s.pct >= 90 && gridLive ? "alarm-bus" : gridLive ? "live-bus" : "";
+    const trStatTxt = s.genRun ? `GEN RUN ${fmt(s.pct, 1)}%`
+      : !s.linked ? "CHỜ LIÊN KẾT"
+      : !s.comm ? "COMM LOSS"
+      : gridLive ? `${s.pct.toFixed(1)}% • ${fmt(s.kw, 0)} kW • PF ${fmt(s.pf, 2)}`
+      : "OFF / CẮT";
+
+    return `<div class="t-bay ${st}${inPath ? " in-path" : ""}">
+      <div class="t-bay-hd${baySel ? " sel" : ""}" data-sel="${tr.id}">
+        <div class="row" style="gap:6px;min-width:0">
+          <button class="t-exp" data-texp="${k}" title="${bayOpen ? "Thu gọn nhánh tủ" : "Mở danh sách nhánh"}">${bayOpen ? "▾" : "▸"}</button>
+          <div style="min-width:0">
+            <div style="font-weight:700;font-size:12.5px;display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+              <span>${tr.id} → ${k}</span>
+              <span class="mono c-dim" style="font-size:10.5px">${tr.kva.toLocaleString("en-US")} kVA${tr.kvaAlt ? "*" : ""}</span>
+              ${integrityBadge(tr.integrity)}
+            </div>
+            <div class="mono" style="font-size:10.5px;color:${s.genRun ? "var(--se-blue)" : gridLive ? hex(s.pct) : "var(--text-muted)"}">${trStatTxt}</div>
+          </div>
+        </div>
+        <div class="row" style="gap:5px">
+          <button class="t-acb${acbCls}" data-acb="${k}" title="Thao tác SBO 2 bước ACB ${k}">${acbTxt}</button>
+          <button class="btn sm t-det-btn" data-detail="${msbId}" title="Chi tiết tủ tổng ${k}">🔎</button>
+        </div>
+      </div>
+      ${bayOpen ? `<div class="t-body">
+        <div class="t-sum${ui.sel === msbId ? " sel" : ""}" data-sel="${msbId}" title="Nhấp kiểm tra đồng hồ Tổng ${k}">
+          <span>📊 Tổng ${k} (${esc(tr.acb)} • CT ${esc(tr.ct)})</span>
+          <span>PFR120: ${s.stepsOn !== null ? s.stepsOn : "—"}/${tr.stepsTotal}c (${s.kvarOn !== null ? fmt(s.kvarOn) : "—"}/${fmt(tr.kvarMax)} kVAr)</span>
+        </div>
+        <ul class="t-list ${listBusCls}">${branchItems.join("") || '<li class="note" style="padding:4px">Không có lộ nhánh phù hợp từ khóa.</li>'}</ul>
+      </div>` : ""}
+    </div>`;
+  }).filter(Boolean).join("");
+
+  const html = rmuHtml + `<div class="tree-grid${trs.length === 1 ? " single" : ""}">${baysHtml || '<div class="note">Không tìm thấy tải nào khớp với từ khóa tìm kiếm.</div>'}</div>`;
+  if (box._h !== html) {
+    const stTop = box.scrollTop, stLeft = box.scrollLeft;
+    box._h = html;
+    box.innerHTML = html;
+    box.scrollTop = stTop;
+    box.scrollLeft = stLeft;
+  }
+}
+
+// ===== INSPECTOR (ENHANCED LOAD CHECK & DETAIL PANEL) =====
+const KVS = [
+  ["kw", "Công suất P"], ["kvar", "Phản kháng Q"], ["kva", "Biểu kiến S"],
+  ["pf", "Cos φ"], ["i", "Ia / Ib / Ic (A)"], ["iu", "Mất CB dòng"],
+  ["v", "Vab (V)"], ["vu", "Mất CB áp"], ["thd", "THD_V / THD_I"]
+];
+async function testReadMeter(meterId) {
+  if (!isLive()) { toast("Chuyển về 'LIVE Thực địa' để gửi gói đọc Modbus FC03 thực tế.", "warn"); return; }
+  try {
+    const r = await api(`/api/pms/meters/${encodeURIComponent(meterId)}/test-read`, "POST", {});
+    toast(r.queued ? (r.message || `Đã gửi gói Modbus FC03 đọc ${meterId}`) : (r.ok ? `Đọc Modbus OK: ${fmt(r.data?.kw, 1)} kW` : `Lỗi đọc Modbus: ${r.error}`), r.ok || r.queued ? "ok" : "warn");
+    setTimeout(refreshLive, 450);
+  } catch (e) { toast("Lỗi đọc Modbus: " + e.message, "alarm"); }
+}
+function openTrendFor(meterId) {
+  const s0 = document.querySelector('[data-tr="0"]');
+  if (s0) s0.value = meterId;
+  goTab("trd");
+  patchTrend(getView());
+}
 function mountInspector() {
-  $("inspector").innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-start"><div><b id="iTitle" style="font-size:14px"></b><div id="iSub" class="note" style="margin:0"></div></div><span id="iInt"></span></div>
+  $("inspector").innerHTML = `
+    <div class="ibread" id="iBread"></div>
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div style="min-width:0"><b id="iTitle" style="font-size:14px"></b><div id="iSub" class="note" style="margin:0"></div></div>
+      <span id="iInt"></span>
+    </div>
     <div class="conflict" id="iNote"></div>
+    <div style="margin-top:8px">
+      <div class="row" style="justify-content:space-between;font-size:11px"><span class="c-dim">Mức mang tải so với định mức</span><b class="mono" id="iLoadPct">—</b></div>
+      <div class="bar" style="height:8px;margin-top:3px"><i id="iLoadBar"></i></div>
+    </div>
     <div class="kv">${KVS.map(k => `<div class="kvb"><small>${k[1]}</small><b id="iv-${k[0]}">—</b></div>`).join("")}</div>
-    <div class="note">Xu hướng kW (20 mẫu, đứt tại COMM LOSS) — kWh: <span class="mono" id="iKwh">—</span></div>
-    <svg viewBox="0 0 280 58" style="width:100%;height:58px;display:block;background:var(--svg-bg);border-radius:6px;border:1px solid var(--border)"><path id="iSpark" fill="none" stroke="var(--cyan)" stroke-width="2"/></svg>
+    <div class="note">Xu hướng kW (20 mẫu, đứt tại COMM LOSS) — kWh: <span class="mono" id="iKwh">—</span> • <span class="mono" id="iHz">—</span></div>
+    <svg viewBox="0 0 280 54" style="width:100%;height:54px;display:block;background:var(--svg-bg);border-radius:6px;border:1px solid var(--border)"><path id="iSpark" fill="none" stroke="var(--cyan)" stroke-width="2"/></svg>
     <div class="spec" id="iSpec"></div>
-    <div class="row" style="margin-top:10px"><button class="btn" id="iAcb" style="flex:1"></button><button class="btn" id="iShed" hidden>🚑 Cứu hộ TR-5</button></div>`;
+    <details class="i-mod" id="iModWrap">
+      <summary>📡 Thanh ghi Modbus Float32 BE (Hex &amp; Giá trị)</summary>
+      <table style="margin-top:5px"><thead><tr><th>Reg</th><th>Thông số</th><th class="num">Hex BE</th><th class="num">Giá trị</th></tr></thead><tbody id="iModBody"></tbody></table>
+    </details>
+    <div class="iactions">
+      <button class="btn se-primary" id="iDetailBtn" style="grid-column:1/-1">🔎 Xem Chi tiết Đầy đủ (Sóng hài • Vector • Modbus)</button>
+      <button class="btn" id="iBrToggle" hidden></button>
+      <button class="btn" id="iAcb"></button>
+      <button class="btn warn" id="iSatBtn" hidden>📝 Chốt SAT [D]→[A]</button>
+      <button class="btn" id="iReadBtn" hidden>📡 Đọc Modbus</button>
+      <button class="btn" id="iTrendBtn">📈 Xem Trend</button>
+      <button class="btn" id="iShed" hidden>🚑 Cứu hộ TR-5</button>
+    </div>`;
+  $("iBread").addEventListener("click", e => {
+    const b = e.target.closest("[data-sel]"); if (b) selectItem(b.dataset.sel);
+  });
+  $("iDetailBtn").addEventListener("click", () => openLoadDetailModal(currentSelection(getView()).m.id));
+  $("iBrToggle").addEventListener("click", () => toggleBranchFeeder(currentSelection(getView()).m.id));
   $("iAcb").addEventListener("click", () => openSBO(currentSelection(getView()).m.parentMsb));
+  $("iSatBtn").addEventListener("click", () => openSat(currentSelection(getView()).m.id));
+  $("iReadBtn").addEventListener("click", () => testReadMeter(currentSelection(getView()).m.id));
+  $("iTrendBtn").addEventListener("click", () => openTrendFor(currentSelection(getView()).m.id));
   $("iShed").addEventListener("click", () => $("shedPanel").scrollIntoView({ behavior: "smooth", block: "center" }));
 }
+
 function selectInspector(V) {
   const { tr, m } = currentSelection(V);
   setText($("iTitle"), tr ? `${tr.id} → ${tr.msbId}` : `${m.tag} (${m.id})`);
@@ -1709,6 +2160,12 @@ function selectInspector(V) {
   const sat = (V.isLive && LIVE_SNAP.sat[m.id]) || ui.sat[m.id];
   const note = sat && !tr ? `Đã chốt SAT ${sat.date} bởi ${sat.by}. Gốc: ${m.conflict}` : (tr ? tr.note : m.conflict);
   $("iNote").hidden = !note; setText($("iNote"), note ? "⚠ " + note : "");
+  const protTags = [];
+  if (m.isFireRated) protTags.push("🔥 Cáp chống cháy FR (Khóa PCCC)");
+  if (m.isPriorityBus) protTags.push("⚡ Bus Ưu tiên 320A / GEN 110 kVA");
+  if (m.shedId) protTags.push(`🚑 Ưu tiên sa thải TR-5 (${m.shedId})`);
+  if (m.isMdbFeed) protTags.push(`Cấp tủ tổng ${m.targetMdb}`);
+  if (m.isSpare) protTags.push("Lộ dự phòng (Spare)");
   setHTML($("iSpec"), [
     ["Asset Code", m.assetCode || "—"],
     ["Hệ thống PLC / VLAN", m.plc || "—"],
@@ -1716,28 +2173,173 @@ function selectInspector(V) {
     ["Tỷ số CT", m.ct],
     ["Cầu đấu RS-485", m.terminal + " (22+, 23-, 24 SHLD)"],
     ["Gateway / Bus / ID", `${m.gw} • ${m.bus} • #${m.slave}`],
-    ["Công suất đặt", m.ratedKw !== null && m.ratedKw !== undefined ? `${fmt(m.ratedKw, 1)} kW` : "— [Cần chốt SAT]"]
+    ["Công suất đặt", m.ratedKw !== null && m.ratedKw !== undefined ? `${fmt(m.ratedKw, 1)} kW` : "— [Cần chốt SAT]"],
+    ...(protTags.length ? [["Bảo vệ / Chức năng", protTags.join(" • ")]] : [])
   ].map(r => `<div><span>${r[0]}</span><span>${esc(r[1])}</span></div>`).join(""));
   $("iShed").hidden = m.parentMsb !== "MSB-05";
+  $("iSatBtn").hidden = ORIGINAL[m.id]?.integrity !== "D" && !sat;
+  $("iBrToggle").hidden = m.type !== "MSB_BRANCH";
 }
+
 function patchInspector(V) {
-  const { m } = currentSelection(V), t = V.tel[m.id], st = meterStatus(V, m);
+  const { tr, m } = currentSelection(V), t = V.tel[m.id], st = meterStatus(V, m);
   const b = $("iBadge"); setText(b, ST[st][1]); b.className = "badge " + ST[st][0];
+
+  // Upstream supply path breadcrumb
+  const path = getUpstreamPath(V, ui.sel);
+  setHTML($("iBread"), path.map((p, i) => {
+    const isLast = i === path.length - 1;
+    const item = p.id && !isLast ? `<button data-sel="${p.id}">${esc(p.label)}</button>` : `<span style="font-weight:${isLast ? 700 : 600};color:${isLast ? "var(--text-main)" : "var(--text-muted)"}">${esc(p.label)}</span>`;
+    return (i ? '<span class="c-dim">›</span>' : "") + item;
+  }).join(""));
+
+  const pct = meterLoadPct(V, m);
+  setText($("iLoadPct"), pct !== null ? `${pct.toFixed(1)}%${tr ? ` (${tr.kva} kVA)` : m.ratedKw ? ` (${fmt(m.ratedKw, 1)} kW)` : " (ước tính SIM)"}` : (m.ratedKw === null ? "— [Chốt kW SAT]" : "—"));
+  $("iLoadPct").className = "mono " + (st === "genrun" ? "c-blue" : pct !== null ? cls(pct) : "c-dim");
+  $("iLoadBar").style.width = pct !== null ? Math.min(100, pct) + "%" : "0%";
+  $("iLoadBar").style.background = st === "genrun" ? "var(--se-blue)" : hex(pct || 0);
+
+  const iu = t ? unbalance([t.ia, t.ib, t.ic]) : null;
+  const vu = t ? unbalance([t.vab, t.vbc, t.vca]) : null;
   const v = {
     kw: t && t.kw !== null ? fmt(t.kw, 1) + " kW" : "—",
+    kvar: t && t.kvar !== null ? fmt(t.kvar, 1) + " kVAr" : "—",
     kva: t && t.kva !== null ? fmt(t.kva, 1) + " kVA" : "—",
     pf: t && t.pf !== null ? t.pf.toFixed(2) : "—",
     i: t && t.ia !== null ? `${Math.round(t.ia)}/${Math.round(t.ib)}/${Math.round(t.ic)}` : "—",
+    iu: iu !== null ? iu.toFixed(1) + "%" : "—",
     v: t && t.vab !== null ? fmt(t.vab, 1) : "—",
+    vu: vu !== null ? vu.toFixed(2) + "%" : "—",
     thd: t && t.thdv !== null ? `${t.thdv.toFixed(1)}% / ${fmt(t.thdi, 1)}%` : "—"
   };
-  for (const k in v) { setText($("iv-" + k), v[k]); $("iv-" + k).className = (t && t.comm) ? "" : "c-dim"; }
+  for (const k in v) {
+    const el = $("iv-" + k); if (!el) continue;
+    setText(el, v[k]);
+    let c = (t && t.comm) ? "" : "c-dim";
+    if (t && t.comm) {
+      if (k === "pf" && t.pf !== null && t.pf > 0.05 && t.pf < 0.9) c = "c-warn";
+      else if (k === "thd" && t.thdv !== null && t.thdv > 5) c = "c-alarm";
+      else if (k === "iu" && iu !== null && iu > 10) c = "c-warn";
+      else if (k === "vu" && vu !== null && vu > 2) c = "c-warn";
+    }
+    el.className = c;
+  }
   setText($("iKwh"), t && t.kwh !== null ? fmt(t.kwh, 1) : "—");
+  setText($("iHz"), t && t.hz !== null ? t.hz.toFixed(2) + " Hz" : "50.00 Hz");
   const h = (V.hist[m.id] || []).slice(-20).map(x => x ? x.kw : null);
-  setAttr($("iSpark"), "d", buildSparkPath(h, 280, 58, null));
+  setAttr($("iSpark"), "d", buildSparkPath(h, 280, 54, null));
+
+  // Inline Modbus Float32 BE registers
+  setHTML($("iModBody"), REGS.map(r => {
+    const val = t && t.comm ? t[r[2]] : null;
+    return `<tr><td class="mono c-cyan">${r[0]}</td><td>${r[1]}</td><td class="num">${val !== null && val !== undefined ? floatToHex32(val) : "—"}</td><td class="num">${!t || !t.linked ? "CHỜ" : !t.comm ? "LOSS" : val !== null ? `${Number(val).toFixed(2)} ${r[3]}` : "—"}</td></tr>`;
+  }).join(""));
+
   const on = V.breakers[m.parentMsb], btn = $("iAcb");
-  setText(btn, `${on === false ? "🟢 Đóng" : "🔴 Cắt"} ACB ${m.parentMsb} (SBO)`);
+  setText(btn, `${on === false ? "🟢 Đóng" : "🔴 Cắt"} ACB ${m.parentMsb}`);
+  btn.title = `Thao tác SBO 2 bước ACB ${m.parentMsb}`;
   btn.className = "btn " + (on === false ? "ok" : "danger");
+
+  $("iReadBtn").hidden = !V.isLive;
+  if (m.type === "MSB_BRANCH") {
+    const brOn = !!V.branchOn[m.id];
+    const brBtn = $("iBrToggle");
+    setText(brBtn, m.isFireRated ? (brOn ? "🔥 Cắt FR (Khóa PCCC)" : "🔥 Đóng lại FR") : (brOn ? "⚡ Cắt thử nhánh" : "⚡ Đóng lại nhánh"));
+    brBtn.className = "btn " + (brOn ? (m.isFireRated ? "danger" : "warn") : "ok");
+  }
+}
+
+function openLoadDetailModal(meterId) {
+  const V = getView();
+  const trHit = V.transformers.find(x => x.id === meterId);
+  const m = trHit ? METER[msbMeterId(trHit.msbId)] : (METER[meterId] || currentSelection(V).m);
+  const t = V.tel[m.id], st = meterStatus(V, m), pct = meterLoadPct(V, m);
+  const sat = (V.isLive && LIVE_SNAP.sat[m.id]) || ui.sat[m.id];
+  const path = getUpstreamPath(V, m.id);
+  const sq3 = Math.sqrt(3);
+  const vu = t ? unbalance([t.vab, t.vbc, t.vca]) : null;
+  const iu = t ? unbalance([t.ia, t.ib, t.ic]) : null;
+  const phi = t && t.pf ? Math.acos(Math.min(1, Math.max(0, t.pf))) * 180 / Math.PI : null;
+  const h30 = (V.hist[m.id] || []).slice(-30).map(x => x ? x.kw : null);
+  const sparkPath = buildSparkPath(h30, 380, 62, null);
+  const checks = [
+    ["Hệ số công suất Cos φ (≥ 0.90)", t && t.pf !== null ? (t.pf >= 0.9 || t.kw <= 0.1 ? ["b-ok", `ĐẠT (${t.pf.toFixed(2)})`] : ["b-warn", `THẤP (${t.pf.toFixed(2)})`]) : ["", "CHỜ"]],
+    ["Sóng hài điện áp IEEE 519 (THD_V ≤ 5%/8%)", t && t.thdv !== null ? (t.thdv <= 5 ? ["b-ok", `ĐẠT (${t.thdv.toFixed(2)}%)`] : t.thdv <= 8 ? ["b-warn", `CẢNH BÁO (${t.thdv.toFixed(2)}%)`] : ["b-alarm", `VƯỢT NGƯỠNG (${t.thdv.toFixed(2)}%)`]) : ["", "CHỜ"]],
+    ["Mất cân bằng điện áp (≤ 2.0%)", vu !== null ? (vu <= 2 ? ["b-ok", `ĐẠT (${vu.toFixed(2)}%)`] : ["b-warn", `LỆCH ÁP (${vu.toFixed(2)}%)`]) : ["", "CHỜ"]],
+    ["Mất cân bằng dòng điện (≤ 10.0%)", iu !== null ? (iu <= 10 ? ["b-ok", `ĐẠT (${iu.toFixed(1)}%)`] : ["b-warn", `LỆCH PHA (${iu.toFixed(1)}%)`]) : ["", "CHỜ"]]
+  ];
+
+  openModal(`<div class="ph">
+    <span>🔎 Chi tiết Tải — <b class="mono">${esc(m.tag)}</b> (${esc(m.id)})</span>
+    <span class="row">${integrityBadge(m.integrity)}<span class="badge ${ST[st][0]}">${ST[st][1]}</span><button class="btn sm" data-close>✕</button></span>
+  </div><div class="pb">
+    <div class="ibread" id="dmBread">${path.map((p, i) => (i ? '<span class="c-dim">›</span>' : "") + (p.id && i < path.length - 1 ? `<button data-dmjump="${p.id}">${esc(p.label)}</button>` : `<b>${esc(p.label)}</b>`)).join("")}</div>
+    ${m.conflict ? `<div class="conflict">⚠ ${esc(m.conflict)}${sat ? ` • <b>Đã chốt SAT ${esc(sat.date)} bởi ${esc(sat.by)}</b>` : ""}</div>` : ""}
+    <div class="detail-grid">
+      <div>
+        <div class="row" style="justify-content:space-between;font-size:11.5px"><span><b>Thông số điện tức thời</b> (${esc(m.panel)} • ${esc(m.feeder)})</span><b class="mono ${pct !== null ? cls(pct) : "c-dim"}">${pct !== null ? pct.toFixed(1) + "% định mức" : "—"}</b></div>
+        <div class="bar" style="height:9px;margin:4px 0 8px"><i style="width:${pct !== null ? Math.min(100, pct) : 0}%;background:${st === "genrun" ? "var(--se-blue)" : hex(pct || 0)}"></i></div>
+        <div class="kv">
+          <div class="kvb"><small>Công suất P</small><b>${t && t.kw !== null ? fmt(t.kw, 1) + " kW" : "—"}</b></div>
+          <div class="kvb"><small>Phản kháng Q</small><b>${t && t.kvar !== null ? fmt(t.kvar, 1) + " kVAr" : "—"}</b></div>
+          <div class="kvb"><small>Biểu kiến S</small><b>${t && t.kva !== null ? fmt(t.kva, 1) + " kVA" : "—"}</b></div>
+          <div class="kvb"><small>Cos φ / Góc φ</small><b>${t && t.pf !== null ? `${t.pf.toFixed(2)} (${phi !== null ? phi.toFixed(1) + "°" : "—"})` : "—"}</b></div>
+          <div class="kvb"><small>Dòng Ia / Ib / Ic</small><b>${t && t.ia !== null ? `${Math.round(t.ia)}/${Math.round(t.ib)}/${Math.round(t.ic)} A` : "—"}</b></div>
+          <div class="kvb"><small>Điện năng / Hz</small><b>${t && t.kwh !== null ? fmt(t.kwh, 0) + " kWh" : "—"}</b></div>
+          <div class="kvb"><small>V dây (Vab/bc/ca)</small><b>${t && t.vab !== null ? `${Math.round(t.vab)}/${Math.round(t.vbc)}/${Math.round(t.vca)} V` : "—"}</b></div>
+          <div class="kvb"><small>V pha (Va/Vb/Vc)</small><b>${t && t.vab !== null ? `${Math.round(t.vab / sq3)}/${Math.round(t.vbc / sq3)}/${Math.round(t.vca / sq3)} V` : "—"}</b></div>
+          <div class="kvb"><small>THD_V / THD_I</small><b>${t && t.thdv !== null ? `${t.thdv.toFixed(1)}% / ${fmt(t.thdi, 1)}%` : "—"}</b></div>
+        </div>
+        <div class="spec" style="margin-top:9px">
+          ${[
+            ["Tên thiết bị", m.name],
+            ["Asset Code", m.assetCode || "—"],
+            ["Hệ thống PLC / VLAN", m.plc || "—"],
+            ["Đồng hồ / Model", m.model],
+            ["Tỷ số CT & Cầu đấu", `${m.ct} • ${m.terminal} (22+, 23-, 24 SHLD)`],
+            ["Truyền thông Modbus", `${m.gw} • ${m.bus} • Slave #${m.slave}`],
+            ["Công suất đặt", m.ratedKw !== null && m.ratedKw !== undefined ? `${fmt(m.ratedKw, 1)} kW` : "— [Cần chốt SAT]"]
+          ].map(r => `<div><span>${r[0]}</span><span>${esc(r[1])}</span></div>`).join("")}
+        </div>
+        <div style="margin-top:9px"><b style="font-size:11.5px">Đánh giá Chất lượng Điện &amp; Tiêu chuẩn</b>
+          <div class="spec" style="margin-top:4px">${checks.map(([lbl, [bc, txtVal]]) => `<div><span>${lbl}</span><span class="badge ${bc}">${txtVal}</span></div>`).join("")}</div>
+        </div>
+        <div style="margin-top:9px"><b style="font-size:11.5px">Thanh ghi Modbus TCP / RTU Float32 Big-Endian (FC03)</b>
+          <table style="margin-top:4px"><thead><tr><th>Reg</th><th>Thông số</th><th class="num">Hex (32-bit BE)</th><th class="num">Giá trị</th></tr></thead>
+          <tbody>${REGS.map(r => {
+            const val = t && t.comm ? t[r[2]] : null;
+            return `<tr><td class="mono c-cyan">${r[0]}</td><td>${r[1]}</td><td class="num">${val !== null && val !== undefined ? floatToHex32(val) : "—"}</td><td class="num">${!t || !t.linked ? "CHỜ" : !t.comm ? "COMM LOSS" : val !== null ? `${Number(val).toFixed(2)} ${r[3]}` : "—"}</td></tr>`;
+          }).join("")}</tbody></table>
+        </div>
+      </div>
+      <div class="stack" style="gap:10px">
+        <div class="panel"><div class="ph"><span>Phổ Sóng hài H1–H13 (IEEE 519)</span><span class="mono c-dim">THD_V ${t && t.thdv !== null ? t.thdv.toFixed(2) + "%" : "—"}</span></div><div class="pb">${buildSpectrumSvg(t)}</div></div>
+        <div class="panel"><div class="ph"><span>Giản đồ Vector 3 pha (Va/Vb/Vc &amp; Ia/Ib/Ic)</span><span class="mono c-dim">${phi !== null ? "φ = " + phi.toFixed(1) + "°" : "—"}</span></div><div class="pb" style="max-width:250px;margin:0 auto">${buildPhasorSvg(t)}</div></div>
+        <div class="panel"><div class="ph"><span>Xu hướng Công suất kW (30 mẫu gần nhất)</span><span class="mono c-dim">Đứt tại COMM LOSS</span></div><div class="pb">
+          <svg viewBox="0 0 380 62" style="width:100%;height:62px;display:block;background:var(--svg-bg);border-radius:6px;border:1px solid var(--border)"><path d="${sparkPath}" fill="none" stroke="var(--cyan)" stroke-width="2"/></svg>
+        </div></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px;justify-content:flex-end;border-top:1px solid var(--border);padding-top:10px">
+      ${V.isLive ? `<button class="btn" id="dmRead">📡 Đọc Modbus thực địa</button>` : ""}
+      ${ORIGINAL[m.id]?.integrity === "D" || sat ? `<button class="btn warn" id="dmSat">📝 Chốt SAT ([D]→[A])</button>` : ""}
+      ${m.type === "MSB_BRANCH" ? `<button class="btn ${V.branchOn[m.id] ? (m.isFireRated ? "danger" : "warn") : "ok"}" id="dmBrTog">${V.branchOn[m.id] ? (m.isFireRated ? "🔥 Cắt FR (Khóa PCCC)" : "⚡ Cắt thử nhánh") : "⚡ Đóng lại nhánh"}</button>` : ""}
+      <button class="btn ${V.breakers[m.parentMsb] === false ? "ok" : "danger"}" id="dmAcb">${V.breakers[m.parentMsb] === false ? "🟢 Đóng" : "🔴 Cắt"} ACB ${m.parentMsb} (SBO)</button>
+      <button class="btn" id="dmTrend">📈 Mở trong Trend</button>
+      <button class="btn se-primary" data-close>Đóng</button>
+    </div>
+  </div>`, "modal-lg");
+
+  $("dmBread").addEventListener("click", e => {
+    const b = e.target.closest("[data-dmjump]"); if (!b) return;
+    selectItem(b.dataset.dmjump, false);
+    openLoadDetailModal(b.dataset.dmjump);
+  });
+  if ($("dmRead")) $("dmRead").addEventListener("click", () => testReadMeter(m.id));
+  if ($("dmSat")) $("dmSat").addEventListener("click", () => openSat(m.id));
+  if ($("dmBrTog")) $("dmBrTog").addEventListener("click", () => { closeModal(); toggleBranchFeeder(m.id); });
+  $("dmAcb").addEventListener("click", () => openSBO(m.parentMsb));
+  $("dmTrend").addEventListener("click", () => { closeModal(); openTrendFor(m.id); });
 }
 
 // ===== 36 MSB BRANCH METERS PANEL (SYNCED WITH SLD + PCCC FIRE-RATED LOCK) =====
@@ -1920,9 +2522,9 @@ function patchFeeders(V) {
 // MODAL + SBO 2-STEP + DIGITAL TWIN BRIDGE MODAL
 // ============================================================================
 let modalTimer = null, lastFocus = null;
-function openModal(html) {
+function openModal(html, modalClass = "") {
   closeModal(); lastFocus = document.activeElement;
-  $("modalRoot").innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;
+  $("modalRoot").innerHTML = `<div class="modal-bg"><div class="modal${modalClass ? " " + modalClass : ""}" role="dialog" aria-modal="true">${html}</div></div>`;
 }
 function closeModal() { clearInterval(modalTimer); $("modalRoot").innerHTML = ""; if (lastFocus && lastFocus.focus) lastFocus.focus(); lastFocus = null; }
 
@@ -2370,11 +2972,7 @@ function mountPQ() {
    </div>`).join("");
 }
 
-function patchPQ(V) {
-  const m = currentSelection(V).m, t = V.tel[m.id];
-  if ($("pqSel").value !== m.id) $("pqSel").value = m.id;
-
-  // 1. Harmonic Spectrum H1-H13
+function buildSpectrumSvg(t) {
   const h = harmonics(t), y = v => 190 - v / 8 * 160;
   let sp = `<svg viewBox="0 0 420 215">`;
   [0, 2, 4, 6, 8].forEach(v => sp += `<line x1="40" x2="410" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/>${txt(34, y(v) + 4, v + "%", 'text-anchor="end" font-size="9"')}`);
@@ -2383,9 +2981,10 @@ function patchPQ(V) {
     sp += `<rect x="${x}" y="${top}" width="30" height="${190 - top}" fill="${o === 1 ? "var(--neutral)" : v > 5 ? "var(--alarm)" : "var(--cyan)"}"/>${txt(x + 15, 204, "H" + o, 'text-anchor="middle" font-size="10"')}${txt(x + 15, top - 4, o === 1 ? (v ? "100%" : "0%") : v.toFixed(1), 'text-anchor="middle" font-size="9.5"')}`;
   });
   sp += `<line x1="92" x2="410" y1="${y(5)}" y2="${y(5)}" stroke="var(--alarm)" stroke-width="1.5" stroke-dasharray="6 3"/>${txt(410, y(5) - 4, "IEEE 519: 5%", 'text-anchor="end" fill="var(--alarm)" font-size="9.5"')}${txt(410, 14, `THD_V ${t && t.thdv !== null ? t.thdv.toFixed(2) + "%" : "—"} (giới hạn 8%)`, 'text-anchor="end" font-weight="700"')}</svg>`;
-  setHTML($("specBox"), sp);
+  return sp;
+}
 
-  // 2. 3-Phase Vector Diagram
+function buildPhasorSvg(t) {
   const phi = t && t.pf ? Math.acos(Math.min(1, Math.max(0, t.pf))) * 180 / Math.PI : 0;
   const pt = (deg, r) => [160 + r * Math.cos(deg * Math.PI / 180), 160 - r * Math.sin(deg * Math.PI / 180)];
   let ph = `<svg viewBox="0 0 320 320"><circle cx="160" cy="160" r="130" fill="none" stroke="var(--grid)"/><circle cx="160" cy="160" r="65" fill="none" stroke="var(--grid)"/>`;
@@ -2393,7 +2992,19 @@ function patchPQ(V) {
   const maxI = t && t.ia !== null ? Math.max(t.ia, t.ib, t.ic, 1) : 1, col = ["var(--ph-a)", "var(--ph-b)", "var(--ph-c)"];
   const vec = (deg, r, c, label, dash) => { const [x, y2] = pt(deg, r); return `<line x1="160" y1="160" x2="${x}" y2="${y2}" stroke="${c}" stroke-width="${dash ? 2 : 3}" ${dash ? 'stroke-dasharray="6 3"' : ""}/><circle cx="${x}" cy="${y2}" r="4" fill="${c}"/>${txt(x + 5, y2 - 5, label, `fill="${c}" font-weight="700"`)}`; };
   if (t && t.kw > 0.1) [0, -120, 120].forEach((a, i) => { ph += vec(a, 118, col[i], ["Va", "Vb", "Vc"][i]) + vec(a - phi, 80 * [t.ia, t.ib, t.ic][i] / maxI, col[i], ["Ia", "Ib", "Ic"][i], true); });
-  setHTML($("phasorBox"), ph + "</svg>");
+  return ph + "</svg>";
+}
+
+function patchPQ(V) {
+  const m = currentSelection(V).m, t = V.tel[m.id];
+  if ($("pqSel").value !== m.id) $("pqSel").value = m.id;
+
+  // 1. Harmonic Spectrum H1-H13
+  setHTML($("specBox"), buildSpectrumSvg(t));
+
+  // 2. 3-Phase Vector Diagram
+  const phi = t && t.pf ? Math.acos(Math.min(1, Math.max(0, t.pf))) * 180 / Math.PI : 0;
+  setHTML($("phasorBox"), buildPhasorSvg(t));
   const sq3 = Math.sqrt(3), vu = t ? unbalance([t.vab, t.vbc, t.vca]) : null, iu = t ? unbalance([t.ia, t.ib, t.ic]) : null;
   setHTML($("phasorSpec"), [
     ["Góc φ (dòng chậm sau áp)", t && t.pf ? phi.toFixed(1) + "°" : "—"],
@@ -2779,7 +3390,7 @@ function patchHeader(V) {
 
 const PATCHERS = {
   ovw: patchOverview,
-  sld: V => { patchSLD(V); patchInspector(V); patchBranches(V); patchShed(V); patchFeeders(V); },
+  sld: V => { if (ui.sldMode === "tree") patchBranchTree(V); patchSLD(V); patchInspector(V); patchBranches(V); patchShed(V); patchFeeders(V); },
   net: patchNet,
   pm: patchMaster,
   dem: patchDemand,
@@ -2847,7 +3458,7 @@ async function refreshLive() {
 }
 
 function mountUI() {
-  mountSLD(); mountSLD3D(); mountOverview(); mountInspector(); mountBranches(); mountShed(); mountFeeders();
+  mountBranchTree(); mountSLD(); mountSLD3D(); mountOverview(); mountInspector(); mountBranches(); mountShed(); mountFeeders();
   mountNet(); mountMaster(); mountDemand(); mountPQ(); mountTrend(); mountAlarms();
   selectInspector(getView());
 
@@ -2902,8 +3513,10 @@ function mountUI() {
   $("zFit").addEventListener("click", () => { if (ui.sldMode === "3d") { cam3d.target = { ...CAM_PRESETS.iso }; ensure3dLoop(); } else { vb = { ...VB0 }; setView(); } });
   $("heatBtn").addEventListener("click", e => {
     const on = !e.target.classList.contains("on"); e.target.classList.toggle("on", on);
+    ui.treeHeat = on;
     $("sldBox").classList.toggle("heatmap", on); cam3d.heat = on;
-    if (ui.sldMode === "3d") drawSLD3D();
+    if (ui.sldMode === "tree") patchBranchTree(getView());
+    else if (ui.sldMode === "3d") drawSLD3D();
   });
   $("modalRoot").addEventListener("click", e => { if (e.target.classList.contains("modal-bg") || e.target.closest("[data-close]")) closeModal(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
